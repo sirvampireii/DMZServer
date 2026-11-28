@@ -145,3 +145,32 @@ Rendered by `make.sh` from the same structures LM ships, before the in-game proo
   plinth spots clear, a garden in the barrier band at the plot edge, or a blocked Visit landing point. The index also
   carries `views` and `checks` (named spots with the block each must be), which the UI probe's `V484Hall` reads back
   from the placed blocks in game.
+
+## LM 4.8.5: the rooms stop reading empty, and the hall tier reads from the street (pictures first)
+
+Rendered by `make.sh` from the same structures LM ships, before the in-game proof (`ingame-485/`):
+
+- **Hall shells per tier** (`hall_t1..3.json`; `front_*`, `outside_*`, `d485_street_*`): basic is a low wood-shingle hip
+  roof (pitch 0.45) with short straight eaves, plain square windows and a plain gable porch; refined is the 4.8.4 shell
+  (ring eave, flared tile roof); masterwork has a steeper roof (pitch 0.72) and a hip-roofed porch with its own ring
+  eave. DojoKit places every tier in one frame round the foundation, so every index position stays where it was; only
+  the plot grows taller (119 x 58 x 113). Over the foundation the cells any tier's shell fills are air when this tier
+  leaves them empty, so a tier change leaves none of the old roof, eaves or porch standing.
+- **Meditation**: from basic a stone water basin set flush in the floor at the room's centre (lily pads, a slab rim, a
+  floor lantern at each corner), a ring of cushions facing it, the cushion grid round that and wall scrolls on the side
+  walls; refined adds the gravel garden and the bamboo (it was masterwork's). `d485_med_eye_*`.
+- **Master quarters**: the rug at the bed's foot and a potted plant from basic; refined adds a seating nook by the west
+  wall (a low table, chairs, a lantern). `d485_quarters_eye_*`.
+- **Spectator balcony**: the rail lanterns from basic, the back-wall banner row from refined. `d485_balcony_eye_*`.
+- **Training hall**: a target wall on the west wall and the mat row by the door from basic, a second mat row in front of
+  the drill pieces from refined; the dummy rows are unchanged. `d485_training_eye_*`.
+- **Trophy hall**: banner poles down both side walls from basic, Hall of Fame plaques between them from refined. The
+  plinths are LM's (code): every trophy gets one when the trophy hall is built, lit when earned, unlit when not.
+- **Mezzanine**: a rug under the tea table and a plant by each elite desk from basic; an opening in the gallery floor
+  (railed on the walkway's side) so the walkway itself looks down on the training floor. `d485_overlook_*`.
+- **Unbuilt rooms**: a smooth stone outline in the floor and a rope across the front (`d485_unbuilt_start.jpg`,
+  `cu_<room>_0_t<n>` in the menus).
+- **Rings**: corner posts in the style's ring colour with the style's banners, 13 blocks from the ring's centre in the
+  columns between the rings, outside every ring's 12-block ring-out half. `d485_ring_corner_*`.
+- **Garden**: from level 1 a small pond in the east strip and the bench pair by the main path; the full pond, the
+  pavilion, the sparring yard and the torii stay level 2 and 3. `d485_garden_pond_*`, `d485_garden_benches_*`.
