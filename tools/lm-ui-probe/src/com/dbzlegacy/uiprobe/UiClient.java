@@ -55,6 +55,10 @@ final class UiClient {
         } else if (s.startsWith("uiclick ")) {
             e.setCanceled(true);
             pendingClick = s.substring(8).trim();
+        } else if (s.startsWith("uihidegui ")) {
+            // 4.8.4: in-world shots (the dojo hall and garden) without the hotbar and crosshair.
+            e.setCanceled(true);
+            Minecraft.m_91087_().f_91066_.f_92062_ = s.endsWith("on");
         } else if (s.startsWith("uirecord ")) {
             e.setCanceled(true);
             Minecraft mc = Minecraft.m_91087_();

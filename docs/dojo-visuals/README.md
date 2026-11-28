@@ -119,3 +119,29 @@ inside it).
 | My dojo | 1 |
 | Visit dojo, Upgrades, Style and bonus, Wars, Members and elites, Browse dojos | 2 |
 | Buy an upgrade, pick a style or bonus, declare or join a war, visit another dojo | 3 |
+
+## LM 4.8.4: the mezzanine and the garden (pictures first)
+
+Rendered by `make.sh` from the same structures LM ships, before the in-game proof:
+
+- **The hall is taller** (each recipe's hall body is two 8-layer storeys, `floorH` 8; the plot is 119 x 54 x 113,
+  ceiling y 18). Every hall has a **mezzanine walkway** along the front of the south wing at the balcony's level, stairs
+  up from the hall floor at the west wall, and a **gallery up the east wall joining the spectator balcony**. Posts stand
+  only at the room partitions, so no room door and no ring is blocked.
+- Over the rooms: the **tea room and library loft** over the meditation room (shelves, low tea tables on cushions;
+  refined adds lecterns and a second table, masterwork a banner and a kettle; cosmetic, the meditation effect stays on
+  the ground floor), the **elite desks** over the master quarters (two desks and chairs), the **training hall open to
+  the roof** with a gallery overlooking its floor and the style's banners hanging from its beams, and the **trophy hall
+  double height** with war banners hanging from its beams and six plinth spots kept clear along the back wall for LM's
+  trophies (`trophyPlinths` in the index).
+- `mezz_section_ki_t<n>.jpg` (the south wing cut open), `mezz_plan_ki_t<n>.jpg` (the upper floor from above) and the
+  views the test rig photographs in game: `mezz_walkway`, `mezz_front`, `mezz_tea`, `mezz_desks`, `mezz_trophy`,
+  `mezz_gallery`, `mezz_link` (Ki Masters, each tier).
+- **The garden** is a designed outdoor space in the strips round the hall, each level adding to the last: 1 a walk
+  round the hall joining the main path, stone lanterns, trees; 2 a pond (stone rim, lily pads) with benches, a pavilion
+  behind the hall, benches by the main path; 3 a sparring yard with wooden posts, the dojo's banners, cherry trees,
+  bamboo, bushes and flowers, a torii. `garden_<0-3>_se.jpg` / `_nw.jpg` and `sheet_garden.jpg`.
+- The export lint (in `DojoKit export`) refuses a piece that changes cells outside its boxes, a trophy hall without its
+  plinth spots clear, a garden in the barrier band at the plot edge, or a blocked Visit landing point. The index also
+  carries `views` and `checks` (named spots with the block each must be), which the UI probe's `V484Hall` reads back
+  from the placed blocks in game.

@@ -205,6 +205,12 @@ public final class UiProbe {
         if ("v483".equals(set)) {
             // 4.8.3: the /lm admin subtrees (dojo; spar and rival; saga, skillcheck, goals, difficulty tier).
             v483Admin();
+        } else if ("v484".equals(set) || "v484hall".equals(set)) {
+            // 4.8.4 E, K: the mezzanine and the garden, read back from the placed blocks.
+            V484Hall.run(player, this::note);
+            if ("v484hall".equals(set)) {
+                finalSteps = V484Hall.FINAL;            // then in-game screenshots on the real client
+            }
         } else {
             note("ONLY unknown check set " + set + ": FAIL");
         }
@@ -650,6 +656,8 @@ public final class UiProbe {
         v88Commands();
         // 4.8.3: the /lm admin subtrees (also alone with -Duiprobe.only=v483).
         v483Admin();
+        // 4.8.4 E, K: the mezzanine and the garden (also alone with -Duiprobe.only=v484hall, with screenshots).
+        V484Hall.run(player, this::note);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
@@ -1886,6 +1894,8 @@ public final class UiProbe {
     }
 
     private boolean finalPhase;
+    /** 4.8.4: the final script; a check set can swap in its own (V484Hall.FINAL: in-game screenshots). */
+    private String[][] finalSteps = FINAL;
     private int finalStep;
     private int finalWait;
 
@@ -2477,12 +2487,12 @@ public final class UiProbe {
             finalWait--;
             return;
         }
-        if (finalStep >= FINAL.length) {
+        if (finalStep >= finalSteps.length) {
             write("uiprobe-script.txt", scriptLog.toString(), false);
             player = null;
             return;
         }
-        String[] st = FINAL[finalStep++];
+        String[] st = finalSteps[finalStep++];
         switch (st[0]) {
             case "wait" -> finalWait = Integer.parseInt(st[1]);
             case "trialcheck" -> {
@@ -2503,6 +2513,10 @@ public final class UiProbe {
             case "custom" -> customFinal(st[1]);
             case "part" -> partFinal(st[1]);
             case "dojo" -> dojoFinal(st[1]);
+            case "hall" -> {
+                V484Hall.step(player, st[1], this::note);
+                write("uiprobe-script.txt", scriptLog.toString(), false);
+            }
             case "hud" -> hudFinal(st[1]);
             case "guidereset" -> {
                 guideReset();
