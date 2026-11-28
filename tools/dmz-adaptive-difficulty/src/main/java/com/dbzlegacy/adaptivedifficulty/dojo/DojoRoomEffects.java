@@ -2,12 +2,7 @@ package com.dbzlegacy.adaptivedifficulty.dojo;
 
 import com.dbzlegacy.adaptivedifficulty.AdaptiveDifficultyMod;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoStore.Dojo;
-import com.dbzlegacy.adaptivedifficulty.progression.ChamberKillMastery;
-import com.dbzlegacy.adaptivedifficulty.progression.Momentum;
 import com.dbzlegacy.adaptivedifficulty.progression.tp.DeathTpPenalty;
-import com.dbzlegacy.adaptivedifficulty.scaling.HostileMobs;
-import com.dbzlegacy.adaptivedifficulty.scaling.MobScaling;
-import com.dbzlegacy.adaptivedifficulty.util.PersistentDataAccess;
 import com.dragonminez.common.init.MainEffects;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,8 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.AABB;
 
 /**
  * LM 4.8.4 dojo room boosts, delivered as DragonMineZ potion effects (the gain code already reads them through
@@ -38,15 +31,13 @@ import net.minecraft.world.phys.AABB;
  * Both follow the bought global boosts' shape (remove the old instance, add a new one) but only when the player does
  * not already carry an equal-or-stronger amplifier, so a bought boost is never downgraded. The pulse refreshes a short
  * effect ({@value #DURATION_TICKS} ticks) once a second; leaving the room or plot just stops the refresh and the effect
- * runs out by itself. It never removes an effect it did not apply: the one removal is {@link #boutStarted}, which takes
- * away only the exact TP_GAIN instance this class added, so a spar payout in a bout is never doubled.
+ * runs out by itself. It never removes a MASTERY_GAIN effect, and never a TP_GAIN effect it did not apply: the one
+ * removal is {@link #boutStarted} (and the same check in the pulse), which takes away only the exact TP_GAIN
+ * instance this class added, so a spar payout in a bout is never doubled.
  *
- * <p>Momentum (Part B): Momentum's banked 1.5x multiplies DMZ's hit mastery on difficulty mobs <i>after</i> the
- * potion effect (both multiply), so room + Momentum would be 2.25x. Momentum and the hit-mastery mixins are left
- * untouched; instead the room yields: while the member has Momentum time banked <i>and</i> a difficulty mob (the only
- * thing Momentum multiplies) is on the plot, the room effect is not refreshed and this class takes back the instance
- * it added. Mob hits then get Momentum's 1.5x alone, never both. The dojo world spawns no mobs (void, not natural), so
- * in practice the room always applies.
+ * <p>Momentum (Part B): the room effect is never withheld. The "higher of the two, never both" rule lives in
+ * {@code Momentum.scale}: a banked Momentum hit takes the maximum of the MASTERY_GAIN effect multiplier and the
+ * Momentum multiplier instead of multiplying them.
  */
 public final class DojoRoomEffects {
     private DojoRoomEffects() {}
@@ -62,7 +53,6 @@ public final class DojoRoomEffects {
 
     /** The exact instances this class added, per player (identity: only these are ever taken back). */
     static final Map<UUID, MobEffectInstance> OWN_TP = new ConcurrentHashMap<>();
-    static final Map<UUID, MobEffectInstance> OWN_MASTERY = new ConcurrentHashMap<>();
 
     // ------------------------------------------------------------------ pure rules (self-tested)
 
@@ -91,10 +81,9 @@ public final class DojoRoomEffects {
                 && z >= box[2] && z <= box[5];
     }
 
-    /** Part B: a member of this plot's dojo, in the room box, the room built, and Momentum not able to stack. */
-    public static boolean meditationApplies(boolean member, boolean ownPlot, boolean inRoom, int meditationTier,
-            boolean momentumCouldStack) {
-        return member && ownPlot && inRoom && meditationTier >= 1 && !momentumCouldStack;
+    /** Part B: a member of this plot's dojo, in the room box, the room built. */
+    public static boolean meditationApplies(boolean member, boolean ownPlot, boolean inRoom, int meditationTier) {
+        return member && ownPlot && inRoom && meditationTier >= 1;
     }
 
     /** Part C: a member in their own plot, training hall maxed, not fighting, no death TP penalty. */
@@ -145,42 +134,12 @@ public final class DojoRoomEffects {
         return false;
     }
 
-    /** A mob Momentum would multiply hit mastery on (a difficulty-scaled hostile, not a chamber wave foe). */
-    static boolean momentumMob(LivingEntity mob) {
-        try {
-            return !(mob instanceof ServerPlayer) && Momentum.qualifies(HostileMobs.isHostile(mob),
-                    MobScaling.isAdPainted(mob), PersistentDataAccess.get(mob).m_128403_(ChamberKillMastery.WAVE_FOE));
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /** Momentum could stack with the room: time banked and a difficulty mob on the plot. */
-    public static boolean momentumCouldStack(ServerPlayer p, Dojo d) {
-        if (Momentum.remainingMillis(p) <= 0L) {
-            return false;
-        }
-        DojoLayout l = DojoLayout.get();
-        if (l == null || d == null) {
-            return false;
-        }
-        BlockPos c = DojoWorld.plotCorner(d.plot);
-        AABB plot = new AABB(c.m_123341_(), c.m_123342_(), c.m_123343_(), c.m_123341_() + l.sx,
-                c.m_123342_() + l.sy, c.m_123343_() + l.sz);
-        for (LivingEntity e : p.m_9236_().m_45976_(LivingEntity.class, plot)) {
-            if (momentumMob(e)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private static Integer amplifier(ServerPlayer p, MobEffect effect) {
         MobEffectInstance cur = p.m_21124_(effect);
         return cur == null ? null : cur.m_19564_();
     }
 
-    /** Remove-and-apply (the global boosts' shape), only when weaker; remembers the instance it added. */
+    /** Remove-and-apply (the global boosts' shape), only when weaker; {@code own} remembers the instance it added. */
     private static void refresh(ServerPlayer p, MobEffect effect, int amp, Map<UUID, MobEffectInstance> own) {
         if (effect == null || !shouldApply(amplifier(p, effect), amp)) {
             return;
@@ -188,7 +147,9 @@ public final class DojoRoomEffects {
         MobEffectInstance mine = new MobEffectInstance(effect, DURATION_TICKS, amp, false, true, true);
         p.m_21195_(effect);
         p.m_7292_(mine);
-        own.put(p.m_20148_(), mine);
+        if (own != null) {
+            own.put(p.m_20148_(), mine);
+        }
     }
 
     /** Take back the effect only when the player still carries the exact instance this class added. */
@@ -232,12 +193,8 @@ public final class DojoRoomEffects {
         UUID id = p.m_20148_();
         boolean bout = fighting(id);
         MobEffect mastery = MainEffects.MASTERY_GAIN.get();
-        boolean inRoom = inMeditationRoom(p, d);
-        boolean stack = inRoom && momentumCouldStack(p, d);
-        if (meditationApplies(true, true, inRoom, DojoService.tier(d, DojoCatalog.MEDITATION), stack)) {
-            refresh(p, mastery, MEDITATION_AMP, OWN_MASTERY);
-        } else if (stack) {
-            takeBack(p, mastery, OWN_MASTERY);
+        if (meditationApplies(true, true, inMeditationRoom(p, d), DojoService.tier(d, DojoCatalog.MEDITATION))) {
+            refresh(p, mastery, MEDITATION_AMP, null);
         }
         MobEffect tp = MainEffects.TP_GAIN.get();
         if (trainingApplies(true, true, DojoService.tier(d, DojoCatalog.TRAINING), bout, DeathTpPenalty.active(p))) {
@@ -264,7 +221,6 @@ public final class DojoRoomEffects {
     public static void forget(UUID id) {
         if (id != null) {
             OWN_TP.remove(id);
-            OWN_MASTERY.remove(id);
         }
     }
 
@@ -283,10 +239,10 @@ public final class DojoRoomEffects {
                 || inBox(box, 40, 4, 85)) {
             bad.add("meditation room box is inclusive and ends at its walls and ceiling");
         }
-        if (!meditationApplies(true, true, true, 1, false) || meditationApplies(false, true, true, 1, false)
-                || meditationApplies(true, false, true, 1, false) || meditationApplies(true, true, false, 3, false)
-                || meditationApplies(true, true, true, 0, false) || meditationApplies(true, true, true, 3, true)) {
-            bad.add("meditation: members, own dojo, in the room, room built, never stacked with Momentum");
+        if (!meditationApplies(true, true, true, 1) || meditationApplies(false, true, true, 1)
+                || meditationApplies(true, false, true, 1) || meditationApplies(true, true, false, 3)
+                || meditationApplies(true, true, true, 0)) {
+            bad.add("meditation: members, own dojo, in the room, room built");
         }
         if (!trainingApplies(true, true, 3, false, false) || trainingApplies(true, true, 2, false, false)
                 || trainingApplies(true, true, 3, true, false) || trainingApplies(true, true, 3, false, true)
