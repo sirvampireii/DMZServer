@@ -20,6 +20,14 @@ public final class DojoState {
      * stale and rebuilds it.
      */
     public String banner = NO_BANNER;
+    /** 4.8.4: the hall shape this plot is (or should be) built as: {@link DojoLayout#hallVersion}; a signature
+     *  without it was built as shape 1, so a dojo built before the mezzanine rebuilds once, whole. */
+    public int hall = currentHall();
+
+    static int currentHall() {
+        DojoLayout l = DojoLayout.get();
+        return l == null ? 1 : l.hallVersion;
+    }
 
     /** 4.8.2: the banner part of a dojo with no pick (and of every build made before 4.8.2). */
     public static final String NO_BANNER = "-";
@@ -74,7 +82,7 @@ public final class DojoState {
 
     public String signature() {
         return "v2|t=" + tier + "|s=" + style + "|a=" + arenas + "|" + training + "|" + meditation + "|" + trophy + "|"
-                + quarters + "|" + spectator + "|" + garden + "|b=" + banner;
+                + quarters + "|" + spectator + "|" + garden + "|b=" + banner + "|h=" + hall;
     }
 
     /**
@@ -98,7 +106,15 @@ public final class DojoState {
             s.quarters = Integer.parseInt(p[7]);
             s.spectator = Integer.parseInt(p[8]);
             s.garden = Integer.parseInt(p[9]);
-            s.banner = p.length > 10 && p[10].startsWith("b=") && p[10].length() > 2 ? p[10].substring(2) : NO_BANNER;
+            s.banner = NO_BANNER;
+            s.hall = 1;
+            for (int i = 10; i < p.length; i++) {
+                if (p[i].startsWith("b=") && p[i].length() > 2) {
+                    s.banner = p[i].substring(2);
+                } else if (p[i].startsWith("h=")) {
+                    s.hall = Integer.parseInt(p[i].substring(2));   // 4.8.4: none means built before the mezzanine
+                }
+            }
             return s;
         } catch (RuntimeException e) {
             return null;

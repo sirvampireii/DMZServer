@@ -283,6 +283,50 @@ public final class DojoKit {
         s.connect(BuildStyle::joins);                   // rails, garden walls and stairs as the game shapes them
     }
 
+    /** 4.8.4: named spots (plot x, y, z) the build records as it places them; the export writes them into the index's
+     *  "checks" (see {@link #CHECKS}), which the test rig reads back from the placed blocks in game. */
+    final Map<String, int[]> marks = new LinkedHashMap<>();
+    void mark(String n, int x, int y, int z) { marks.putIfAbsent(n, new int[]{x, y, z}); }
+    void markF(String n, int x, int y, int z) { mark(n, fx + x, y, fz + z); }
+
+    /** id, the part that builds it ("hall": every hall), from which level, what the block's id contains ("air",
+     *  "solid": any block, "!x": anything but x), what it shows. Below that level the block must not match (except
+     *  "hall" and level 0 checks, which hold at every level). */
+    static final String[][] CHECKS = {
+        {"walkway_floor", "hall", "0", "solid", "the mezzanine walkway's floor"},
+        {"walkway_air", "hall", "0", "air", "headroom on the walkway"},
+        {"walkway_rail", "hall", "0", "fence", "the walkway's rail over the hall floor"},
+        {"walkway_stairs", "hall", "0", "stairs", "the stairs up from the hall floor"},
+        {"walkway_top_step", "hall", "0", "stairs", "the top step, level with the walkway"},
+        {"link_floor", "hall", "0", "solid", "the east gallery joining the balcony"},
+        {"link_rail", "hall", "0", "fence", "the east gallery's rail"},
+        {"door_training_hall", "hall", "0", "air", "the training hall's door stays open under the walkway"},
+        {"door_meditation", "hall", "0", "air", "the meditation room's door stays open"},
+        {"door_trophy_hall", "hall", "0", "air", "the trophy hall's door stays open"},
+        {"door_quarters", "hall", "0", "air", "the master quarters' door stays open"},
+        {"gallery_floor", "training_hall", "1", "solid", "the gallery over the training floor"},
+        {"gallery_rail", "training_hall", "1", "fence", "the gallery's rail overlooking the training floor"},
+        {"training_open", "training_hall", "0", "air", "the training hall open to the roof"},
+        {"training_banner", "training_hall", "1", "banner", "a style banner hanging over the training floor"},
+        {"tea_shelves", "meditation", "1", "bookshelf", "the library shelves in the tea room loft"},
+        {"tea_table", "meditation", "1", "trapdoor", "the tea table in the loft"},
+        {"tea_door", "meditation", "0", "air", "the loft's door from the walkway"},
+        {"desk_1", "quarters", "1", "trapdoor", "the first elite desk"},
+        {"desk_2", "quarters", "1", "trapdoor", "the second elite desk"},
+        {"desk_chair", "quarters", "1", "stairs", "an elite desk's chair"},
+        {"trophy_banner", "trophy_hall", "1", "banner", "a war banner hanging in the trophy hall"},
+        {"trophy_open", "trophy_hall", "0", "air", "no ceiling: the trophy hall is double height"},
+        {"trophy_open_high", "trophy_hall", "0", "air", "the trophy hall's upper half"},
+        {"garden_lantern", "garden", "1", "lantern", "a stone lantern by the walk"},
+        {"garden_walk", "garden", "1", "!grass_block", "the walk round the hall"},
+        {"garden_pond", "garden", "2", "water", "the pond"},
+        {"garden_bench", "garden", "2", "stairs", "a bench by the pond"},
+        {"garden_pavilion", "garden", "2", "slab", "the pavilion's roof"},
+        {"garden_post", "garden", "3", "stripped_spruce_log", "a sparring post"},
+        {"garden_banner", "garden", "3", "banner", "a banner by the main path"},
+        {"garden_torii", "garden", "3", "concrete", "the torii over the main path"},
+    };
+
     /** The mezzanine's floor block (the balcony's level; the rooms' ceilings); people stand one above. */
     int mezzY() { return floorY + L.balconyUp - 1; }
     /** The rooms' top wall layer (one storey). */
@@ -327,6 +371,15 @@ public final class DojoKit {
         }
         // the style's banners hang from the walkway's edge over the hall floor
         for (int x = h[0] + 11; x < r - 3; x += 8) put(x, y, z0 - 1, banner("north"));
+        markF("walkway_floor", h[0] + 10, y, z0 + 1);
+        markF("walkway_air", h[0] + 10, y + 1, z0 + 1);
+        markF("walkway_rail", h[0] + 10, y + 1, z0);
+        markF("walkway_stairs", h[0] + 1, floorY, z0 - steps);
+        markF("walkway_top_step", h[0] + 1, y, z0 - 1);
+        markF("link_floor", s1, y, L.balconyZ[1] + 3);
+        markF("link_rail", r, y + 1, L.balconyZ[1] + 3);
+        for (Map.Entry<String, int[]> e : L.rooms.entrySet())
+            markF("door_" + e.getKey(), (e.getValue()[0] + e.getValue()[1]) / 2, floorY + 1, L.wingZ);
     }
 
     /** The space between the hall's ceiling and its roof is no room: structure void, so placing the dojo leaves it
@@ -448,6 +501,8 @@ public final class DojoKit {
                 fill(a, my, L.wingZ, b2, my, L.wingZ + 2, b("Q"));
                 fill(a, my - 1, L.wingZ + 2, b2, my - 1, L.wingZ + 2, "minecraft:dark_oak_log[axis=x]");
                 for (int x = a; x <= b2; x++) put(x, my + 1, L.wingZ + 2, b("H"));
+                markF("gallery_floor", a + 3, my, L.wingZ + 1);
+                markF("gallery_rail", a + 3, my + 1, L.wingZ + 2);
             }
             room(name, a, b2, level);
             if (!tall) loft(name, a, b2, level);
@@ -511,6 +566,8 @@ public final class DojoKit {
                 for (int x = a + 4; x <= b2 - 3; x += 8) hangLantern(x, y + 5, (z0 + z1) / 2 + 2);
                 bannerBeam(a, b2, z1 - 4, true);
                 if (level >= 2) bannerBeam(a, b2, z0 + 7, true);
+                markF("training_banner", a + 1, ceilY - 2, z1 - 5);
+                markF("training_open", a + 3, mezzY() + 2, z1 - 2);
             }
             case "meditation" -> {
                 // basic: tatami and cushions; refined: a raked gravel garden with stones along the back, lanterns;
@@ -542,6 +599,9 @@ public final class DojoKit {
                 for (int x = a + 1; x <= b2 - 1; x++) put(x, y - 1, z1, b("I"));          // the plinths stand on an inlay
                 int mid = (z0 + z1) / 2;
                 bannerBeam(a, b2, mid, false);
+                markF("trophy_banner", a + 1, ceilY - 2, mid - 1);
+                markF("trophy_open", cx + 4, mezzY(), mid + 2);
+                markF("trophy_open_high", cx + 4, mezzY() + 4, mid + 2);
                 if (level >= 2) { bannerBeam(a, b2, z0 + 3, false); bannerBeam(a, b2, z1 - 4, false); }
                 for (int x : new int[]{a + 2, b2 - 2})
                     for (int z = z0 + 5; z <= z1 - 4; z += 6) hangLantern(x, y + 6, z);
@@ -603,6 +663,9 @@ public final class DojoKit {
                 fill(a, y, z1, b2, y + (level >= 2 ? 2 : 1), z1, "minecraft:bookshelf");
                 int tz = (z0 + z1) / 2 + 1;
                 teaTable(cx, y, tz, table);
+                markF("tea_shelves", a, y, z1);
+                markF("tea_table", cx, y, tz);
+                markF("tea_door", door, y, L.wingZ);
                 if (level >= 2) {
                     teaTable(cx, y, z0 + 4, table);
                     put(a + 1, y, z1 - 2, "minecraft:lectern[facing=north,has_book=false,powered=false]");
@@ -619,6 +682,9 @@ public final class DojoKit {
             case "quarters" -> {
                 fill(a, y, z1, b2, y + (level >= 2 ? 1 : 0), z1, "minecraft:bookshelf");
                 for (int dx : new int[]{-5, 4}) desk(cx + dx, y, z0 + 6, level, table);
+                markF("desk_1", cx - 5, y, z0 + 6);
+                markF("desk_2", cx + 4, y, z0 + 6);
+                markF("desk_chair", cx - 5, y, z0 + 7);
                 if (level >= 2) {
                     put(a, y, z0 + 1, "minecraft:potted_azalea_bush");
                     put(b2, y, z0 + 1, "minecraft:potted_azalea_bush");
@@ -843,6 +909,8 @@ public final class DojoKit {
                         || ((z == wz0 + 2 || z == wz1 - 2) && x > wx0 + 2 && x < wx1 - 2);
                 gput(x, g, z, pathBlock(x, z, edge));
             }
+        mark("garden_lantern", wx0 + 6, g + 2, Z0 - 1);
+        mark("garden_walk", wx0 + 1, g, (Z0 + Z1) / 2);
         for (int x = wx0 + 6; x <= wx1 - 6; x += 12) {                 // on the grass row between walk and hall
             toro(x, Z0 - 1);
             if (Math.abs(x - PX) > 4) toro(x, Z1 + 1);
@@ -877,6 +945,9 @@ public final class DojoKit {
                     if (h > 0.86) gput(x, g + 1, z, "minecraft:mossy_cobblestone");
                 }
             }
+        mark("garden_pond", pcx, g, pcz);
+        mark("garden_bench", pcx, floorY, pcz - (int) rz - 5);
+        mark("garden_pavilion", PX - 3 - 1, g + 4, SHELL + 1);
         bench(pcx - 1, pcz - (int) rz - 5, 3, true, "south");
         bench(pcx - 1, pcz + (int) rz + 5, 3, true, "north");
         // the pavilion: a raised wooden floor, four posts, a slab roof, benches facing in, a lantern
@@ -912,6 +983,9 @@ public final class DojoKit {
                 gput(x, g + 4, z, "minecraft:stripped_spruce_wood[axis=y]");
             }
         for (int z : new int[]{yz0 + 1, yz1 - 1}) gput((yx0 + yx1) / 2, g + 1, z, "minecraft:hay_block[axis=y]");
+        mark("garden_post", yx0 + 2, g + 1, yz0 + 3);
+        mark("garden_banner", PX - 6, floorY, Z1 + 1);
+        mark("garden_torii", PX - 4, g + 2, lastZ - 1);
         standingBanner(yx1, yz0, 12);
         standingBanner(yx1, yz1, 12);
         // the dojo's banners: by the main path, at the walk's corners, by the torii
@@ -1060,7 +1134,71 @@ public final class DojoKit {
         o.daylight = 0;
         BlockRender rn = new BlockRender(s, LIB, o);
         out.put("night", view(rn, rn.fitOrtho(150, 28), "At night - " + who));
+        if ("ki".equals(style)) out.putAll(mezzPictures(who));        // one style shows every tier
         return out;
+    }
+
+    /** 4.8.4: the mezzanine: a section through the south wing (roof off), the upper floor from above, and the views
+     *  the test rig photographs in game (the walkway, the tea room, the elite desks, the trophy hall, the gallery). */
+    Map<String, BufferedImage> mezzPictures(String who) {
+        Map<String, BufferedImage> out = new LinkedHashMap<>();
+        int[] h = L.hall;
+        int my = mezzY();
+        BlockRender.Options so = new BlockRender.Options();
+        so.width = 1100; so.height = 640; so.ao = true;
+        Structure sec = new Structure(L.footW + 2, ceilY, h[3] - L.wingZ + 16);
+        for (int y = 0; y < sec.sy; y++) for (int z = 0; z < sec.sz; z++) for (int x = 0; x < sec.sx; x++)
+            sec.set(x, y, z, s.get(fx - 1 + x, y, fz + L.wingZ - 13 + z));
+        BlockRender rs = new BlockRender(sec, LIB, so);
+        out.put("mezz_section", view(rs, rs.fitOrtho(340, 32), "The mezzanine over the south wing, roof off - " + who));
+        Structure up = s.copy();
+        up.fill(0, my + 4, 0, up.sx - 1, up.sy - 1, up.sz - 1, Structure.AIR);
+        Structure crop = new Structure(L.footW + 2, up.sy, L.porch[1] + 4);
+        for (int y = 0; y < up.sy; y++) for (int z = 0; z < crop.sz; z++) for (int x = 0; x < crop.sx; x++)
+            crop.set(x, y, z, up.get(fx - 1 + x, y, fz - 1 + z));
+        BlockRender ru = new BlockRender(crop, LIB, so);
+        out.put("mezz_plan", view(ru, ru.fitOrtho(180, 89.9), "Upper floor from above (walkway, gallery, lofts) - " + who));
+        BlockRender.Options o = new BlockRender.Options();
+        o.width = 1100; o.height = 640;
+        BlockRender r = new BlockRender(s, LIB, o);
+        for (Map.Entry<String, double[]> v : views().entrySet()) {
+            if (!VIEW_TITLES.containsKey(v.getKey())) continue;
+            double[] e = v.getValue();
+            out.put("mezz_" + v.getKey(), view(r, eye(e[0] - fx, e[1], e[2] - fz, e[3] - fx, e[4], e[5] - fz, 84), VIEW_TITLES.get(v.getKey()) + " - " + who));
+        }
+        return out;
+    }
+
+    static final Map<String, String> VIEW_TITLES = Map.of("walkway", "The mezzanine walkway from the west stairs",
+            "front", "The mezzanine from the hall floor", "tea", "The tea room and library loft",
+            "desks", "The elite desks over the master quarters", "trophy", "The trophy hall, double height",
+            "gallery", "The training floor from its gallery", "link", "The east gallery joining the balcony");
+
+    /** 4.8.4: viewpoints (plot coordinates: eye x, y, z, then the point looked at) for the pictures and the in-game
+     *  screenshots of the test rig (the index's "views"). */
+    Map<String, double[]> views() {
+        int[] h = L.hall;
+        int my = mezzY(), z0 = L.mezzZ[0], z1 = L.hall[3] - 1;
+        double eyeUp = my + 1 + 1.62;
+        int[] med = L.rooms.get("meditation"), qu = L.rooms.get("quarters"), tr = L.rooms.get("trophy_hall"), th = L.rooms.get("training_hall");
+        Map<String, double[]> m = new LinkedHashMap<>();
+        m.put("walkway", new double[]{fx + h[0] + 1.5, eyeUp, fz + z0 + 1.5, fx + h[2] - 10, my, fz + z0 + 2});
+        m.put("front", new double[]{fx + (h[0] + h[2]) / 2.0, floorY + 1.62, fz + L.wingZ - 22, fx + (h[0] + h[2]) / 2.0, my + 3, fz + L.wingZ});
+        double mx = (med[0] + med[1]) / 2.0 + .5;
+        m.put("tea", new double[]{fx + mx - 3, eyeUp, fz + L.wingZ + 1.3, fx + mx + 1, my + 1, fz + z1});
+        double qx = (qu[0] + qu[1]) / 2.0 + .5;
+        m.put("desks", new double[]{fx + qx, eyeUp + 1, fz + L.wingZ + 1.3, fx + qx, my + 1, fz + z1 - 4});
+        double tx = (tr[0] + tr[1]) / 2.0 + .5;
+        m.put("trophy", new double[]{fx + tx, floorY + 1.62, fz + L.wingZ + 1.5, fx + tx, floorY + 6, fz + z1});
+        double gx = (th[0] + th[1]) / 2.0 + .5;
+        m.put("gallery", new double[]{fx + gx, eyeUp, fz + L.wingZ + 1.5, fx + gx, floorY, fz + z1 - 3});
+        m.put("link", new double[]{fx + L.mezzSide[1] + .5, eyeUp, fz + L.balconyZ[0] + 1.5, fx + L.mezzSide[0], my, fz + z0});
+        double cx = s.sx / 2.0, cz = s.sz / 2.0;
+        m.put("garden_se", new double[]{s.sx - 6, floorY + 30, s.sz - 6, cx + 8, floorY, cz + 8});
+        m.put("garden_nw", new double[]{6, floorY + 30, 6, cx - 8, floorY, cz - 8});
+        m.put("garden_front", new double[]{cx, floorY + 9, s.sz - 5, cx, floorY + 2, fz + L.porch[1] - 4});
+        m.put("garden_east", new double[]{s.sx - 5, floorY + 14, fz + 4, s.sx - 10, floorY, cz + 10});
+        return m;
     }
 
     // ------------------------------------------------------------------ upgrade previews (the menus)
@@ -1265,6 +1403,7 @@ public final class DojoKit {
     static void exportAll(Structure[] halls, Layout L, File structDir, File texDir, File indexFile) throws Exception {
         structDir.mkdirs(); texDir.mkdirs();
         StringBuilder pieces = new StringBuilder();
+        List<String> lint = new ArrayList<>();
         DojoKit any = null;
         for (int t = 1; t <= 3; t++)
             for (String style : EXPORT_STYLES) {
@@ -1288,7 +1427,9 @@ public final class DojoKit {
                     for (int lv = 1; lv <= 3; lv++) {
                         State st = bare(style, t);
                         st.lv.put(part, lv);
-                        n += savePiece(base.s, built(halls, L, st).s, dir, part + "_" + lv, key, pieces);
+                        DojoKit k = built(halls, L, st);
+                        lint(base, k, part, key + "/" + part + "_" + lv, lint);
+                        n += savePiece(base.s, k.s, dir, part + "_" + lv, key, pieces);
                     }
                 // the plans the menus cut parts out of: the empty hall, and every part built at this tier
                 ImageIO.write(base.planTexture(), "png", new File(texDir, "plan_" + key + "_empty.png"));
@@ -1322,8 +1463,47 @@ public final class DojoKit {
                 ImageIO.write(k.closeUpTex(k.partBox(part, st)), "png", new File(texDir, "cu_" + part + "_0_t" + t + ".png"));
             pics += 1 + State.PARTS.size();
         }
-        Files.writeString(indexFile.toPath(), any.indexJson(pieces.toString()));
+        State all = bare("ki", 3);
+        all.arenas = L.rings.size();
+        for (String part : State.PARTS) all.lv.put(part, 3);
+        DojoKit full = built(halls, L, all);
+        if (!lint.isEmpty()) {
+            for (String f : lint) System.out.println("LINT FAIL " + f);
+            throw new IllegalStateException(lint.size() + " export lint failure(s)");
+        }
+        System.out.println("export lint: every piece inside its boxes, plinth spots clear, the landing point clear");
+        Files.writeString(indexFile.toPath(), any.indexJson(pieces.toString(), full.extrasJson()));
         System.out.println("export: " + pics + " close-ups, index " + indexFile);
+    }
+
+    /**
+     * 4.8.4 export lint for one room or garden piece: every cell it changes (other than a rail or step that only joins a
+     * neighbour) lies inside the part's boxes, so LM can clear it on a rebuild or a downgrade; a trophy hall keeps the
+     * six plinth spots, the two cells above each and the plaque cells air; the Visit landing point stays clear
+     * (air at the feet and head, ground under them) and nothing lands in the barrier band at the plot's edge.
+     */
+    static void lint(DojoKit base, DojoKit k, String part, String name, List<String> out) {
+        List<int[]> boxes = k.boxes(part, true);
+        int outside = 0;
+        String first = null;
+        for (int y = 0; y < k.s.sy; y++) for (int z = 0; z < k.s.sz; z++) for (int x = 0; x < k.s.sx; x++) {
+            String a = base.s.get(x, y, z), b = k.s.get(x, y, z);
+            if (a.equals(b) || Structure.name(a).equals(Structure.name(b))) continue;
+            boolean in = false;
+            for (int[] bx : boxes) in |= x >= bx[0] && x <= bx[3] && y >= bx[1] && y <= bx[4] && z >= bx[2] && z <= bx[5];
+            if (part.equals("garden") && (x < SHELL || z < SHELL || x >= k.s.sx - SHELL || z >= k.s.sz - SHELL)) in = false;
+            if (!in) { outside++; if (first == null) first = x + " " + y + " " + z + " " + b; }
+        }
+        if (outside > 0) out.add(name + ": " + outside + " cells outside its boxes (first " + first + ")");
+        if (part.equals("trophy_hall"))
+            for (int[] p : k.plinths()) {
+                for (int dy = 0; dy <= 2; dy++)
+                    if (!k.s.get(k.fx + p[0], p[1] + dy, k.fz + p[2]).equals(Structure.AIR)) out.add(name + ": plinth spot not air at " + (k.fx + p[0]) + " " + (p[1] + dy) + " " + (k.fz + p[2]));
+                if (!k.s.get(k.fx + p[0], p[1], k.fz + p[2] - 1).equals(Structure.AIR)) out.add(name + ": plaque spot not air");
+            }
+        int sx = k.fx + k.L.spawn[0], sz = k.fz + k.L.spawn[1];
+        if (!k.s.isAirOrVoid(sx, k.floorY, sz) || !k.s.isAirOrVoid(sx, k.floorY + 1, sz) || !k.s.isBlock(sx, k.floorY - 1, sz))
+            out.add(name + ": the Visit landing point is not clear");
     }
 
     static int savePiece(Structure before, Structure after, File dir, String name, String key, StringBuilder index) throws Exception {
@@ -1349,8 +1529,85 @@ public final class DojoKit {
         return x1 < 0 ? new int[]{0, 0, img.getWidth() - 1, img.getHeight() - 1} : new int[]{x0, y0, x1, y1};
     }
 
+    static String boxJson(String name, List<int[]> list) {
+        StringBuilder b = new StringBuilder("    \"" + name + "\": [");
+        for (int i = 0; i < list.size(); i++) {
+            int[] x = list.get(i);
+            b.append(i > 0 ? ", " : "").append(String.format(Locale.ROOT, "[%d, %d, %d, %d, %d, %d]", x[0], x[1], x[2], x[3], x[4], x[5]));
+        }
+        return b.append("]").toString();
+    }
+
+    /** A part's boxes in plot coordinates {x0, y0, z0, x1, y1, z1}. A room's box is its ground floor up to its ceiling
+     *  (the mezzanine floor: 4.8.4, LM's meditation effect reads this box); {@code withUpper} adds the box above it
+     *  (the index's "&lt;room&gt;_upper": the loft, the gallery or the double-height space), which LM clears and
+     *  rebuilds with the room. The garden is the plot round the foundation and the porch, as four strips. */
+    List<int[]> boxes(String part, boolean withUpper) {
+        List<int[]> out = new ArrayList<>();
+        if (part.equals("garden")) {
+            int fx1 = fx + L.footW - 1, fz1 = fz + L.porch[1] + 2;
+            out.add(new int[]{0, 0, 0, s.sx - 1, s.sy - 1, fz - 1});                // north of the foundation
+            out.add(new int[]{0, 0, fz1 + 1, s.sx - 1, s.sy - 1, s.sz - 1});          // south of the porch
+            out.add(new int[]{0, 0, fz, fx - 1, s.sy - 1, fz1});                      // west
+            out.add(new int[]{fx1 + 1, 0, fz, s.sx - 1, s.sy - 1, fz1});              // east
+            return out;
+        }
+        if (part.startsWith("arena")) {
+            State b = State.start();
+            b.arenas = Integer.parseInt(part.substring(6)) - 1;
+            int[] bx = partBox("arena", b);
+            out.add(new int[]{fx + bx[0], 0, fz + bx[1], fx + bx[2], ceilY, fz + bx[3]});
+            return out;
+        }
+        int[] bx = partBox(part, State.start());
+        int top = part.equals("spectator") ? ceilY - 1 : mezzY();
+        out.add(new int[]{fx + bx[0], floorY - 1, fz + bx[1], fx + bx[2], top, fz + bx[3]});
+        if (withUpper && !part.equals("spectator")) out.add(upperBox(part));
+        return out;
+    }
+
+    int[] upperBox(String room) {
+        int[] bx = partBox(room, State.start());
+        return new int[]{fx + bx[0], mezzY() + 1, fz + bx[1], fx + bx[2], ceilY - 1, fz + bx[3]};
+    }
+
     /** Everything LM places and positions from, in plot coordinates (x, y, z inside the plot structure). */
-    String indexJson(String pieces) {
+    /** 4.8.4 index keys from a fully built dojo: the hall version, the trophy plinths (LM's trophies agent reads them),
+     *  the viewpoints and the checks the test rig reads back in game. */
+    String extrasJson() {
+        StringBuilder b = new StringBuilder();
+        b.append("  \"hallVersion\": ").append(HALL_VERSION).append(",\n");
+        b.append("  \"mezzanineY\": ").append(mezzY()).append(",\n");
+        StringBuilder pl = new StringBuilder(), pq = new StringBuilder();
+        for (int[] p : plinths()) {
+            pl.append(pl.length() > 0 ? ", " : "").append(String.format(Locale.ROOT, "[%d, %d, %d]", fx + p[0], p[1], fz + p[2]));
+            pq.append(pq.length() > 0 ? ", " : "").append(String.format(Locale.ROOT, "[%d, %d, %d]", fx + p[0], p[1], fz + p[2] - 1));
+        }
+        b.append("  \"trophyPlinths\": [").append(pl).append("],\n");
+        b.append("  \"trophyPlaques\": [").append(pq).append("],\n");
+        b.append("  \"views\": {");
+        int i = 0;
+        for (Map.Entry<String, double[]> v : views().entrySet()) {
+            double[] e = v.getValue();
+            b.append(i++ > 0 ? ", " : "").append(String.format(Locale.ROOT, "\"%s\": [%.2f, %.2f, %.2f, %.2f, %.2f, %.2f]", v.getKey(),
+                    e[0], e[1], e[2], e[3], e[4], e[5]));
+        }
+        b.append("},\n  \"checks\": [\n");
+        i = 0;
+        for (String[] c : CHECKS) {
+            int[] at = marks.get(c[0]);
+            if (at == null) throw new IllegalStateException("check " + c[0] + " was never marked");
+            b.append(i++ > 0 ? ",\n" : "").append(String.format(Locale.ROOT,
+                    "    {\"id\": \"%s\", \"part\": \"%s\", \"level\": %s, \"block\": \"%s\", \"at\": [%d, %d, %d], \"what\": \"%s\"}",
+                    c[0], c[1], c[2], c[3], at[0], at[1], at[2], c[4]));
+        }
+        return b.append("\n  ],\n").toString();
+    }
+
+    /** 4.8.4: bump when the hall's geometry changes, so LM rebuilds every dojo once (its build signature carries it). */
+    static final int HALL_VERSION = 2;
+
+    String indexJson(String pieces, String extras) {
         int[] h = L.hall;
         StringBuilder rings = new StringBuilder(), boxes = new StringBuilder();
         State none = State.start();
@@ -1365,22 +1622,14 @@ public final class DojoKit {
         }
         for (String part : State.PARTS) {
             if (part.equals("garden")) continue;
-            int[] bx = partBox(part, none);
-            int top = part.equals("spectator") ? ceilY - 1 : floorY + L.balconyUp;
-            boxes.append(String.format(Locale.ROOT, "    \"%s\": [[%d, %d, %d, %d, %d, %d]],%n", part, fx + bx[0], floorY - 1, fz + bx[1],
-                    fx + bx[2], top, fz + bx[3]));
+            boxes.append(boxJson(part, boxes(part, false))).append(",\n");
+            if (!part.equals("spectator")) boxes.append(boxJson(part + "_upper", List.of(upperBox(part)))).append(",\n");
         }
-        // the garden: the plot round the foundation and the porch, as four strips
-        int fx1 = fx + L.footW - 1, fz1 = fz + L.porch[1] + 2;
-        boxes.append(String.format(Locale.ROOT, "    \"garden\": [[0, 0, 0, %d, %d, %d], [0, 0, %d, %d, %d, %d], [0, 0, %d, %d, %d, %d], [%d, 0, %d, %d, %d, %d]]%n",
-                s.sx - 1, s.sy - 1, fz - 1,                     // north of the foundation
-                fz1 + 1, s.sx - 1, s.sy - 1, s.sz - 1,          // south of the porch
-                fz, fx - 1, s.sy - 1, fz1,                      // west
-                fx1 + 1, fz, s.sx - 1, s.sy - 1, fz1));         // east
+        boxes.append(boxJson("garden", boxes("garden", false))).append("\n");
         int balY = floorY + L.balconyUp;
         return String.format(Locale.ROOT, """
                 {
-                  "_comment": "LM 4.7.68 dojo plot, written by DojoKit export (tools/dmz-adaptive-difficulty/tools/fx). Plot coordinates: x, y, z inside the plot structure; LM puts the plot's floor (floorY) at its dojo floor height.",
+                  "_comment": "LM 4.7.68 dojo plot, written by DojoKit export (tools/dmz-adaptive-difficulty/tools/fx). Plot coordinates: x, y, z inside the plot structure; LM puts the plot's floor (floorY) at its dojo floor height. 4.8.4: a room's box is its ground floor, '<room>_upper' the space above it (loft, gallery, double height); trophyPlinths are LM's six plinth cells (kept air with the cell above, the one above that and the plaque cell on their north side, trophyPlaques); views and checks are for the test rig.",
                   "size": [%d, %d, %d],
                   "floorY": %d,
                   "ceilY": %d,
@@ -1394,7 +1643,7 @@ public final class DojoKit {
                   "planPx": %d,
                   "planOrigin": [%d, %d],
                   "planSize": [%d, %d],
-                  "boxes": {
+                %s  "boxes": {
                 %s  },
                   "pieces": {
                 %s
@@ -1404,7 +1653,7 @@ public final class DojoKit {
                 fx + L.spawn[0], floorY, fz + L.spawn[1], fx + L.spectate[0], balY, fz + L.spectate[1],
                 fx + L.hall[0] + 1, balY, fz + L.balconyZ[0], fx + L.hall[2] - 1, balY + 4, fz + L.balconyZ[1],
                 fx + h[0], fz + h[1], fx + h[2], fz + h[3], PLAN_PX, fx - 1, fz - 1, (L.footW + 2) * PLAN_PX, (L.porch[1] + 4) * PLAN_PX,
-                boxes, pieces);
+                extras, boxes, pieces);
     }
 
     // ------------------------------------------------------------------ main
@@ -1470,6 +1719,26 @@ public final class DojoKit {
                 ImageIO.write(e.getValue(), "png", new File(picDir, e.getKey() + "_" + name + ".png"));
                 if (!name.equals("start")) byKind.computeIfAbsent(e.getKey(), x -> new ArrayList<>()).add(e.getValue());
             }
+        }
+        if (views && (only == null || only.equals("garden"))) {
+            // 4.8.4: the garden at each level (everything else refined, Ki Masters), from the south-east and north-west
+            List<BufferedImage> gs = new ArrayList<>();
+            for (int gl = 0; gl <= 3; gl++) {
+                State st = State.parse("ki:arenas=4,all=2,garden=" + gl);
+                DojoKit k = new DojoKit(halls[st.hallTier() - 1], L, st);
+                k.build();
+                BlockRender.Options o = new BlockRender.Options();
+                o.width = 1100; o.height = 640;
+                BlockRender r = new BlockRender(k.s, LIB, o);
+                String t = gl == 0 ? "No garden (the path only)" : "Garden level " + gl;
+                BufferedImage se = k.view(r, r.fitOrtho(150, 30), t + " - from the south-east");
+                BufferedImage nw = k.view(r, r.fitOrtho(330, 30), t + " - from the north-west");
+                ImageIO.write(se, "png", new File(picDir, "garden_" + gl + "_se.png"));
+                ImageIO.write(nw, "png", new File(picDir, "garden_" + gl + "_nw.png"));
+                gs.add(se); gs.add(nw);
+                System.out.println("garden level " + gl);
+            }
+            ImageIO.write(sheet(gs, null, 2, "The garden by level (rows 0-3): from the south-east and the north-west", 0.5), "png", new File(picDir, "sheet_garden.png"));
         }
         if (views && (only == null || only.equals("upgrades")))
             for (String[] pv : PREVIEWS) {
