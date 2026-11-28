@@ -2074,13 +2074,20 @@ def main() -> int:
           "return current == null || current < amp;" in r84_fx
           and "if (p.m_21124_(effect) == mine) {" in r84_fx and r84_fx.count("p.m_21195_(effect);") == 2)
     check("B: members, own dojo, inside the meditation box, room built (tier 1+)",
-          "return member && ownPlot && inRoom && meditationTier >= 1 && !momentumCouldStack;" in r84_fx
+          "return member && ownPlot && inRoom && meditationTier >= 1;" in r84_fx
           and "l.boxes.get(DojoCatalog.MEDITATION)" in r84_fx
           and "return DojoWorld.plotIndexAt(p.m_20183_()) == d.plot ? d : null;" in r84_fx)
-    check("B: never both with Momentum: the room yields while banked with a difficulty mob on the plot; Momentum and "
-          "the hit-mastery mixin are untouched",
-          "Momentum.remainingMillis(p) <= 0L" in r84_fx and "Momentum.qualifies(HostileMobs.isHostile(mob)," in r84_fx
-          and "DojoRoomEffects" not in r84_mom and "DojoRoomEffects" not in r84_mix)
+    # 4.8.4 owner revision: the room never steps aside; Momentum's hit scale takes the max with the effect.
+    check("B: never both with Momentum: the hit-mastery scale is base x max(MASTERY_GAIN effect, Momentum); the room "
+          "effect is never withheld or removed; banking, cap and which hits count are unchanged",
+          "return factor > e ? value / e * factor : value;" in r84_mom
+          and "scale(mark.attacker(), entity, mark.factor(), effectMultiplier(entity), value)" in r84_mom
+          and 'MainEffects.MASTERY_GAIN.get(), "mastery_gain")' in r84_mom
+          and "Momentum" not in r84_fx.split("public final class DojoRoomEffects", 1)[1]
+          and "takeBack(p, mastery" not in r84_fx and "OWN_MASTERY" not in r84_fx
+          and "DojoRoomEffects" not in r84_mom and "Momentum.scale(entity, scaled);" in r84_mix
+          and "if (attacker != null && remainingMillis(attacker) > 0L) {" in r84_mom
+          and "long next = Math.min(Math.max(0L, maxBank) * 1000L, left + Math.max(0L, perKill) * 1000L);" in r84_mom)
     check("C: maxed training hall, own plot, not in a board bout or war, not under the death TP penalty",
           "return member && ownPlot && trainingTier >= TRAINING_MAX_TIER && !inBout && !deathPenalty;" in r84_fx
           and "TRAINING_MAX_TIER = DojoCatalog.MAX_ROOM_TIER;" in r84_fx

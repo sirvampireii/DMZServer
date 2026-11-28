@@ -72,7 +72,20 @@ public final class Momentum {
 
     /** {@code value} with the Momentum factor when {@code entity} is the marked attacker; else unchanged. */
     static double scale(Object marked, Object entity, double factor, double value) {
-        return marked != null && entity == marked && factor > 1.0 ? value * factor : value;
+        return scale(marked, entity, factor, 1.0, value);
+    }
+
+    /**
+     * 4.8.4: {@code value} already carries the MASTERY_GAIN effect multiplier {@code effect} (a bought mastery boost or
+     * the dojo meditation room). For the marked attacker the result is base x max(effect, factor): the higher of the
+     * two, never both multiplied together.
+     */
+    static double scale(Object marked, Object entity, double factor, double effect, double value) {
+        if (marked == null || entity != marked || !(factor > 1.0)) {
+            return value;
+        }
+        double e = effect > 0.0 ? effect : 1.0;
+        return factor > e ? value / e * factor : value;
     }
 
     /** {@code m:ss}, for the menu. */
@@ -256,7 +269,19 @@ public final class Momentum {
     /** Scales the marked attacker's hit mastery; everyone else's is unchanged. */
     public static double scale(Entity entity, double value) {
         Mark mark = ACTIVE.get();
-        return mark == null ? value : scale(mark.attacker(), entity, mark.factor(), value);
+        return mark == null ? value : scale(mark.attacker(), entity, mark.factor(), effectMultiplier(entity), value);
+    }
+
+    /** 4.8.4: the MASTERY_GAIN effect multiplier DMZ already put in the hit mastery (1.0 without the effect). */
+    private static double effectMultiplier(Entity entity) {
+        try {
+            if (entity instanceof LivingEntity living) {
+                return com.dragonminez.server.util.PotionEffectHelper.getMultiplierFromEffect(living,
+                        com.dragonminez.common.init.MainEffects.MASTERY_GAIN.get(), "mastery_gain");
+            }
+        } catch (Throwable ignored) {
+        }
+        return 1.0;
     }
 
     /** Boot self-test of the timer, the kill rule and the hit scaling. Returns problems (empty when fine). */
@@ -290,6 +315,11 @@ public final class Momentum {
         if (scale(attacker, attacker, 1.5, 2.0) != 3.0 || scale(attacker, other, 1.5, 2.0) != 2.0
                 || scale(null, attacker, 1.5, 2.0) != 2.0) {
             bad.add("only the marked attacker's hit mastery is multiplied");
+        }
+        // 4.8.4: with a MASTERY_GAIN effect the higher of the two applies, never both (1.5 effect + 1.5 bank = 1.5).
+        if (scale(attacker, attacker, 1.5, 1.5, 3.0) != 3.0 || scale(attacker, attacker, 1.5, 2.0, 4.0) != 4.0
+                || scale(attacker, attacker, 1.5, 1.25, 2.5) != 3.0 || scale(attacker, other, 1.5, 1.0, 2.0) != 2.0) {
+            bad.add("Momentum and a mastery effect: the higher of the two, never both");
         }
         if (!meterShows(5_000L, now - 9_000L, now, 10_000L) || meterShows(0L, now, now, 10_000L)
                 || meterShows(5_000L, now - 11_000L, now, 10_000L) || meterShows(5_000L, 0L, now, 10_000L)) {

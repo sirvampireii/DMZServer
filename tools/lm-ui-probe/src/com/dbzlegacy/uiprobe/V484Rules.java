@@ -61,6 +61,7 @@ public final class V484Rules {
     private static double baseTp;
     private static double baseMastery;
     private static MobEffectInstance outsideMastery;
+    private static Mob mob;
 
     // ------------------------------------------------------------------ scheduler
 
@@ -339,8 +340,7 @@ public final class V484Rules {
         double t0 = tp();
         SparringSystem.shareTpWithMentor(pupil, 5000);
         double shareWith = tp() - t0;
-        // ---- Momentum: banked + a difficulty mob on the plot: the room yields, mob hits get Momentum alone.
-        Momentum.bank(player);
+        // ---- Momentum (owner revision): the hit scale takes the max of the effect and the bank, never both.
         Mob z = (Mob) net.minecraft.world.entity.EntityType.f_20501_.m_20615_(player.m_284548_());
         z.m_6034_(player.m_20185_() + 2, player.m_20186_(), player.m_20189_());
         z.m_21557_(true);
@@ -350,18 +350,30 @@ public final class V484Rules {
             com.dbzlegacy.adaptivedifficulty.util.PersistentDataAccess.get(z).m_128379_(
                     com.dbzlegacy.adaptivedifficulty.scaling.MobScaling.TAG_ATTR_DMG_SCALED, true);
         }
-        // Without the yield: the room effect and Momentum both multiply (what 4.8.4 prevents).
-        double both = hitMastery(z) / baseMastery;
+        mob = z;
+        double noBank = hitMastery(z) / baseMastery;
+        line("MEDITATION in-room with no Momentum: x1.5 (mob hit and other mastery)", near(noBank, 1.5)
+                && near(mastery() / baseMastery, 1.5), "hit=" + noBank + " " + fx());
+        Momentum.bank(player);
         DojoRoomEffects.apply(player);
-        double yielded = hitMastery(z) / baseMastery;
-        line("MEDITATION banked Momentum + a difficulty mob in the room never exceeds x1.5 (higher of the two, "
-                + "never both)", amp(mg) == null && near(yielded, 1.5) && yielded <= 1.5001,
-                "with both=" + both + " after the room yields=" + yielded + " " + fx());
-        z.m_146870_();
-        DojoRoomEffects.apply(player);
-        line("MEDITATION banked Momentum alone (no difficulty mob on the plot): the room applies again, x1.5",
-                Integer.valueOf(1).equals(amp(mg)) && near(mastery() / baseMastery, 1.5), fx());
+        double hitBank = hitMastery(z) / baseMastery;
+        line("MEDITATION in-room difficulty-mob hit with banked Momentum: x1.5, never x2.25", near(hitBank, 1.5)
+                && hitBank <= 1.5001, "hit=" + hitBank + " " + fx());
+        double otherBank = mastery() / baseMastery;
+        line("MEDITATION in-room non-mob mastery with banked Momentum: x1.5 (the room effect, not x1)",
+                Integer.valueOf(1).equals(amp(mg)) && near(otherBank, 1.5), "ratio=" + otherBank + " " + fx());
+        line("MEDITATION the room effect stays up while Momentum is banked (never withheld or removed)",
+                Integer.valueOf(1).equals(amp(mg)), fx());
+        // Any MASTERY_GAIN source: a bought 2x boost with Momentum banked is x2 (the higher), not x3.
+        MobEffectInstance boughtTwo = new MobEffectInstance(mg, 6000, 3, false, true, true);
+        player.m_21195_(mg);
+        player.m_7292_(boughtTwo);
+        double bought2 = hitMastery(z) / baseMastery;
+        line("MEDITATION a bought 2x mastery boost with banked Momentum: x2 (the higher), never x3", near(bought2, 2.0),
+                "hit=" + bought2);
+        player.m_21195_(mg);
         Momentum.clear(player);
+        DojoRoomEffects.apply(player);
 
         // ---- bought boosts are never downgraded or stripped
         clearFx();
@@ -415,6 +427,16 @@ public final class V484Rules {
         later(DojoRoomEffects.DURATION_TICKS + 30, () -> {
             line("MEDITATION one step outside, the effect ran out by itself within seconds; mastery x1.0",
                     player.m_21124_(mg) == null && near(mastery() / baseMastery, 1.0), fx());
+            double outHit = mob == null ? 0 : hitMastery(mob) / baseMastery;
+            Momentum.bank(player);
+            double outBank = mob == null ? 0 : hitMastery(mob) / baseMastery;
+            Momentum.clear(player);
+            line("MEDITATION out of the room: difficulty-mob hit with banked Momentum x1.5 (as before), without x1.0",
+                    near(outBank, 1.5) && near(outHit, 1.0), "bank=" + outBank + " none=" + outHit);
+            if (mob != null) {
+                mob.m_146870_();
+                mob = null;
+            }
             line("TRAINING still in the own plot (outside the room) the TP boost stays", Integer.valueOf(3)
                     .equals(amp(tg)), fx());
             // Mentor share without the boost, for the ratio.
