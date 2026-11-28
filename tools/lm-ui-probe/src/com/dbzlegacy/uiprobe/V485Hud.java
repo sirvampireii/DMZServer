@@ -550,10 +550,15 @@ public final class V485Hud {
 
     /** The FINAL script for -Duiprobe.only=v485hud with a real client: the toasts and the chip on screen. */
     static final String[][] FINAL = {
-        {"hud485", "prep"}, {"wait", "20"},
+        // "uihidegui on" switches the client to 1920x1080 at GUI 3 (full-HD shots); "off" shows the GUI again there.
+        {"hud485", "prep"}, {"say", "uihidegui on"}, {"wait", "20"}, {"say", "uihidegui off"}, {"wait", "40"},
         {"hud485", "trophy"}, {"wait", "10"}, {"say", "uirecordhud v485-trophy"}, {"wait", "60"},
         {"hud485", "points"}, {"wait", "10"}, {"say", "uirecordhud v485-points"}, {"wait", "60"},
-        {"hud485", "mentor"}, {"wait", "30"}, {"say", "uirecordhud v485-mentor-gate"}, {"wait", "60"},
+        // The spar chip sits in the bottom row and waits while toast cards fill the right side (a small window at
+        // GUI 2), and a stand-in partner idles the session out in ~10 s, so the shot clears the earlier toasts
+        // (test only) and is taken 1 s into the bout.
+        {"hud485", "mentor"}, {"wait", "20"}, {"hud485", "chipcheck"}, {"say", "uirecordhud v485-mentor-gate"},
+        {"wait", "60"},
         {"hud485", "cleanup"}, {"wait", "40"}, {"say", "uiquit"},
     };
 
@@ -582,9 +587,15 @@ public final class V485Hud {
                     setGate(player, 2);
                     setGate(pupil, 2);
                     BoardSpar.Bout b = bout(pupil, false, new ArrayList<>());
+                    for (String e : new String[] {LmHud.WAR, LmHud.TP, LmHud.COINS}) {
+                        LmHud.hide(player, e);
+                    }
                     note.accept("V485 HUD SHOT mentor bout " + (b == null ? "did not start" : "on") + " chip="
                             + chip(SparringSystem.runtime(player.m_20148_()), System.currentTimeMillis()));
                 }
+                case "chipcheck" -> note.accept("V485 HUD SHOT 1 s into the mentor bout: in bout="
+                        + BoardSpar.inBout(player.m_20148_()) + " chip showing=" + LmHud.showing(player, LmHud.SPAR)
+                        + " chip=" + chip(SparringSystem.runtime(player.m_20148_()), System.currentTimeMillis()));
                 case "cleanup" -> {
                     if (player != null) {
                         restore();
