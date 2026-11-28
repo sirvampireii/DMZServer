@@ -61,7 +61,7 @@ in `docs/dojo-visuals` before the export, and BuildLint runs over every whole pl
 `dojo/DojoPlacer.java`, `DojoState.java`, `DojoLayout.java`, `DojoWorld.java`; `sim/audit_ship_manifest.py` (block
 `§ lm 4.8.4 E K`, and two older checks updated for the new signature and plan strings); `docs/dojo-visuals/*`;
 probe `tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V484Hall.java`, `UiProbe.java` (set `v484` / `v484hall`, full crawl,
-a swappable final script, the `hall` final step), `UiClient.java` (`uihidegui on|off` for in-world shots).
+a swappable final script, the `hall` final step), `UiClient.java` (`uihidegui on|off`: HUD hidden, 1080p, no pause on lost focus; `uiworldrecord <label>`: closes any menu, then records an in-world shot).
 
 ### Deviations and notes for the lead
 - The double height is for the trophy hall and the training hall (the training bullet asks for a high ceiling with
@@ -75,4 +75,31 @@ a swappable final script, the `hall` final step), `UiClient.java` (`uihidegui on
 - The Ultra GUI kit corpus is not refreshed here (only body text of the map changed); the lead's full run refreshes it.
 
 ### Probe and rig
-RESULTS_PLACEHOLDER
+- Build: `build.sh` passes every audit (block `§ lm 4.8.4 E K`: 9 checks OK). `make.sh` export lint passes;
+  BuildLint 0 errors.
+- Rig: `-Duiprobe.only=v484hall` (also runs under `v484` and in the full crawl): **20 PASS, 0 FAIL**, results
+  `C:/Users/antho/DMZRig/results/v484-hall/v484hall/uiprobe-script.txt`. Lines `V484 HALL ...`: layout self-test,
+  raised hall with upper boxes, all 45 garden pieces, six plinth spots in the index, the both-floor map and the starred
+  upgrade on both floors, every index check read back from the placed blocks with every room at 3 and the garden at 1,
+  2 and 3 (walkway, stairs, east gallery, training gallery, tea room, elite desks, double-height trophy hall with war
+  banners, all four room doors open; garden spots by level), the build check (Visit landing point clear) at each
+  garden level, plinth spots clear, everything taken back to 0 (lofts, gallery, banners, pond, posts gone, walkway
+  stays), and an old signature without the hall shape rebuilding once and not again.
+- **Bug found and fixed by the probe:** the base structure left the garden strips as structure void above the ground,
+  so placing the base never removed garden blocks (a garden taken down a level, or a reopen downgrade, kept its trees;
+  true since 4.7.68). The base now writes air there. Cost: the 15 base files grow (structures folder 7 MB -> 17 MB on
+  disk, the LM jar 6.9 MB -> 7.7 MB).
+- In-game screenshots (real client, 1920x1080, HUD hidden, spectator; the arm in two interior shots is DMZ's own
+  first-person render): originals in `C:/Users/antho/DMZRig/results/v484-hall/v484hall/ui-rec-hall-*.png`, copies
+  (1280x720 JPEG) committed in `docs/dojo-visuals/ingame-484/`:
+  - mezzanine: `hall-mezz-walkway.jpg`, `hall-mezz-from-floor.jpg`, `hall-tea-loft.jpg`, `hall-elite-desks.jpg`,
+    `hall-trophy-double-height.jpg`, `hall-training-gallery.jpg`, `hall-balcony-link.jpg`;
+  - garden: `hall-garden1-se/nw/front/west/east.jpg`, `hall-garden2-se/nw/front/east.jpg`,
+    `hall-garden3-se/nw/front/east.jpg`, `hall-garden3-west-yard.jpg`. Level 1 shows the walk, stone lanterns and
+    trees; level 2 adds benches and the pond; level 3 adds the torii, banners, bushes and flowers, cherry trees and the
+    sparring yard.
+- Not fully shown in game: the `garden_east` viewpoint (meant for the pond) sits inside the north-east corner tree, so
+  the pond appears only at the edge of the `-se` shots; the pond itself is verified by the block check
+  (`garden_pond`, level 2) and in the DojoKit renders (`garden_2_se.jpg`). The test server sends only nearby chunks, so
+  the aerial views are taken from inside the plot. The trophy plinths are not placed by this part (the trophies part
+  owns that), so no shot shows trophies.
