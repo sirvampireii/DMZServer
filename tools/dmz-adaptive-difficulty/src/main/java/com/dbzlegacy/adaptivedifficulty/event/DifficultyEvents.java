@@ -786,6 +786,8 @@ public final class DifficultyEvents {
             safePulse("dojo-save", () -> com.dbzlegacy.adaptivedifficulty.dojo.DojoStore.get().saveIfNeeded());
         }
         safePulse("progression", () -> ProgressionSystem.pulse(server, tick));
+        // 4.8.4: dojo room boosts (meditation mastery, maxed training hall TP), after the bought global boosts refresh.
+        safePulse("dojo-rooms", () -> com.dbzlegacy.adaptivedifficulty.dojo.DojoRoomEffects.pulse(server, tick));
         safePulse("level-pull", () -> DifficultyActions.pulseLevelPulls(server));
         if (DRAGON_BALL_PROBE != null) {
             safePulse("dragon-ball-probe", () -> {

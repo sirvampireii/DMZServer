@@ -2050,6 +2050,73 @@ def main() -> int:
     check("mods.toml loads LM on both sides", p58_toml.count('side = "BOTH"') >= 2
           and 'modId = "kaipath"' not in p58_toml
           and "LmNativeSelfTest.run();" in p58_bridge)
+    print("\n--- § lm 4.8.4 B C G M (rules) ---")
+    r84_fx = read(SRC / "dojo/DojoRoomEffects.java")
+    r84_ev = read(SRC / "event/DifficultyEvents.java")
+    r84_board = read(SRC / "dojo/BoardSpar.java")
+    r84_ss = read(SRC / "sparring/SparringSystem.java")
+    r84_cat = read(SRC / "dojo/DojoCatalog.java")
+    r84_ui = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    r84_mom = read(SRC / "progression/Momentum.java")
+    r84_mix = read(SRC / "mixin/PotionEffectHelperHitTakenMasteryMixin.java")
+    r84_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V484Rules.java")
+    r84_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    # B + C: potion effects from one class, driven by the server pulse after the bought boosts refresh.
+    check("B/C: room boosts are DMZ potion effects (MASTERY_GAIN amp 1 = 1.5x, TP_GAIN amp 3 = 2x), short and refreshed",
+          "MEDITATION_AMP = 1;" in r84_fx and "TRAINING_AMP = 3;" in r84_fx and "DURATION_TICKS = 60;" in r84_fx
+          and "MainEffects.MASTERY_GAIN.get()" in r84_fx and "MainEffects.TP_GAIN.get()" in r84_fx
+          and "new MobEffectInstance(effect, DURATION_TICKS, amp, false, true, true)" in r84_fx)
+    check("B/C: driven from the server tick after ProgressionSystem (global boosts), not AdaptiveDifficultyMod",
+          'safePulse("dojo-rooms", () -> com.dbzlegacy.adaptivedifficulty.dojo.DojoRoomEffects.pulse(server, tick));'
+          in r84_ev and r84_ev.index('safePulse("progression"') < r84_ev.index('safePulse("dojo-rooms"')
+          and "DojoRoomEffects" not in read(SRC / "AdaptiveDifficultyMod.java"))
+    check("B/C: apply only over a weaker effect; never removes what it did not add (identity take-back only)",
+          "return current == null || current < amp;" in r84_fx
+          and "if (p.m_21124_(effect) == mine) {" in r84_fx and r84_fx.count("p.m_21195_(effect);") == 2)
+    check("B: members, own dojo, inside the meditation box, room built (tier 1+)",
+          "return member && ownPlot && inRoom && meditationTier >= 1 && !momentumCouldStack;" in r84_fx
+          and "l.boxes.get(DojoCatalog.MEDITATION)" in r84_fx
+          and "return DojoWorld.plotIndexAt(p.m_20183_()) == d.plot ? d : null;" in r84_fx)
+    check("B: never both with Momentum: the room yields while banked with a difficulty mob on the plot; Momentum and "
+          "the hit-mastery mixin are untouched",
+          "Momentum.remainingMillis(p) <= 0L" in r84_fx and "Momentum.qualifies(HostileMobs.isHostile(mob)," in r84_fx
+          and "DojoRoomEffects" not in r84_mom and "DojoRoomEffects" not in r84_mix)
+    check("C: maxed training hall, own plot, not in a board bout or war, not under the death TP penalty",
+          "return member && ownPlot && trainingTier >= TRAINING_MAX_TIER && !inBout && !deathPenalty;" in r84_fx
+          and "TRAINING_MAX_TIER = DojoCatalog.MAX_ROOM_TIER;" in r84_fx
+          and "return BoardSpar.inBout(id) || DojoWar.fighting(id);" in r84_fx
+          and "DeathTpPenalty.active(p)" in r84_fx)
+    check("C: a bout start takes back only the room's own TP_GAIN (no doubled spar payout from a leftover)",
+          "DojoRoomEffects.boutStarted(poster);" in r84_board and "DojoRoomEffects.boutStarted(acceptor);" in r84_board)
+    check("B/C: upgrade lines say what the rooms do (57 characters at most)",
+          '"A quiet room. Members standing in it gain 1.5x mastery."' in r84_cat
+          and '"Drills and dummies. Maxed: 2x TP in your dojo, not spars."' in r84_cat)
+    # G: ranked gate 5, copy reads the constant.
+    check("G: ranked gate is 5 and every gate line reads the constant (no 30 left in the copy)",
+          "public static final int RANKED_GATE = 5;" in r84_cat
+          and r84_board.count("DojoCatalog.RANKED_GATE") >= 5 and r84_ui.count("DojoCatalog.RANKED_GATE") >= 4
+          and "after 30" not in r84_board and "after 30" not in r84_ui and "30 friendly" not in r84_board
+          and "30 friendly" not in r84_ui and '(toGo == 1 ? " more spar" : " more spars")' in r84_ui)
+    # M1: one free Friendly Fist heal per fighter per bout, latched on the bout, all three KO call sites.
+    check("M1: per-bout per-fighter latch; first knockdown heals with Friendly Fist on, the next is the KO",
+          "public final Map<UUID, Integer> freeHeal = new ConcurrentHashMap<>();" in r84_board
+          and "knockdownRule(guarded, b.freeHeal.get(victim.m_20148_()), now)" in r84_board
+          and "b.freeHeal.put(victim.m_20148_(), now);" in r84_board)
+    check("M1: all three KO call sites go through the latch (cap, death backstop, knockdown recovery)",
+          r84_ss.count("boardKnockdown(victim, attacker, ") == 3
+          and ".knockdown(victim, friendlyFistGuards(victim, attacker));" in r84_ss
+          and "BoardSpar.queueKnockout(victim, attacker);" in r84_ss)
+    # M2: board keep-in; world, floor and plot exits still end the bout; wars untouched.
+    check("M2: stepping past the ring edge puts the fighter back in the middle; leaving the world, the floor or the "
+          "plot still ends it",
+          "keepIn(p, b);" in r84_board and 'end(b, id.equals(b.a) ? b.b : b.a, "RING_OUT");' in r84_board
+          and "DojoWorld.plotIndexAt(p.m_20183_()) != host.plot" in r84_board
+          and 'KEEP_IN = "Stay in the ring: you were put back in the middle.";' in r84_board
+          and "RING_OUT_BLOCKS = 60.0;" in r84_cat)
+    check("probe V484Rules covers B, C, G, M1, M2 and runs under v484rules and v484",
+          all(t in r84_probe for t in ("V484 MEDITATION", "V484 TRAINING", "V484 RANKED GATE", "V484 FREE HEAL",
+                                       "V484 KEEP-IN"))
+          and '"v484rules".equals(set)' in r84_up and "V484Rules.run(player, this::note);" in r84_up)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
@@ -2911,8 +2978,9 @@ def main() -> int:
           '" Lv " + lvl' in p68_ui and '", Friendly Fist "' not in p68_ui and "always one body line" in p68_ui
           and "Math.abs(level(poster) - level(viewer)) > post.range()" in p68_board
           and "LEVEL_RANGES = {0, 25, 50, 100};" in p68_cat)
-    check("ranked gate: 30 friendly spars, the count shown, ranked dim until then",
-          "RANKED_GATE = 30;" in p68_cat and '" friendly spars: " + unranked + " done, "' in p68_ui
+    # 4.8.4 (G): the gate dropped from 30 to 5; the copy still reads the constant.
+    check("ranked gate: 5 friendly spars (30 before 4.8.4), the count shown, ranked dim until then",
+          "RANKED_GATE = 5;" in p68_cat and '" friendly spars: " + unranked + " done, "' in p68_ui
           and 'spec.lockedButton("Kind - Friendly");' in p68_ui and "return unranked(id) >= DojoCatalog.RANKED_GATE;" in p68_board)
     check("friendly pays nothing; ranked pays spar TP and alone feeds the leaderboard, streak and season RP",
           "if (!rt.boardRanked) {\n            return 0;\n        }" in p68_combat

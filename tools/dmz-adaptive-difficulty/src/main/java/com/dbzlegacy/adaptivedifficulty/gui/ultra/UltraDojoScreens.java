@@ -275,7 +275,7 @@ public final class UltraDojoScreens {
             int toGo = DojoCatalog.RANKED_GATE - unranked;
             status = UltraStyle.LABEL + "Ranked unlocks after " + DojoCatalog.RANKED_GATE
                     + " friendly spars: " + unranked + " done, " + toGo + " to go.";
-            statusShort = "ranked in " + toGo + " more spars";
+            statusShort = "ranked in " + toGo + (toGo == 1 ? " more spar" : " more spars");
         }
         String heading = "On the board (" + posts.size() + ")" + (pages > 1 ? ", page " + (pg + 1) + " of " + pages
                 : "");

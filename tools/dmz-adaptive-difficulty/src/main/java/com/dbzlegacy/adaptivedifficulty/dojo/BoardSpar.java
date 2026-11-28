@@ -99,7 +99,22 @@ public final class BoardSpar {
         public boolean potentialB;
         public double cx;
         public double cz;
+        /**
+         * 4.8.4 (M1): each fighter's one free Friendly Fist heal this bout: fighter to the server tick it was used on.
+         * A new bout starts empty, so the latch resets with every bout.
+         */
+        public final Map<UUID, Integer> freeHeal = new ConcurrentHashMap<>();
         volatile boolean settled;
+    }
+
+    /** 4.8.4 (M1): what a knockdown (a lethal blow) does in a board bout. */
+    public enum Knockdown {
+        /** The fighter's one free Friendly Fist heal: full HP, the bout goes on. */
+        HEAL,
+        /** Another lethal hit in the same tick as the free heal (it lands next tick): held at 1 HP, no KO. */
+        ABSORB,
+        /** The KO that ends the bout (Friendly Fist off for both, or the free heal is spent). */
+        KO
     }
 
     /** What the result screen shows one fighter. */
@@ -465,6 +480,9 @@ public final class BoardSpar {
         DojoWorld.teleport(poster, level, b.cx - 6, DojoWorld.FLOOR_Y + 1, b.cz, -90.0f);
         DojoWorld.teleport(acceptor, level, b.cx + 6, DojoWorld.FLOOR_Y + 1, b.cz, 90.0f);
         SparringSystem.startBoardSession(poster, acceptor, b.id, b.ranked, b.potentialA, b.potentialB);
+        // 4.8.4: a maxed training hall's 2x TP never carries into a bout (spar payouts are never doubled).
+        DojoRoomEffects.boutStarted(poster);
+        DojoRoomEffects.boutStarted(acceptor);
         String what = (b.ranked ? "Ranked" : "Friendly") + " spar in " + host.name + ", ring " + (arena + 1)
                 + (b.wager > 0 ? ", " + wagerText(b.wagerKind, b.wager) + " each at stake" : "") + ".";
         // 4.7.87: a HUD poster reads it as a dojo toast (the fight pill and start toast follow from the session).
@@ -472,7 +490,7 @@ public final class BoardSpar {
                 acceptor.m_7755_().getString() + " accepted. " + what), com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.WAR,
                 com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.accentOf("spar"), "open:spar",
                 com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.WAR_TOAST_MS);
-        return "Accepted. " + what + " KO, ring-out or the 5-minute clock decides it.";
+        return "Accepted. " + what + " KO or the 5-minute clock decides it. Step out and you go back in the ring.";
     }
 
     /** Hold both stakes (coins taken from both inventories, or points from both dojos). */
@@ -530,6 +548,42 @@ public final class BoardSpar {
     }
 
     // ------------------------------------------------------------------ ending a bout
+
+    /**
+     * 4.8.4 (M1) rule: {@code guarded} is Friendly Fist guarding the pair; {@code usedAt} the tick the fighter's free
+     * heal was used on (null when unused); {@code now} the current tick.
+     */
+    public static Knockdown knockdownRule(boolean guarded, Integer usedAt, int now) {
+        if (!guarded) {
+            return Knockdown.KO;
+        }
+        if (usedAt == null) {
+            return Knockdown.HEAL;
+        }
+        return usedAt == now ? Knockdown.ABSORB : Knockdown.KO;
+    }
+
+    /** 4.8.4 (M1): what the fighter is told when the free heal saves them. */
+    public static final String FREE_HEAL = "Friendly Fist saved you once this bout. The next knockdown is a KO.";
+
+    /**
+     * 4.8.4 (M1): a lethal blow or knockdown on {@code victim} in a board bout. The first one per fighter per bout,
+     * while Friendly Fist guards the pair, is a free heal (latched here); the next is the KO, as before 4.8.4.
+     */
+    public static Knockdown knockdown(ServerPlayer victim, boolean guarded) {
+        Bout b = victim == null ? null : boutOf(victim.m_20148_());
+        MinecraftServer server = victim == null ? null : victim.m_20194_();
+        if (b == null || b.settled || server == null) {
+            return Knockdown.KO;
+        }
+        int now = server.m_129921_();
+        Knockdown k = knockdownRule(guarded, b.freeHeal.get(victim.m_20148_()), now);
+        if (k == Knockdown.HEAL) {
+            b.freeHeal.put(victim.m_20148_(), now);
+            DmzRewards.msg(victim, LmChat.info("Spar", FREE_HEAL));
+        }
+        return k;
+    }
 
     /** A lethal blow in a bout: the victim stays at 1 HP and the attacker wins by KO (next tick). */
     public static void queueKnockout(ServerPlayer victim, ServerPlayer attacker) {
@@ -610,7 +664,13 @@ public final class BoardSpar {
         return "You forfeited, so " + other + " wins." + (wagered ? " They took both stakes." : "");
     }
 
-    /** Once a second: ring-outs and the timeout. */
+    /** 4.8.4 (M2): what a fighter is told when they are put back in the ring. */
+    public static final String KEEP_IN = "Stay in the ring: you were put back in the middle.";
+
+    /**
+     * Once a second: leaving the dojo world, falling below the floor or leaving the host's plot ends a bout as a
+     * ring-out; stepping past the ring's edge puts the fighter back in the middle (4.8.4, M2); and the timeout.
+     */
     public static void pulse(MinecraftServer server) {
         long now = System.currentTimeMillis();
         for (Bout b : new ArrayList<>(BOUTS.values())) {
@@ -622,13 +682,19 @@ public final class BoardSpar {
                 if (p == null) {
                     continue;
                 }
-                // Out of the ring: past the ring's edge and apron on either axis (the next ring is beyond that).
-                boolean out = !DojoWorld.inDojoWorld(p) || p.m_20186_() < DojoWorld.FLOOR_Y - 10
-                        || Math.abs(p.m_20185_() - b.cx) > DojoWorld.RING_OUT_HALF
-                        || Math.abs(p.m_20189_() - b.cz) > DojoWorld.RING_OUT_HALF;
-                if (out) {
+                // Gone: out of the dojo world, below the floor, or off the host's plot (a command teleport).
+                Dojo host = DojoService.byMaster(b.host);
+                boolean gone = !DojoWorld.inDojoWorld(p) || p.m_20186_() < DojoWorld.FLOOR_Y - 10
+                        || host == null || DojoWorld.plotIndexAt(p.m_20183_()) != host.plot;
+                if (gone) {
                     end(b, id.equals(b.a) ? b.b : b.a, "RING_OUT");
                     break;
+                }
+                // 4.8.4 (M2): past the ring's edge and apron on either axis no longer ends the bout: back to the middle.
+                boolean past = Math.abs(p.m_20185_() - b.cx) > DojoWorld.RING_OUT_HALF
+                        || Math.abs(p.m_20189_() - b.cz) > DojoWorld.RING_OUT_HALF;
+                if (past) {
+                    keepIn(p, b);
                 }
             }
             if (!b.settled && now - b.startAt >= DojoCatalog.BOUT_TIMEOUT_MS) {
@@ -639,6 +705,16 @@ public final class BoardSpar {
                 end(b, da == db ? null : (da > db ? b.a : b.b), "TIMEOUT");
             }
         }
+    }
+
+    /** 4.8.4 (M2): put a fighter who stepped out of the ring back at its centre, with a short message. */
+    public static void keepIn(ServerPlayer p, Bout b) {
+        ServerLevel level = DojoWorld.level(p.m_20194_());
+        if (level == null || b == null) {
+            return;
+        }
+        DojoWorld.teleport(p, level, b.cx, DojoWorld.FLOOR_Y + 1, b.cz, p.m_146908_());
+        DmzRewards.msg(p, LmChat.info("Spar", KEEP_IN));
     }
 
     /** End a bout from the board side (KO, ring-out, forfeit, timeout): settle, close the session, send them back. */
@@ -1110,6 +1186,15 @@ public final class BoardSpar {
         if (!"5:00".equals(clock(DojoCatalog.BOUT_TIMEOUT_MS)) || parse("x") != null) {
             bad.add("bout clock and id parsing");
         }
+        // 4.8.4 (M1): one free Friendly Fist heal per fighter per bout, the next knockdown is the KO.
+        if (knockdownRule(true, null, 10) != Knockdown.HEAL || knockdownRule(true, 10, 10) != Knockdown.ABSORB
+                || knockdownRule(true, 10, 11) != Knockdown.KO || knockdownRule(false, null, 10) != Knockdown.KO) {
+            bad.add("board knockdowns: one free heal with Friendly Fist, then the KO; Friendly Fist off is a KO");
+        }
+        if (DojoCatalog.RANKED_GATE != 5) {
+            bad.add("ranked unlocks after 5 friendly spars");
+        }
+        bad.addAll(DojoRoomEffects.selfTest());
         return bad;
     }
 }
