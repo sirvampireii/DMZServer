@@ -1,6 +1,6 @@
 {
   "name": "dojo_hall_t3",
-  "about": "LM dojo hall, masterwork tier: a polished blackstone foundation, shoji on vermilion-stained posts, a deepslate-tile roof with a ring eave and gold finials. One hall: the rings, balcony and rooms go inside (DojoKit).",
+  "about": "LM dojo hall, masterwork tier: a polished blackstone foundation, shoji on vermilion-stained posts, a tall deepslate-tile roof (steeper than refined) with a ring eave and gold finials, and a hip-roofed entrance porch with its own ring eave (LM 4.8.5: the masterwork shape). One hall: the rings, balcony and rooms go inside (DojoKit).",
   "style": "dojo_masterwork",
   "seed": 68,
   "styles": {
@@ -52,7 +52,7 @@
       "floors": 2,
       "floorH": 8,
       "roof": "hip",
-      "pitch": 0.6,
+      "pitch": 0.72,
       "eaves": 4,
       "flare": true,
       "windows": "shoji",
@@ -87,10 +87,12 @@
       "y": 1,
       "floors": 1,
       "floorH": 10,
-      "roof": "gable",
-      "pitch": 1,
+      "roof": "hip",
+      "pitch": 1.2,
       "eaves": 2,
       "flare": true,
+      "skirts": true,
+      "skirt": 2,
       "windows": "shoji",
       "door": "south"
     }

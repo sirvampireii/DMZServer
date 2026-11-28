@@ -349,6 +349,50 @@ public final class DojoWar {
         return seeds;
     }
 
+    /** 4.8.5 (A3): how long a war waits for its ring after sign-up closes before it is called off. */
+    public static final long RING_WAIT_MS = 30_000L;
+
+    /** 4.8.5 (A3) rule: sign-up closed {@link #RING_WAIT_MS} ago or more and the ring is still not built. */
+    public static boolean ringWaitTimedOut(long signupUntil, long now) {
+        return now >= signupUntil + RING_WAIT_MS;
+    }
+
+    /** 4.8.5 (A3): what both masters (and the signed-up fighters) read when the ring never finished. */
+    public static String ringStalledText(String otherDojo) {
+        return "The war with " + otherDojo + " was called off: its fight ring was not ready 30 seconds after sign-up"
+                + " closed. Nothing was lost, and you can declare the war again on Dojo > Wars.";
+    }
+
+    /**
+     * 4.8.5 (A3): the ring job stalled (still queued or running {@link #RING_WAIT_MS} after sign-up closed): the war
+     * is cancelled, both masters are told in game, the signed-up fighters too, and staff get a WARN line with both
+     * dojo ids and the ring job's state. Nothing was paid or staked yet at this point, so nothing goes back.
+     */
+    static void ringStalled(MinecraftServer server, Run r, long now) {
+        String job = DojoBuilder.ringState(DojoWorld.ringOrigin(r.ring));
+        AdaptiveDifficultyMod.LOGGER.warn("[{}] dojo war {} cancelled: ring {} not ready {} s after sign-up closed"
+                + " (from dojo {}, to dojo {}); ring job: {}", AdaptiveDifficultyMod.MOD_ID, r.rec.id, r.ring,
+                RING_WAIT_MS / 1000L, r.rec.fromDojo, r.rec.toDojo, job);
+        signupHudHide(server, r);
+        r.rec.status = "CANCELLED";
+        r.rec.endedAt = now;
+        store().markDirty();
+        java.util.Set<String> told = new java.util.HashSet<>();
+        tell(server, r.rec.fromDojo, ringStalledText(r.rec.toName));
+        tell(server, r.rec.toDojo, ringStalledText(r.rec.fromName));
+        told.add(r.rec.fromDojo);
+        told.add(r.rec.toDojo);
+        for (UUID u : new LinkedHashSet<>(r.signed)) {
+            ServerPlayer p = server.m_6846_().m_11259_(u);
+            if (p != null && told.add(u.toString())) {
+                String theirs = r.dojoOf.get(u);
+                warNotice(p, ringStalledText(r.rec.fromDojo.equals(theirs) ? r.rec.toName : r.rec.fromName),
+                        com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.WAR_TOAST_MS);
+            }
+        }
+        RUNS.remove(r.rec.id);
+    }
+
     /** Once a second: the phase clock for every running war. */
     public static void pulse(MinecraftServer server) {
         prune();
@@ -372,7 +416,11 @@ public final class DojoWar {
                     return;
                 }
                 if (!DojoBuilder.ringReady(DojoWorld.ringOrigin(r.ring))) {
-                    return;                             // 4.8.4: the colosseum is still going up (seconds at most)
+                    // 4.8.4: the colosseum is still going up (seconds at most). 4.8.5 (A3): never forever.
+                    if (ringWaitTimedOut(r.signupUntil, now)) {
+                        ringStalled(server, r, now);
+                    }
+                    return;
                 }
                 signupHudHide(server, r);
                 r.signed.removeIf(u -> server.m_6846_().m_11259_(u) == null);
@@ -550,7 +598,7 @@ public final class DojoWar {
             r.rec.toScore++;
         }
         Dojo wdojo = DojoService.byMaster(wd);
-        DojoService.earn(wdojo, DojoCatalog.Earn.WAR_BOUT);
+        DojoService.earn(wdojo, DojoCatalog.Earn.WAR_BOUT, "war bout win", winner);
         DojoTrophies.onWarBoutWon(server, wdojo);               // 4.8.4: First Blood
         DojoService.clout(wdojo, "warbout", DojoCatalog.CLOUT_WAR_BOUT, 0);
         for (UUID u : new UUID[] {r.x, r.y}) {
@@ -558,7 +606,7 @@ public final class DojoWar {
             Dojo d = DojoService.byMaster(r.dojoOf.getOrDefault(u, ""));
             if (!rec.firstWarFightPaid && d != null && !DojoService.isMaster(u, d)) {
                 rec.firstWarFightPaid = true;
-                DojoService.earn(d, DojoCatalog.Earn.MILESTONE);
+                DojoService.earn(d, DojoCatalog.Earn.MILESTONE, "a disciple's first war bout", u);
             }
         }
         store().markDirty();
@@ -598,7 +646,7 @@ public final class DojoWar {
             win.warWins++;
             // 4.8.4: War Champion; Flawless War when the losing side won no bout
             DojoTrophies.onWarWon(server, win, w.winnerDojo.equals(w.fromDojo) ? w.toScore : w.fromScore);
-            DojoService.earn(win, DojoCatalog.Earn.WAR_WIN);
+            DojoService.earn(win, DojoCatalog.Earn.WAR_WIN, "war win", r.seeds.toArray(new UUID[0]));
             DojoService.clout(win, "warwin", DojoCatalog.CLOUT_WAR_WIN, 0);
         }
         if (lose != null) {
@@ -1110,6 +1158,12 @@ public final class DojoWar {
         }
         if (seeds.size() != 4 || !hasB) {
             bad.add("the draw keeps a power of two and at least one fighter from each dojo");
+        }
+        // 4.8.5 (A3): the ring wait is bounded: 30 s after sign-up closes the war is called off.
+        if (RING_WAIT_MS != 30_000L || ringWaitTimedOut(1_000L, 1_000L + RING_WAIT_MS - 1L)
+                || !ringWaitTimedOut(1_000L, 1_000L + RING_WAIT_MS) || ringWaitTimedOut(1_000L, 500L)
+                || !ringStalledText("Probe").contains("called off") || ringStalledText("Probe").contains("_")) {
+            bad.add("war ring wait: called off 30 seconds after sign-up closes, with a plain reason");
         }
         return bad;
     }

@@ -339,25 +339,97 @@ public final class SparringSystem {
     }
 
     /**
-     * 4.7.65: Friendly Fist never lets a spar kill. True when {@code attacker} is the victim's active spar
-     * partner, neither fighter is in a rival challenge, and either fighter has Friendly Fist on. Only
-     * damage caused by that partner is guarded; mobs, the world and anyone else are untouched.
+     * 4.7.65: Friendly Fist never lets a spar kill. 4.8.5 (C1): nor an informal fight. True when neither fighter is in
+     * a rival challenge and either fighter has Friendly Fist on, whether {@code attacker} is the victim's active spar
+     * partner or the two are just trading hits with no spar session between them (any dimension). Only damage caused
+     * by that other player is guarded; mobs and the world are untouched (the callers only pass a player attacker).
      */
     public static boolean friendlyFistGuards(ServerPlayer victim, ServerPlayer attacker) {
         if (!DifficultyConfig.get().enableSparringSystem || victim == null || attacker == null
                 || victim.m_20148_().equals(attacker.m_20148_())) {
             return false;
         }
-        SparPlayerRuntime vRt = RUNTIME.get(victim.m_20148_());
-        if (vRt == null || !vRt.active || vRt.partner == null || !vRt.partner.equals(attacker.m_20148_())) {
-            return false;
-        }
-        if (RivalChallengeManager.get().isInChallenge(victim.m_20148_())
-                || RivalChallengeManager.get().isInChallenge(attacker.m_20148_())) {
-            return false;
-        }
+        boolean rival = RivalChallengeManager.get().isInChallenge(victim.m_20148_())
+                || RivalChallengeManager.get().isInChallenge(attacker.m_20148_());
         // Either fighter having Friendly Fist protects the victim.
-        return isFriendlyFistOn(victim) || isFriendlyFistOn(attacker);
+        return guardRule(rival, isFriendlyFistOn(victim), isFriendlyFistOn(attacker));
+    }
+
+    /** 4.8.5 (C1) rule: a rival challenge stays lethal; otherwise either fighter's Friendly Fist guards the pair. */
+    public static boolean guardRule(boolean rivalChallenge, boolean victimFf, boolean attackerFf) {
+        return !rivalChallenge && (victimFf || attackerFf);
+    }
+
+    /** True when {@code attacker} is {@code victim}'s active spar partner (a spar session between the two). */
+    public static boolean sparPair(ServerPlayer victim, ServerPlayer attacker) {
+        if (victim == null || attacker == null) {
+            return false;
+        }
+        SparPlayerRuntime vRt = RUNTIME.get(victim.m_20148_());
+        return vRt != null && vRt.active && attacker.m_20148_().equals(vRt.partner);
+    }
+
+    /** 4.8.5 (C2): what both fighters read when Friendly Fist holds a lethal blow in an informal fight. */
+    public static final String HELD_TEXT = "Friendly Fist held the blow";
+    /** 4.8.5 (C2): the held-blow notice goes to a pair at most once in this long. */
+    public static final long HELD_NOTICE_MS = 30_000L;
+    /** 4.8.5 (C2): when each pair (the two UUIDs in order) last read the held-blow notice. */
+    private static final Map<String, Long> HELD_NOTICE = new ConcurrentHashMap<>();
+
+    /** 4.8.5 (C2): one key per pair, the same whichever of the two hit. */
+    public static String pairKey(UUID a, UUID b) {
+        String x = String.valueOf(a);
+        String y = String.valueOf(b);
+        return x.compareTo(y) <= 0 ? x + "|" + y : y + "|" + x;
+    }
+
+    /** 4.8.5 (C2) rule: the notice is due when the pair never read it, or read it {@link #HELD_NOTICE_MS} ago or more. */
+    public static boolean heldNoticeDue(Long last, long now) {
+        return last == null || now - last >= HELD_NOTICE_MS;
+    }
+
+    /**
+     * 4.8.5 (C1, C2): Friendly Fist held a lethal blow between two players with no spar session between them: the
+     * victim stays at 1 HP (the caller cuts the hit). Both are told, at most once per {@link #HELD_NOTICE_MS} per pair.
+     * Returns true when the notice went out.
+     */
+    public static boolean informalHeld(ServerPlayer victim, ServerPlayer attacker) {
+        long now = System.currentTimeMillis();
+        String key = pairKey(victim.m_20148_(), attacker.m_20148_());
+        if (!heldNoticeDue(HELD_NOTICE.get(key), now)) {
+            return false;
+        }
+        HELD_NOTICE.put(key, now);
+        HELD_NOTICE.values().removeIf(t -> now - t > 10L * HELD_NOTICE_MS);
+        DmzRewards.msg(victim, LmChat.info("Friendly Fist", HELD_TEXT + ": " + attacker.m_7755_().getString()
+                + "'s hit left you at 1 HP."));
+        DmzRewards.msg(attacker, LmChat.info("Friendly Fist", HELD_TEXT + ": " + victim.m_7755_().getString()
+                + " was left at 1 HP."));
+        return true;
+    }
+
+    /** 4.8.5 (C): test rig and self-test reset of the held-blow throttle for a pair. */
+    public static void forgetHeldNotice(UUID a, UUID b) {
+        HELD_NOTICE.remove(pairKey(a, b));
+    }
+
+    /** 4.8.5 (C1, C2) boot self-test of the informal Friendly Fist guard. Returns problems (empty when fine). */
+    public static java.util.List<String> friendlyFistSelfTest() {
+        java.util.List<String> bad = new java.util.ArrayList<>();
+        if (!guardRule(false, true, false) || !guardRule(false, false, true) || !guardRule(false, true, true)
+                || guardRule(false, false, false) || guardRule(true, true, true) || guardRule(true, true, false)) {
+            bad.add("Friendly Fist guard: either fighter's switch holds a lethal blow; rival challenges stay lethal");
+        }
+        UUID a = new UUID(1L, 1L);
+        UUID b = new UUID(1L, 2L);
+        if (!pairKey(a, b).equals(pairKey(b, a)) || pairKey(a, b).equals(pairKey(a, a))) {
+            bad.add("Friendly Fist held-blow notice: one throttle per pair, whoever hits");
+        }
+        if (!heldNoticeDue(null, 5L) || heldNoticeDue(1_000L, 1_000L + HELD_NOTICE_MS - 1L)
+                || !heldNoticeDue(1_000L, 1_000L + HELD_NOTICE_MS) || HELD_NOTICE_MS != 30_000L) {
+            bad.add("Friendly Fist held-blow notice: at most once per 30 seconds per pair");
+        }
+        return bad;
     }
 
     /**
@@ -383,6 +455,11 @@ public final class SparringSystem {
         if (amount < hp || !friendlyFistGuards(victim, attacker)) {
             return amount;
         }
+        if (!sparPair(victim, attacker)) {
+            // 4.8.5 (C2): an informal fight: the 1-HP cut only (no heal), and the throttled notice to both.
+            informalHeld(victim, attacker);
+            return Math.max(0.0f, hp - 1.0f);
+        }
         healAfterHit(victim, attacker);
         return Math.max(0.0f, hp - 1.0f);
     }
@@ -403,6 +480,10 @@ public final class SparringSystem {
             return false;
         }
         victim.m_21153_(1.0f);
+        if (!sparPair(victim, attacker)) {
+            informalHeld(victim, attacker);                // 4.8.5 (C2): an informal fight, held at 1 HP
+            return true;
+        }
         healAfterHit(victim, attacker);
         return true;
     }
@@ -599,7 +680,39 @@ public final class SparringSystem {
             rt.boardRanked = ranked;
             rt.boardCredit = false;
             rt.boardPotential = !ranked && (p == a ? potentialA : potentialB);
+            ServerPlayer other = p == a ? b : a;
+            rt.bondLine = bondLine(p, other, ranked);
+            rt.rankedGateLeft = ranked ? 0 : rankedGateLeft(p.m_20148_());
+            // The start card's chip went out before these were known: send the chip with them now.
+            sparHud(p, other.m_7755_().getString(), rt, System.currentTimeMillis());
         }
+    }
+
+    /**
+     * 4.8.5 (E6): the persistent mentor-bond chip line, or "" when the two are not mentor and apprentice. The apprentice
+     * reads the bonus (+18% TP on a ranked spar, which pays TP; a friendly spar pays none); the mentor reads who it is.
+     */
+    public static String bondLine(ServerPlayer p, ServerPlayer other, boolean ranked) {
+        if (isSparringWithOwnMentor(p, other)) {
+            return UltraStyle.AQUA + "Mentor spar " + UltraStyle.DIM + (ranked
+                    ? "· +" + Math.round(SparCombat.MENTOR_SPAR_BONUS_PCT * 100) + "% TP"
+                    : "· training with your mentor");
+        }
+        if (isSparringWithOwnMentor(other, p)) {
+            return UltraStyle.AQUA + "Mentor spar " + UltraStyle.DIM + "· training your apprentice";
+        }
+        return "";
+    }
+
+    /** 4.8.5 (E3): counted friendly spars {@code id} still needs for ranked (0 once past the gate). */
+    public static int rankedGateLeft(java.util.UUID id) {
+        return Math.max(0, com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE
+                - com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.unranked(id));
+    }
+
+    /** 4.8.5 (E3): the chip line, "Ranked in N more spars". */
+    public static String rankedGateText(int left) {
+        return "Ranked in " + left + " more spar" + (left == 1 ? "" : "s");
     }
 
     private static void startSession(ServerPlayer a, ServerPlayer b) {
@@ -1195,11 +1308,17 @@ public final class SparringSystem {
             return;
         }
         String me = player.m_7755_().getString();
-        com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.show(player, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.FIGHT, java.util.List.of(
+        java.util.List<String> fight = new java.util.ArrayList<>(java.util.List.of(
                 UltraStyle.color("f", me) + " " + UltraStyle.color("e", String.valueOf((int) rt.sessionDmg)) + " "
                         + UltraStyle.color("7", "-") + " " + UltraStyle.color("e", String.valueOf((int) rt.sessionTaken))
                         + " " + UltraStyle.color("f", them),
-                UltraStyle.LABEL + "Spar - " + com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.clock(now - rt.startAt)), -1f, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.accentOf("spar"), "open:spar", 0, false);
+                UltraStyle.LABEL + "Spar - " + com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.clock(now - rt.startAt)));
+        // 4.8.5 (E4): in a board bout Friendly Fist guards, this fighter's own saves left.
+        String saves = com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.savesLine(player);
+        if (saves != null) {
+            fight.add(UltraStyle.LABEL + saves);
+        }
+        com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.show(player, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.FIGHT, fight, -1f, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.accentOf("spar"), "open:spar", 0, false);
         java.util.List<String> chip = sparChipLines(rt, now);
         if (chip.isEmpty()) {
             com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.hide(player, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.SPAR);
@@ -1222,6 +1341,14 @@ public final class SparringSystem {
         if (rt.graceUntil > now) {
             long left = Math.max(1L, (rt.graceUntil - now + 999L) / 1000L);
             lines.add(UltraStyle.YELLOW + "Recover within " + left + "s " + UltraStyle.DIM + "— " + rt.graceReason);
+        }
+        // 4.8.5 (E6, E3): lines that stay for the whole session, after the moment-to-moment ones (the chip holds 4).
+        int max = com.dbzlegacy.adaptivedifficulty.net.gui.NativeHudPacket.MAX_LINES;
+        if (rt.bondLine != null && !rt.bondLine.isEmpty() && lines.size() < max) {
+            lines.add(rt.bondLine);
+        }
+        if (rt.active && !rt.boardRanked && rt.rankedGateLeft > 0 && lines.size() < max) {
+            lines.add(UltraStyle.LABEL + rankedGateText(rt.rankedGateLeft));
         }
         return lines;
     }

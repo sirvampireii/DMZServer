@@ -229,15 +229,16 @@ public final class DojoKit {
         this.bone = BONES.get(tier);
         this.accent = style == null ? NEUTRAL.get(tier) : ACCENTS.get(style).get(tier);
         int m = L.margin;
-        s = new Structure(hall.sx + 2 * m, hall.sy + 14, hall.sz + 2 * m);
         // where the foundation sits inside the hall structure: the extent of its lowest layer
-        int bx = Integer.MAX_VALUE, bz = Integer.MAX_VALUE, by = -1;
-        for (int y = 0; y < hall.sy && by < 0; y++)
-            for (int z = 0; z < hall.sz; z++) for (int x = 0; x < hall.sx; x++)
-                if (hall.isBlock(x, y, z)) { by = y; bx = Math.min(bx, x); bz = Math.min(bz, z); }
-        fx = m + bx; fz = m + bz;
+        int[] f = foot(hall);
+        int bx = f[0], bz = f[1], by = f[2];
+        // 4.8.5 D7: every tier is placed in one frame (the largest shell's extent round the foundation), so the tiers
+        // can differ in shape (eaves, roof pitch, porch) while the foundation, and every index position, stay put
+        int[] fr = FRAME != null ? FRAME : new int[]{bx, bz, hall.sx, hall.sy, hall.sz};
+        s = new Structure(fr[2] + 2 * m, fr[3] + 14, fr[4] + 2 * m);
+        fx = m + fr[0]; fz = m + fr[1];
         s.fill(0, 0, 0, s.sx - 1, 0, s.sz - 1, "minecraft:grass_block[snowy=false]");
-        s.paste(hall, m, 1 - by, m, true);
+        s.paste(hall, fx - bx, 1 - by, fz - bz, true);
         // the floor: the first air above a block in the middle of the hall floor
         int cx = fx + (L.hall[0] + L.hall[2]) / 2, cz = fz + (L.hall[1] + L.wingZ) / 2;
         floorY = -1;
@@ -252,6 +253,44 @@ public final class DojoKit {
                     if (s.isAirOrVoid(x, y, z))
                         s.set(x, y, z, y == floorY - 1 ? "minecraft:grass_block[snowy=false]" : "minecraft:dirt");
     }
+
+    /** The foundation's place in a hall structure: {x, z} of its lowest layer's north-west corner, and that layer. */
+    static int[] foot(Structure hall) {
+        int bx = Integer.MAX_VALUE, bz = Integer.MAX_VALUE, by = -1;
+        for (int y = 0; y < hall.sy && by < 0; y++)
+            for (int z = 0; z < hall.sz; z++) for (int x = 0; x < hall.sx; x++)
+                if (hall.isBlock(x, y, z)) { by = y; bx = Math.min(bx, x); bz = Math.min(bz, z); }
+        return new int[]{bx, bz, by};
+    }
+
+    /** 4.8.5 D7: the frame every tier's shell is placed in {foundation x, foundation z, width, height, depth}: the
+     *  largest reach of the three shells on each side of the foundation (null: each shell its own size). */
+    static int[] FRAME;
+
+    /** 4.8.5 D7: every plot cell (Structure.pack) any tier's shell fills: placing a hall clears those of them it leaves
+     *  empty (another tier's roof, eaves or porch), and only those, so the base files stay small. */
+    static java.util.Set<Integer> SHELLS;
+
+    static void frame(Structure[] halls, int margin) {
+        int l = 0, r = 0, n = 0, so = 0, up = 0, below = 0;
+        for (Structure h : halls) {
+            int[] f = foot(h);
+            l = Math.max(l, f[0]); r = Math.max(r, h.sx - f[0]);
+            n = Math.max(n, f[1]); so = Math.max(so, h.sz - f[1]);
+            up = Math.max(up, h.sy - f[2]); below = Math.max(below, f[2]);
+        }
+        FRAME = new int[]{l, n, l + r, up + below, n + so};
+        SHELLS = new java.util.HashSet<>();
+        for (Structure h : halls) {
+            int[] f = foot(h);
+            int ox = margin + l - f[0], oy = 1 - f[2], oz = margin + n - f[1];
+            for (int y = 0; y < h.sy; y++) for (int z = 0; z < h.sz; z++) for (int x = 0; x < h.sx; x++)
+                if (h.isBlock(x, y, z)) SHELLS.add(Structure.pack(ox + x, oy + y, oz + z));
+        }
+    }
+
+    /** True when another tier's shell may have a block at plot (x, y, z) (every cell when no frame is set). */
+    static boolean shell(int x, int y, int z) { return SHELLS == null || SHELLS.contains(Structure.pack(x, y, z)); }
 
     String b(String k) {
         String v = accent.containsKey(k) ? accent.get(k) : bone.get(k);
@@ -320,7 +359,7 @@ public final class DojoKit {
         {"trophy_open_high", "trophy_hall", "0", "air", "the trophy hall's upper half"},
         {"garden_lantern", "garden", "1", "lantern", "a stone lantern by the walk"},
         {"garden_walk", "garden", "1", "!grass_block", "the walk round the hall"},
-        {"garden_pond", "garden", "2", "water", "the pond"},
+        {"garden_pond", "garden", "1", "water", "the pond (4.8.5: a small one from level 1, the full pond from 2)"},
         {"garden_bench", "garden", "2", "stairs", "a bench by the pond"},
         {"garden_pavilion", "garden", "2", "slab", "the pavilion's roof"},
         {"garden_post", "garden", "3", "stripped_spruce_log", "a sparring post"},
@@ -328,12 +367,62 @@ public final class DojoKit {
         {"garden_torii", "garden", "3", "concrete", "the torii over the main path"},
     };
 
+    /** 4.8.5 (Part D): the room design's named spots, foundation coordinates; the export writes them into the index's
+     *  "checks485" (see {@link #CHECKS485}), which the V485Design probe reads back from the placed blocks. */
+    void mark485(String n, int x, int y, int z) { markF(n, x, y, z); }
+
+    /**
+     * 4.8.5: like {@link #CHECKS}: id, part ("arena": the rings, level = how many), from which level, what the block's
+     * id contains, what it shows. A level below 0 means "until": present while the part is below -level (the
+     * unbuilt-room markers, which go when the room is bought), gone from then on.
+     */
+    static final String[][] CHECKS485 = {
+        {"med_basin", "meditation", "1", "water", "D1 the stone water basin at the meditation room's centre"},
+        {"med_cushion_ring", "meditation", "1", "carpet", "D1 a cushion facing the basin"},
+        {"med_lantern", "meditation", "1", "lantern", "D1 a floor lantern at the basin's corner"},
+        {"med_scroll", "meditation", "1", "banner", "D1 a wall scroll on the side wall"},
+        {"med_bamboo", "meditation", "2", "bamboo", "D1 bamboo along the back (refined, was masterwork)"},
+        {"quarters_rug", "quarters", "1", "carpet", "D2 the rug at the bed's foot (basic, was masterwork)"},
+        {"quarters_plant", "quarters", "1", "potted", "D2 a potted plant (basic, was masterwork)"},
+        {"quarters_nook", "quarters", "2", "stairs", "D2 the seating nook's chair (refined)"},
+        {"balcony_lantern", "spectator", "1", "lantern", "D3 a lantern on the balcony rail (basic, was refined)"},
+        {"balcony_banner", "spectator", "2", "banner", "D3 the banner row on the balcony's back wall (refined, was masterwork)"},
+        {"training_targets", "training_hall", "1", "target", "D4 the target wall on the west wall"},
+        {"training_mat", "training_hall", "1", "carpet", "D4 the mat row by the door (basic, was masterwork)"},
+        {"training_mat2", "training_hall", "2", "carpet", "D4 the mat row by the drill pieces (refined)"},
+        {"trophy_pole", "trophy_hall", "1", "banner", "D5 a banner pole on the side wall"},
+        {"trophy_plaque", "trophy_hall", "2", "trapdoor", "D5 a Hall of Fame plaque between the poles"},
+        {"tea_rug", "meditation", "1", "carpet", "D6 the rug in the tea loft"},
+        {"desk_plant", "quarters", "1", "potted", "D6 a plant on the elite desks"},
+        {"gallery_opening", "training_hall", "0", "air", "D6 the opening in the gallery floor over the training floor (always open)"},
+        {"gallery_opening_rail", "training_hall", "1", "fence", "D6 the opening's rail on the walkway's side"},
+        {"unbuilt_training_hall", "training_hall", "-1", "chain", "D8 the rope across an unbuilt training hall"},
+        {"unbuilt_meditation", "meditation", "-1", "chain", "D8 the rope across an unbuilt meditation room"},
+        {"unbuilt_trophy_hall", "trophy_hall", "-1", "chain", "D8 the rope across an unbuilt trophy hall"},
+        {"unbuilt_quarters", "quarters", "-1", "chain", "D8 the rope across unbuilt master quarters"},
+        {"unbuilt_outline", "meditation", "-1", "smooth_stone", "D8 the floor outline of an unbuilt room"},
+        {"ring_corner_post", "arena", "1", "solid", "D9 a corner post outside ring 1's ring-out square"},
+        {"garden_pond_small", "garden", "1", "water", "D10 the small pond (basic)"},
+        {"garden_pond_full", "garden", "2", "water", "D10 the full pond (refined)"},
+        {"garden_bench_path", "garden", "1", "stairs", "D10 a bench by the main path (basic, was refined)"},
+    };
+
     /** 4.8.4: the garden strips above the ground are air, not structure void, so placing the base clears whatever a
      *  garden level put there (a garden taken down a level or to none; before 4.8.4 its trees stayed). */
     void groundAir() {
         for (int z = 0; z < s.sz; z++)
             for (int x = 0; x < s.sx; x++) {
-                if (x >= fx && x <= fx + L.footW - 1 && z >= fz && z <= fz + L.porch[1] + 2) continue;
+                if (x >= fx && x <= fx + L.footW - 1 && z >= fz && z <= fz + L.porch[1] + 2) {
+                    // 4.8.5 D7: on the foundation too, so a hall rebuilt at another tier (a lower roof, shorter eaves,
+                    // another porch) leaves none of the old shell standing: the sky above the roof is air, and outside
+                    // the hall's walls (under the eaves, the porch) too, wherever any tier's shell has a block; the
+                    // hollow under the hall's roof stays structure void
+                    boolean inWalls = x >= fx + L.hall[0] && x <= fx + L.hall[2] && z >= fz + L.hall[1] && z <= fz + L.hall[3];
+                    if (inWalls) {
+                        for (int y = s.sy - 1; y >= 0 && s.isAirOrVoid(x, y, z); y--) if (shell(x, y, z)) s.set(x, y, z, Structure.AIR);
+                    } else for (int y = 0; y < s.sy; y++) if (s.isVoid(x, y, z) && shell(x, y, z)) s.set(x, y, z, Structure.AIR);
+                    continue;
+                }
                 for (int y = 0; y < s.sy; y++) if (s.isVoid(x, y, z)) s.set(x, y, z, Structure.AIR);
             }
     }
@@ -426,6 +515,7 @@ public final class DojoKit {
             int cx = L.rings.get(k)[0], cz = L.rings.get(k)[1];
             if (k >= rings) continue;                   // not bought: the floor stays empty
             ring(cx, cz);
+            ringCorners(cx, cz);
             // a lantern on a chain over each ring
             for (int dx : new int[]{-5, 5}) {
                 fill(cx + dx, up + 6, cz, cx + dx, ceilY - 1, cz, "minecraft:chain[axis=y,waterlogged=false]");
@@ -453,6 +543,47 @@ public final class DojoKit {
             put(L.hall[0] + 1, mezzY() + 4, z, banner("east"));
             put(L.hall[2] - 1, mezzY() + 4, z, banner("west"));
         }
+    }
+
+    /** LM's ring-out half (DojoWorld.RING_OUT_HALF): a fighter past it from the ring's centre is out. */
+    static final int RING_OUT_HALF = 12;
+
+    /** True when foundation cell (x, z) is inside any ring's ring-out square (bought or not). */
+    boolean inRingOut(int x, int z) {
+        for (int[] c : L.rings) if (Math.abs(x - c[0]) <= RING_OUT_HALF && Math.abs(z - c[1]) <= RING_OUT_HALF) return true;
+        return false;
+    }
+
+    /**
+     * 4.8.5 D9: the style's corner dressing, one block outside the ring-out square (13 from the centre, in the columns
+     * between the rings and along the side walls, which no ring's square reaches) on the ring's corner lines: a post in
+     * the ring's border block with a cap of its inlay and the style's lantern on top, the style's banners on its north
+     * and south faces. Where a hall column already stands there, the banners hang on the column. Never on a fight
+     * surface or inside any ring's ring-out half; never on the balcony or walkway stairs.
+     */
+    void ringCorners(int cx, int cz) {
+        int[] h = L.hall;
+        int y = floorY, steps = mezzY() - floorY + 1;
+        int[] cols = {(L.rings.get(0)[0] + L.rings.get(1)[0]) / 2, (L.rings.get(1)[0] + L.rings.get(2)[0]) / 2};
+        for (int sx : new int[]{-1, 1})
+            for (int sz : new int[]{-1, 1}) {
+                int x = cx + sx * (RING_OUT_HALF + 1), z = cz + sz * (L.ringSize / 2);
+                if (x <= h[0] || x >= h[2] || z <= h[1] + 1 || z >= L.mezzZ[0]) continue;
+                if (inRingOut(x, z) || inRingOut(x, z - 1) || inRingOut(x, z + 1)) continue;
+                boolean nearStairs = x <= h[0] + 3 && (z <= L.balconyZ[1] + steps + 1 || z >= L.mezzZ[0] - steps - 1);
+                if (nearStairs) continue;
+                boolean column = (x == cols[0] || x == cols[1]) && z >= L.balconyZ[1] + 2 && (z - L.balconyZ[1] - 2) % 7 == 0;
+                if (!column) {
+                    put(x, y, z, b("B"));
+                    put(x, y + 1, z, b("P"));
+                    put(x, y + 2, z, b("P"));
+                    put(x, y + 3, z, b("I"));
+                    put(x, y + 4, z, b("L"));
+                }
+                put(x, y + 2, z - 1, banner("north"));
+                put(x, y + 2, z + 1, banner("south"));
+                if (cx == L.rings.get(0)[0] && cz == L.rings.get(0)[1] && !column) mark485("ring_corner_post", x, y + 1, z);
+            }
     }
 
     void ring(int cx, int cz) {
@@ -493,7 +624,9 @@ public final class DojoKit {
         for (Map.Entry<String, int[]> e : L.rooms.entrySet()) {
             String name = e.getKey();
             int level = st.level(name), a = e.getValue()[0], b2 = e.getValue()[1];
-            if (level <= 0) continue;
+            mark485("unbuilt_" + name, (a + b2) / 2 + 2, floorY + 1, L.wingZ + 1);
+            if (name.equals("meditation")) mark485("unbuilt_outline", a, floorY - 1, h[3] - 1);
+            if (level <= 0) { unbuilt(a, b2); continue; }
             int door = (a + b2) / 2;
             boolean tall = tall(name), gallery = name.equals("training_hall");
             // the front partition: one storey with the door gap; the trophy hall's runs to the roof
@@ -514,10 +647,40 @@ public final class DojoKit {
                 for (int x = a; x <= b2; x++) put(x, my + 1, L.wingZ + 2, b("H"));
                 markF("gallery_floor", a + 3, my, L.wingZ + 1);
                 markF("gallery_rail", a + 3, my + 1, L.wingZ + 2);
+                // 4.8.5 D6: an opening in the middle of the gallery floor, railed on its walkway side and its ends, so the
+                // walkway itself overlooks the training floor (before, the gallery's floor hid it from the walkway)
+                int ox0 = (a + b2) / 2 - 4, ox1 = (a + b2) / 2 + 4;
+                fill(ox0, my, L.wingZ + 1, ox1, my, L.wingZ + 2, air());
+                fill(ox0, my - 1, L.wingZ + 2, ox1, my - 1, L.wingZ + 2, air());
+                fill(ox0, my + 1, L.wingZ + 2, ox1, my + 1, L.wingZ + 2, air());
+                for (int x = ox0; x <= ox1; x++) put(x, my + 1, L.wingZ, b("H"));
+                for (int z = L.wingZ; z <= L.wingZ + 2; z++) { put(ox0 - 1, my + 1, z, b("H")); put(ox1 + 1, my + 1, z, b("H")); }
+                put(ox0 - 1, my + 2, L.wingZ, b("L"));
+                put(ox1 + 1, my + 2, L.wingZ, b("L"));
+                mark485("gallery_opening", (a + b2) / 2, my, L.wingZ + 1);
+                mark485("gallery_opening_rail", (a + b2) / 2, my + 1, L.wingZ);
             }
             room(name, a, b2, level);
             if (!tall) loft(name, a, b2, level);
         }
+    }
+
+    /**
+     * 4.8.5 D8: a room not bought yet reads "not yet built": a smooth stone outline set flush in the floor round its
+     * space and a rope (a chain between two posts) across its front, inside the room's box, so the door gap under the
+     * walkway stays open. The room's piece replaces both when it is bought; its box goes back to this on a downgrade.
+     */
+    void unbuilt(int a, int b2) {
+        int z0 = L.wingZ + 1, z1 = L.hall[3] - 1, y = floorY;
+        for (int x = a; x <= b2; x++)
+            for (int z = z0; z <= z1; z++)
+                if (x == a || x == b2 || z == z0 || z == z1) put(x, y - 1, z, "minecraft:smooth_stone");
+        for (int x : new int[]{a + 1, b2 - 1}) {
+            put(x, y, z0, b("H"));
+            put(x, y + 1, z0, b("H"));
+            put(x, y + 2, z0, b("L"));
+        }
+        fill(a + 2, y + 1, z0, b2 - 2, y + 1, z0, "minecraft:chain[axis=x,waterlogged=false]");
     }
 
     String shoji(int along, int y) {
@@ -569,10 +732,15 @@ public final class DojoKit {
                 for (int row = 0; row < rows; row++)
                     for (int x = a + 2; x <= b2 - 2; x += 4) dummy(x, y, z0 + 4 + row * 4, level);
                 if (level >= 2) for (int x = a + 1; x <= b2 - 1; x += 3) put(x, y, z1, b("E"));
-                if (level >= 3) {
-                    for (int x = a + 2; x <= b2 - 2; x += 4) put(x, y + 3, z1, banner("north"));
-                    fill(a + 1, y, z0 + 1, b2 - 1, y, z0 + 1, b("M"));
-                }
+                // 4.8.5 D4: a mat row by the door from basic (it was masterwork's), a second one in front of the drill
+                // pieces from refined, and a target wall on the west wall from basic; the dummy rows are as they were
+                fill(a + 1, y, z0 + 1, b2 - 1, y, z0 + 1, b("M"));
+                if (level >= 2) fill(a + 1, y, z1 - 1, b2 - 1, y, z1 - 1, b("M"));
+                targetWall(a, y, z0 + 5);
+                mark485("training_targets", a, y + 2, z0 + 7);
+                mark485("training_mat", a + 3, y, z0 + 1);
+                mark485("training_mat2", a + 3, y, z1 - 1);
+                if (level >= 3) for (int x = a + 2; x <= b2 - 2; x += 4) put(x, y + 3, z1, banner("north"));
                 // open to the roof: lanterns on chains, the style's banners hanging from beams (two beams from refined)
                 for (int x = a + 4; x <= b2 - 3; x += 8) hangLantern(x, y + 5, (z0 + z1) / 2 + 2);
                 bannerBeam(a, b2, z1 - 4, true);
@@ -581,22 +749,37 @@ public final class DojoKit {
                 markF("training_open", a + 3, mezzY() + 2, z1 - 2);
             }
             case "meditation" -> {
-                // basic: tatami and cushions; refined: a raked gravel garden with stones along the back, lanterns;
-                // masterwork: a water basin, bamboo and the style's banner
+                // 4.8.5 D1: the room is built round a stone water basin set flush in the floor (lily pads, a stone rim,
+                // a floor lantern at each corner), a ring of cushions facing it and the cushion grid round that; wall
+                // scrolls on the side walls. Refined: the raked gravel garden with stones along the back, lanterns,
+                // and the bamboo (it was masterwork's); masterwork: the water basin (cauldron) and the style's banner
                 fill(a, y - 1, z0, b2, y - 1, z1, b("Y"));
                 int back = level >= 2 ? z1 - 4 : z1 - 1;
-                for (int x = a + 2; x <= b2 - 2; x += 3) for (int z = z0 + 3; z <= back - 2; z += 4) put(x, y, z, b("M"));
-                int cx = (a + b2) / 2;
+                int cx = (a + b2) / 2, bz = (z0 + z1 - 4) / 2;
+                basin(cx, y, bz);
+                for (int[] d : new int[][]{{0, -3}, {0, 3}, {-3, 0}, {3, 0}}) put(cx + d[0], y, bz + d[1], b("M"));
+                for (int x = a + 2; x <= b2 - 2; x += 3)
+                    for (int z = z0 + 3; z <= back - 2; z += 4)
+                        if (Math.abs(x - cx) > 3 || Math.abs(z - bz) > 3) put(x, y, z, b("M"));
+                for (int z : new int[]{z0 + 4, z1 - 5}) {
+                    put(a, y + 3, z, warBanner("east"));
+                    put(b2, y + 3, z, warBanner("west"));
+                }
+                mark485("med_basin", cx, y - 1, bz);
+                mark485("med_cushion_ring", cx, y, bz - 3);
+                mark485("med_lantern", cx - 3, y, bz - 3);
+                mark485("med_scroll", a, y + 3, z0 + 4);
+                mark485("med_bamboo", a, y, z1);
                 if (level >= 2) {
                     fill(a, y - 1, z1 - 3, b2, y - 1, z1, "minecraft:gravel");
                     put(a + 2, y, z1 - 2, "minecraft:mossy_cobblestone");
                     put(cx + 1, y, z1 - 1, "minecraft:cobblestone");
                     put(b2 - 2, y, z1 - 2, "minecraft:mossy_cobblestone");
                     for (int x = a + 1; x <= b2 - 1; x += 4) put(x, y, z1 - 4, b("L"));
+                    for (int x = a; x <= b2; x += 3) { put(x, y, z1, "minecraft:bamboo[age=0,leaves=large,stage=0]"); put(x, y + 1, z1, "minecraft:bamboo[age=0,leaves=large,stage=0]"); }
                 } else put(cx, y, z1 - 1, "minecraft:potted_azalea_bush");
                 if (level >= 3) {
                     put(cx - 2, y, z1 - 2, "minecraft:water_cauldron[level=3]");
-                    for (int x = a; x <= b2; x += 3) { put(x, y, z1, "minecraft:bamboo[age=0,leaves=large,stage=0]"); put(x, y + 1, z1, "minecraft:bamboo[age=0,leaves=large,stage=0]"); }
                     put(cx, y + 3, z1, banner("north"));
                 }
             }
@@ -616,6 +799,21 @@ public final class DojoKit {
                 if (level >= 2) { bannerBeam(a, b2, z0 + 3, false); bannerBeam(a, b2, z1 - 4, false); }
                 for (int x : new int[]{a + 2, b2 - 2})
                     for (int z = z0 + 5; z <= z1 - 4; z += 6) hangLantern(x, y + 6, z);
+                // 4.8.5 D5: banner poles down both side walls from basic (the war banners' colour, facing the room),
+                // and from refined the Hall of Fame plaques on the walls between them
+                for (int z = z0 + 3; z <= z1 - 4; z += 5) {
+                    fill(a + 1, y, z, a + 1, y + 2, z, "minecraft:dark_oak_fence");
+                    fill(b2 - 1, y, z, b2 - 1, y + 2, z, "minecraft:dark_oak_fence");
+                    put(a + 1, y + 3, z, standingWarBanner(12));
+                    put(b2 - 1, y + 3, z, standingWarBanner(4));
+                    if (level >= 2 && z + 3 < z1 - 3)
+                        for (int dz = 2; dz <= 3; dz++) {
+                            put(a, y + 2, z + dz, "minecraft:dark_oak_trapdoor[facing=east,half=top,open=true,powered=false,waterlogged=false]");
+                            put(b2, y + 2, z + dz, "minecraft:dark_oak_trapdoor[facing=west,half=top,open=true,powered=false,waterlogged=false]");
+                        }
+                }
+                mark485("trophy_pole", a + 1, y + 3, z0 + 3);
+                mark485("trophy_plaque", a, y + 2, z0 + 5);
                 if (level >= 3) {
                     fill(a, y + 6, z1, b2, y + 6, z1, "minecraft:gold_block");
                     fill(a, y + 5, z1, b2, y + 5, z1, "minecraft:" + (style == null ? "white" : accent.get("colour")) + "_wool");
@@ -638,15 +836,60 @@ public final class DojoKit {
                 put(b2 - 2, y, z1 - 1, "minecraft:dark_oak_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]");
                 put(b2 - 2, y, z1 - 2, "minecraft:dark_oak_slab[type=top,waterlogged=false]");
                 put(b2 - 2, y + 1, z1 - 2, b("L"));
+                // 4.8.5 D2: the rug at the bed's foot and one potted plant from basic (they were masterwork's);
+                // refined adds a seating nook by the west wall (a low table, two chairs each side, a lantern)
+                fill(cx - 3, y, z1 - 5, cx + 3, y, z1 - 3, b("M"));
+                put(a + 1, y, z0 + 1, "minecraft:potted_azalea_bush");
+                mark485("quarters_rug", cx, y, z1 - 4);
+                mark485("quarters_plant", a + 1, y, z0 + 1);
+                mark485("quarters_nook", a + 1, y, z0 + 6);
+                if (level >= 2) {
+                    String table = "minecraft:dark_oak_trapdoor[facing=north,half=top,open=false,powered=false,waterlogged=false]";
+                    put(a + 2, y, z0 + 6, table);
+                    put(a + 2, y, z0 + 7, table);
+                    put(a + 2, y + 1, z0 + 6, b("L"));
+                    put(a + 2, y + 1, z0 + 7, "minecraft:candle[candles=2,lit=true,waterlogged=false]");
+                    for (int z : new int[]{z0 + 6, z0 + 7}) {
+                        put(a + 1, y, z, "minecraft:dark_oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]");
+                        put(a + 3, y, z, "minecraft:dark_oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]");
+                    }
+                    fill(a + 1, y, z0 + 4, a + 3, y, z0 + 4, b("M"));
+                }
                 if (level >= 3) {
                     put(cx, y + 3, z1, banner("north"));
-                    fill(cx - 2, y, z1 - 4, cx + 2, y, z1 - 3, b("M"));
-                    put(a + 1, y, z0 + 1, "minecraft:potted_azalea_bush");
                     put(b2 - 1, y, z0 + 1, "minecraft:potted_azalea_bush");
                 }
             }
             default -> { }
         }
+    }
+
+    /** 4.8.5 D4: a target wall on the training hall's west wall: targets in a dark frame on a plank sill. */
+    void targetWall(int x, int y, int z) {
+        fill(x, y, z - 1, x, y + 4, z - 1, b("P"));
+        fill(x, y, z + 5, x, y + 4, z + 5, b("P"));
+        fill(x, y, z, x, y, z + 4, b("J"));
+        fill(x, y + 1, z, x, y + 3, z + 4, "minecraft:target[power=0]");
+        fill(x, y + 4, z, x, y + 4, z + 4, b("J"));
+        put(x + 1, y, z + 2, "minecraft:hay_block[axis=y]");
+    }
+
+    /** 4.8.5 D1: the meditation room's stone basin, sunk flush into the floor: water in a mossy stone rim, slabs
+     *  round its edge, lily pads, a floor lantern at each corner. */
+    void basin(int cx, int y, int cz) {
+        fill(cx - 2, y - 1, cz - 2, cx + 2, y - 1, cz + 2, "minecraft:mossy_stone_bricks");
+        fill(cx - 1, y - 1, cz - 1, cx + 1, y - 1, cz + 1, "minecraft:water[level=0]");
+        for (int x = cx - 2; x <= cx + 2; x++)
+            for (int z = cz - 2; z <= cz + 2; z++)
+                if (Math.abs(x - cx) == 2 || Math.abs(z - cz) == 2) put(x, y, z, "minecraft:stone_brick_slab[type=bottom,waterlogged=false]");
+        put(cx - 1, y, cz, "minecraft:lily_pad");
+        put(cx + 1, y, cz + 1, "minecraft:lily_pad");
+        for (int[] d : new int[][]{{-3, -3}, {3, -3}, {-3, 3}, {3, 3}}) put(cx + d[0], y, cz + d[1], b("L"));
+    }
+
+    /** A standing banner in the war banners' colour (white without a style; LM recolours it to a picked one). */
+    String standingWarBanner(int rotation) {
+        return "minecraft:" + (style == null ? "white" : accent.get("colour")) + "_banner[rotation=" + rotation + "]";
     }
 
     /**
@@ -673,7 +916,12 @@ public final class DojoKit {
             case "meditation" -> {
                 fill(a, y, z1, b2, y + (level >= 2 ? 2 : 1), z1, "minecraft:bookshelf");
                 int tz = (z0 + z1) / 2 + 1;
+                // 4.8.5 D6: a rug under the tea table from basic (the loft read bare at basic)
+                for (int x = cx - 3; x <= cx + 3; x++)
+                    for (int z = tz - 2; z <= tz + 2; z++)
+                        put(x, y, z, Math.abs(x - cx) == 3 || Math.abs(z - tz) == 2 ? "minecraft:brown_carpet" : "minecraft:" + rugColour() + "_carpet");
                 teaTable(cx, y, tz, table);
+                mark485("tea_rug", cx - 3, y, tz);
                 markF("tea_shelves", a, y, z1);
                 markF("tea_table", cx, y, tz);
                 markF("tea_door", door, y, L.wingZ);
@@ -693,6 +941,9 @@ public final class DojoKit {
             case "quarters" -> {
                 fill(a, y, z1, b2, y + (level >= 2 ? 1 : 0), z1, "minecraft:bookshelf");
                 for (int dx : new int[]{-5, 4}) desk(cx + dx, y, z0 + 6, level, table);
+                // 4.8.5 D6: a potted plant beside each desk from basic
+                for (int dx : new int[]{-5, 4}) put(cx + dx - 1, y, z0 + 6, "minecraft:potted_fern");
+                mark485("desk_plant", cx - 6, y, z0 + 6);
                 markF("desk_1", cx - 5, y, z0 + 6);
                 markF("desk_2", cx + 4, y, z0 + 6);
                 markF("desk_chair", cx - 5, y, z0 + 7);
@@ -708,6 +959,17 @@ public final class DojoKit {
             }
             default -> { }
         }
+    }
+
+    /** 4.8.5 D6: the tea loft rug's colour: a muted one that sits under the style's cushions. */
+    String rugColour() {
+        return switch (style == null ? "" : style) {
+            case "ki" -> "cyan";
+            case "melee" -> "black";
+            case "strike" -> "gray";
+            case "evasion" -> "green";
+            default -> "light_gray";
+        };
     }
 
     String loftShoji(int along, int yy, int y) {
@@ -766,8 +1028,12 @@ public final class DojoKit {
             fill(h[0] + 1, y, z, h[0] + 3, y, z, b("S") + "[facing=north,half=bottom,shape=straight,waterlogged=false]");
             if (i > 0) fill(h[0] + 1, floorY, z, h[0] + 3, y - 1, z, b("J"));
         }
-        if (level >= 2) for (int x = h[0] + 8; x < L.mezzSide[0] - 1; x += 8) put(x, by + 2, L.balconyZ[1], b("L"));
-        if (level >= 3) for (int x = h[0] + 6; x < h[2]; x += 8) put(x, by + 3, L.balconyZ[0], banner("south"));
+        // 4.8.5 D3: the rail lanterns from basic (they are the balcony's only light; they came at refined), the banner
+        // row on the back wall from refined (masterwork before; war banners, so it flies before a style is picked)
+        for (int x = h[0] + 8; x < L.mezzSide[0] - 1; x += 8) put(x, by + 2, L.balconyZ[1], b("L"));
+        if (level >= 2) for (int x = h[0] + 6; x < h[2]; x += 8) put(x, by + 3, L.balconyZ[0], warBanner("south"));
+        mark485("balcony_lantern", h[0] + 8, by + 2, L.balconyZ[1]);
+        mark485("balcony_banner", h[0] + 6, by + 3, L.balconyZ[0]);
         // benches
         for (int x = h[0] + 6; x < h[2] - 1; x += 2) put(x, by + 1, L.balconyZ[0] + 1, b("S") + "[facing=north,half=bottom,shape=straight,waterlogged=false]");
     }
@@ -860,6 +1126,27 @@ public final class DojoKit {
         };
     }
 
+    /** A pond (4.8.4's, 4.8.5 also a small one at basic): water two deep on clay in a stone rim, lily pads; columns
+     *  {@code x0..x1}, centre ({@code cx, cz}), radii; {@code rocks}: odd rocks standing on the rim. */
+    void pond(int x0, int x1, int cx, int cz, double rx, double rz, boolean rocks) {
+        int g = floorY - 1;
+        for (int z = cz - (int) rz - 3; z <= cz + (int) rz + 3; z++)
+            for (int x = x0; x <= x1; x++) {
+                double n = BuildStyle.noise(x * 0.3, 0, z * 0.3, 484) * 0.35;
+                double d = Math.hypot((x - cx) / rx, (z - cz) / rz) + n - 0.15;
+                if (d <= 1.0) {
+                    gput(x, g - 2, z, "minecraft:clay");
+                    gput(x, g - 1, z, "minecraft:water[level=0]");
+                    gput(x, g, z, "minecraft:water[level=0]");
+                    if (BuildStyle.hash(x, 5, z, 484) < 0.12) gput(x, g + 1, z, "minecraft:lily_pad");
+                } else if (d <= 1.3) {
+                    double h = BuildStyle.hash(x, 6, z, 484);
+                    gput(x, g, z, h < 0.4 ? "minecraft:mossy_cobblestone" : h < 0.7 ? "minecraft:stone" : "minecraft:andesite");
+                    if (rocks && h > 0.86) gput(x, g + 1, z, "minecraft:mossy_cobblestone");
+                }
+            }
+    }
+
     /** A stone lantern (toro): a stone post, the lantern, a stone cap. */
     void toro(int x, int z) {
         int g = floorY - 1;
@@ -936,26 +1223,20 @@ public final class DojoKit {
             tree("birch", 0.9, 690 + z, midW, z);
             tree("birch", 0.9, 691 + z, midE, z);
         }
-        if (garden < 2) return;
-
-        // ---- level 2: the pond in the east strip, the pavilion behind the hall, benches
+        // 4.8.5 D10: from basic a small pond at the middle of the east strip (where refined's full pond grows from) and
+        // the bench pair either side of the main path (they were refined's), so the garden reads designed at level 1
         int pcx = midE, pcz = (Z0 + Z1) / 2;
         double rx = (lastX - wx1 - 2) / 2.0, rz = (Z1 - Z0) / 2.0 - 12;
-        for (int z = pcz - (int) rz - 3; z <= pcz + (int) rz + 3; z++)
-            for (int x = wx1 + 1; x <= lastX; x++) {
-                double n = BuildStyle.noise(x * 0.3, 0, z * 0.3, 484) * 0.35;
-                double d = Math.hypot((x - pcx) / rx, (z - pcz) / rz) + n - 0.15;
-                if (d <= 1.0) {
-                    gput(x, g - 2, z, "minecraft:clay");
-                    gput(x, g - 1, z, "minecraft:water[level=0]");
-                    gput(x, g, z, "minecraft:water[level=0]");
-                    if (BuildStyle.hash(x, 5, z, 484) < 0.12) gput(x, g + 1, z, "minecraft:lily_pad");
-                } else if (d <= 1.3) {
-                    double h = BuildStyle.hash(x, 6, z, 484);
-                    gput(x, g, z, h < 0.4 ? "minecraft:mossy_cobblestone" : h < 0.7 ? "minecraft:stone" : "minecraft:andesite");
-                    if (h > 0.86) gput(x, g + 1, z, "minecraft:mossy_cobblestone");
-                }
-            }
+        pond(wx1 + 1, lastX, pcx, pcz, rx, 6, false);
+        mark("garden_pond_small", pcx, g, pcz);
+        mark("garden_pond_full", pcx, g, pcz + 15);
+        mark("garden_bench_path", PX - 7, floorY, wz1 + 2);
+        bench(PX - 7, wz1 + 2, 3, false, "east");
+        bench(PX + 7, wz1 + 2, 3, false, "west");
+        if (garden < 2) return;
+
+        // ---- level 2: the full pond in the east strip, the pavilion behind the hall, benches
+        pond(wx1 + 1, lastX, pcx, pcz, rx, rz, true);
         mark("garden_pond", pcx, g, pcz);
         mark("garden_bench", pcx, floorY, pcz - (int) rz - 5);
         mark("garden_pavilion", PX - 3 - 1, g + 4, SHELL + 1);
@@ -973,9 +1254,6 @@ public final class DojoKit {
         gput(PX, g + 3, (gz0 + gz1) / 2, b("L").replace("hanging=false", "hanging=true"));
         bench(gx0 + 1, gz0 + 1, gz1 - gz0 - 1, false, "east");
         bench(gx1 - 1, gz0 + 1, gz1 - gz0 - 1, false, "west");
-        // benches either side of the main path, facing it, clear of the landing point
-        bench(PX - 7, wz1 + 2, 3, false, "east");
-        bench(PX + 7, wz1 + 2, 3, false, "west");
         if (garden < 3) return;
 
         // ---- level 3: the sparring yard, banners, full planting, the torii
@@ -1146,6 +1424,7 @@ public final class DojoKit {
         BlockRender rn = new BlockRender(s, LIB, o);
         out.put("night", view(rn, rn.fitOrtho(150, 28), "At night - " + who));
         if ("ki".equals(style)) out.putAll(mezzPictures(who));        // one style shows every tier
+        if ("ki".equals(style) || style == null) out.putAll(designPictures(who));   // 4.8.5 Part D
         return out;
     }
 
@@ -1180,6 +1459,28 @@ public final class DojoKit {
         return out;
     }
 
+    /** 4.8.5 Part D: the room design's eye-level views (the in-game shots of the test rig), pictures first. */
+    Map<String, BufferedImage> designPictures(String who) {
+        Map<String, BufferedImage> out = new LinkedHashMap<>();
+        BlockRender.Options o = new BlockRender.Options();
+        o.width = 1100; o.height = 640;
+        BlockRender r = new BlockRender(s, LIB, o);
+        for (Map.Entry<String, double[]> v : views().entrySet()) {
+            if (!VIEW_TITLES_485.containsKey(v.getKey())) continue;
+            double[] e = v.getValue();
+            out.put("d485_" + v.getKey(), view(r, eye(e[0] - fx, e[1], e[2] - fz, e[3] - fx, e[4], e[5] - fz, 84), VIEW_TITLES_485.get(v.getKey()) + " - " + who));
+        }
+        return out;
+    }
+
+    static final Map<String, String> VIEW_TITLES_485 = Map.ofEntries(
+            Map.entry("med_eye", "The meditation room at eye level"), Map.entry("quarters_eye", "The master quarters at eye level"),
+            Map.entry("balcony_eye", "The spectator balcony at eye level"), Map.entry("training_eye", "The training hall from its door"),
+            Map.entry("trophy_far", "The trophy hall's plinths from the hall floor"), Map.entry("overlook", "The training floor from the walkway, through the gallery opening"),
+            Map.entry("street", "The hall from the street"), Map.entry("unbuilt", "An unbuilt room (the master quarters)"),
+            Map.entry("ring_corner", "Ring 1's corner dressing"), Map.entry("garden_pond", "The garden's pond"),
+            Map.entry("garden_benches", "The benches by the main path"));
+
     static final Map<String, String> VIEW_TITLES = Map.of("walkway", "The mezzanine walkway from the west stairs",
             "front", "The mezzanine from the hall floor", "tea", "The tea room and library loft",
             "desks", "The elite desks over the master quarters", "trophy", "The trophy hall, double height",
@@ -1204,6 +1505,27 @@ public final class DojoKit {
         double gx = (th[0] + th[1]) / 2.0 + .5;
         m.put("gallery", new double[]{fx + gx, eyeUp, fz + L.wingZ + 1.5, fx + gx, floorY, fz + z1 - 3});
         m.put("link", new double[]{fx + L.mezzSide[1] + .5, eyeUp, fz + L.balconyZ[0] + 1.5, fx + L.mezzSide[0], my, fz + z0});
+        // 4.8.5 Part D: eye-level views of the furnished rooms, the plinths from the door, the gallery opening, the street,
+        // an unbuilt room, a ring corner and the basic garden's pond and benches
+        double eye = floorY + 1.62;
+        m.put("med_eye", new double[]{fx + mx - 4, eye, fz + L.wingZ + 1.5, fx + mx, floorY, fz + (L.wingZ + 1 + z1 - 4) / 2.0 + 2});
+        m.put("quarters_eye", new double[]{fx + qx + 3, eye, fz + L.wingZ + 1.5, fx + qx - 2, floorY + 0.3, fz + z1 - 2});
+        m.put("balcony_eye", new double[]{fx + h[0] + 9.5, floorY + L.balconyUp + 1.62, fz + L.balconyZ[1] + 0.3,
+                fx + h[0] + 26, floorY + L.balconyUp + 2.5, fz + L.balconyZ[0] + 0.5});
+        double thx = (th[0] + th[1]) / 2.0 + .5;
+        m.put("training_eye", new double[]{fx + thx + 5, eye, fz + L.wingZ + 1.5, fx + thx - 3, floorY + 1, fz + z1 - 3});
+        m.put("trophy_far", new double[]{fx + tx, eye, fz + L.wingZ + 1.5, fx + tx, floorY + 1, fz + z1});
+        m.put("overlook", new double[]{fx + gx, eyeUp, fz + L.wingZ - 0.6, fx + gx, floorY, fz + L.wingZ + 8});
+        double cxp = s.sx / 2.0;
+        int pxs = fx + (L.mainDoor[0] + L.mainDoor[1]) / 2;
+        m.put("street", new double[]{pxs + 14.5, floorY + 7, s.sz - 5.5, pxs - 6, floorY + 12, fz + L.hall[3] - 10});
+        m.put("unbuilt", new double[]{fx + qx - 6, eye + 1, fz + L.wingZ - 7, fx + qx, floorY + 0.5, fz + L.wingZ + 6});
+        int[] r1 = L.rings.get(0);
+        m.put("ring_corner", new double[]{fx + r1[0] + 6.5, eye + 1, fz + r1[1] + 12.5, fx + r1[0] + 13, floorY + 2, fz + r1[1] + 8});
+        int lastX = s.sx - 1 - SHELL, wx1 = fx + L.footW - 1 + 4, pcx = (wx1 + lastX) / 2, pcz = (fz + fz + L.porch[1] + 2) / 2;
+        m.put("garden_pond", new double[]{pcx - 1.5, floorY + 4, pcz + 14.5, pcx, floorY - 1, pcz});
+        int PX = fx + (L.mainDoor[0] + L.mainDoor[1]) / 2, wz1 = fz + L.porch[1] + 2 + 4;
+        m.put("garden_benches", new double[]{PX + 0.5, floorY + 3.5, wz1 + 9.5, PX + 0.5, floorY, wz1 + 2});
         double cx = s.sx / 2.0, cz = s.sz / 2.0;
         // inside the plot: a test server sends only the chunks near the camera
         m.put("garden_se", new double[]{s.sx - 4, floorY + 24, s.sz - 4, cx + 12, floorY, cz + 12});
@@ -1606,19 +1928,27 @@ public final class DojoKit {
                     e[0], e[1], e[2], e[3], e[4], e[5]));
         }
         b.append("},\n  \"checks\": [\n");
-        i = 0;
-        for (String[] c : CHECKS) {
+        checksJson(b, CHECKS);
+        // 4.8.5 Part D: the room design's spots (a negative level: present until the part reaches -level)
+        b.append("\n  ],\n  \"checks485\": [\n");
+        checksJson(b, CHECKS485);
+        return b.append("\n  ],\n").toString();
+    }
+
+    void checksJson(StringBuilder b, String[][] checks) {
+        int i = 0;
+        for (String[] c : checks) {
             int[] at = marks.get(c[0]);
             if (at == null) throw new IllegalStateException("check " + c[0] + " was never marked");
             b.append(i++ > 0 ? ",\n" : "").append(String.format(Locale.ROOT,
                     "    {\"id\": \"%s\", \"part\": \"%s\", \"level\": %s, \"block\": \"%s\", \"at\": [%d, %d, %d], \"what\": \"%s\"}",
                     c[0], c[1], c[2], c[3], at[0], at[1], at[2], c[4]));
         }
-        return b.append("\n  ],\n").toString();
     }
 
-    /** 4.8.4: bump when the hall's geometry changes, so LM rebuilds every dojo once (its build signature carries it). */
-    static final int HALL_VERSION = 2;
+    /** 4.8.4: bump when the hall's geometry changes, so LM rebuilds every dojo once (its build signature carries it).
+     *  3 (4.8.5): the per-tier shell shapes and the furnished t1/t2 rooms. */
+    static final int HALL_VERSION = 3;
 
     String indexJson(String pieces, String extras) {
         int[] h = L.hall;
@@ -1693,6 +2023,7 @@ public final class DojoKit {
             halls[t - 1] = Structure.load(new File(hallFiles[t - 1]));
             DetailKit.weather(halls[t - 1], 0.25, 68 + t);
         }
+        frame(halls, L.margin);
         if (a[0].equals("export")) {
             if (a.length < 6) { System.out.println("export needs <structures dir> <textures dir> <index.json>"); System.exit(2); }
             exportAll(halls, L, new File(a[3]), new File(a[4]), new File(a[5]));

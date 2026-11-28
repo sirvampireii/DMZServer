@@ -218,6 +218,29 @@ public final class DojoPlacer {
         QUEUE.addFirst(job);
     }
 
+    /**
+     * 4.8.5 (A3): the state of {@code dojo}'s job in plain words for a staff log line: running (label, chunks held or
+     * not, blocks placed, seconds since it started, steps left), queued (place in the queue), or no job.
+     */
+    public static synchronized String describe(String dojo) {
+        if (active != null && active.dojo.equals(dojo)) {
+            long secs = active.startedAt > 0L ? (System.currentTimeMillis() - active.startedAt) / 1000L : -1L;
+            return "running '" + active.label + "' (chunks " + (active.ticketed ? "held" : "not held yet") + ", "
+                    + active.placed + " blocks placed, " + (secs < 0L ? "not started" : secs + " s since start") + ", "
+                    + active.steps.size() + " steps and " + active.code.size() + " code parts listed, queue "
+                    + QUEUE.size() + ")";
+        }
+        int i = 0;
+        for (Job j : QUEUE) {
+            i++;
+            if (j.dojo.equals(dojo)) {
+                return "queued " + i + " of " + QUEUE.size() + " behind " + (active == null ? "no running job"
+                        : "'" + active.label + "'");
+            }
+        }
+        return "no job queued or running";
+    }
+
     /** True while a build of {@code dojo} is queued or running. */
     public static synchronized boolean busy(String dojo) {
         if (active != null && active.dojo.equals(dojo)) {

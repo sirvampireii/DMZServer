@@ -9,7 +9,7 @@ crawl after the 4.8.3 admin checks). Rig output: `C:/Users/antho/DMZRig/results/
   (`safePulse("dojo-rooms", ...)`), placed after `ProgressionSystem.pulse`, so the bought global boosts refresh
   first and a weaker bought boost never undercuts the room. `AdaptiveDifficultyMod.java` is untouched.
   - B, meditation room: a member (master or disciple, `DojoService.dojoOf`) on their own plot, inside the layout's
-    `"meditation"` box (ground floor, y 2-9), with meditation tier 1 or more, gets `MASTERY_GAIN` amplifier 1 (1.5x).
+    `"meditation"` box (ground floor, y 2-8), with meditation tier 1 or more, gets `MASTERY_GAIN` amplifier 1 (1.5x).
   - C, maxed training hall: training hall tier 3, a member anywhere on their own plot, not in a board bout or war
     (`BoardSpar.inBout` / `DojoWar.fighting`), not under `DeathTpPenalty`, gets `TP_GAIN` amplifier 3 (2x).
   - Both use the global boosts' shape: remove the old instance, then add `MobEffectInstance(effect, 60, amp, false,

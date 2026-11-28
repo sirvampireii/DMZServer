@@ -1,0 +1,77 @@
+staff=true
+V485 DESIGN layout self-test passes after the re-export: PASS | OK (6 rings, 360 pieces)
+V485 DESIGN hall shape 3; the 4.8.4 interfaces kept (floor 3, ceiling 18, plot 119 x 58 x 113, the one ground-floor meditation box, six plinths from the index): PASS | shape 3
+V485 DESIGN the index has 28 room-design spots: PASS
+V485 DESIGN D9 ring corner dressing stands outside every ring's 12-block ring-out half: PASS
+V485 DESIGN a new dojo: every unbuilt room has its outline and rope, the doors under the walkway stay open, ring 1's corner dressing stands: PASS | v2|t=1|s=ki|a=1|0|0|0|0|0|0|b=-|h=3
+V485 DESIGN basic rooms (D1-D6, D10 at level 1): every spot as the generator says, the 4.8.4 mezzanine and garden spots too: PASS | v2|t=1|s=ki|a=1|1|1|1|1|1|1|b=-|h=3
+V485 DESIGN basic rooms (D1-D6, D10 at level 1): the build check passes (Visit landing point clear): PASS | OK
+V485 DESIGN refined rooms (bamboo, nook, plaques, second mat row, full pond): every spot as the generator says, the 4.8.4 mezzanine and garden spots too: PASS | v2|t=2|s=ki|a=4|2|2|2|2|2|2|b=-|h=3
+V485 DESIGN refined rooms (bamboo, nook, plaques, second mat row, full pond): the build check passes (Visit landing point clear): PASS | OK
+V485 DESIGN masterwork rooms: every spot as the generator says, the 4.8.4 mezzanine and garden spots too: PASS | v2|t=3|s=ki|a=6|3|3|3|3|3|3|b=-|h=3
+V485 DESIGN masterwork rooms: the build check passes (Visit landing point clear): PASS | OK
+V485 DESIGN D7 a masterwork hall rebuilt as basic: the basic roof is lower and nothing of the masterwork roof stays over it: PASS | roof top y 44 -> 34 (minecraft:spruce_slab)
+V485 DESIGN ... and the basic rooms are back as the generator says: PASS
+V485 DESIGN D5 a trophy hall with no trophies: six unlit plinths with a Not earned yet plaque, no item: PASS | [unlit, unlit, unlit, unlit, unlit, unlit]
+V485 DESIGN D5 two trophies earned: their plinths lit (quartz, a light, the item, the dated plaque), the other four unlit: PASS | [lit, lit, unlit, unlit, unlit, unlit]
+V485 DESIGN D5 a full rebuild places the same plinths again, one item each (idempotent): PASS | [lit, lit, unlit, unlit, unlit, unlit]
+V485 DESIGN D5 the trophy hall taken down: no plinths, no items (and its unbuilt marker back): PASS | [none, none, none, none, none, none]
+V485 DESIGN a dojo built under 4.8.4 (hall shape 2) rebuilds once to shape 3: PASS | v2|t=1|s=ki|a=1|1|1|1|1|1|1|tr=3|b=-|h=3
+V485 DESIGN ... and not again: PASS
+V485 DESIGN SHOT prep: a basic Ki Masters dojo, rooms 1 (quarters unbuilt), two trophies: PASS | own=true v2|t=1|s=ki|a=1|1|1|1|0|1|1|tr=3|b=-|h=3 plinths [lit, lit, unlit, unlit, unlit, unlit]
+FINAL say uihidegui on
+V485 DESIGN SHOT view unbuilt at 4025.5 102.0 2.0 yaw -25 pitch 8
+FINAL say uiworldrecord design-t1-unbuilt-quarters
+V485 DESIGN SHOT state 1 built (hall tier 1), its spots as the generator says: PASS | v2|t=1|s=ki|a=1|1|1|1|1|1|1|tr=3|b=-|h=3
+V485 DESIGN SHOT view med_eye at 3983.5 101.0 10.5 yaw -27 pitch 10
+FINAL say uiworldrecord design-t1-meditation
+V485 DESIGN SHOT view quarters_eye at 4034.5 101.0 10.5 yaw 19 pitch 5
+FINAL say uiworldrecord design-t1-quarters
+V485 DESIGN SHOT view balcony_eye at 3968.5 107.0 -33.7 yaw -100 pitch -3
+FINAL say uiworldrecord design-t1-balcony
+V485 DESIGN SHOT view training_eye at 3974.5 101.0 10.5 yaw 31 pitch 2
+FINAL say uiworldrecord design-t1-training
+V485 DESIGN SHOT view trophy_far at 4013.5 101.0 10.5 yaw -0 pitch 2
+FINAL say uiworldrecord design-t1-trophy-plinths
+V485 DESIGN SHOT view overlook at 3969.5 107.0 8.4 yaw -0 pitch 42
+FINAL say uiworldrecord design-t1-walkway-overlook
+V485 DESIGN SHOT view ring_corner at 3980.5 102.0 -11.5 yaw -125 pitch 4
+FINAL say uiworldrecord design-t1-ring-corner
+V485 DESIGN SHOT view garden_pond at 4050.5 103.4 14.5 yaw -174 pitch 19
+FINAL say uiworldrecord design-t1-garden-pond
+V485 DESIGN SHOT view garden_benches at 4000.5 102.9 55.5 yaw -180 pitch 25
+FINAL say uiworldrecord design-t1-garden-benches
+V485 DESIGN SHOT view street at 4014.5 106.4 51.5 yaw 149 pitch -7
+FINAL say uiworldrecord design-t1-street
+FINAL say uihidegui off
+V485 DESIGN SHOT page meditation opened (its Now / After pictures re-rendered)
+FINAL say uirecord design-page-meditation
+V485 DESIGN SHOT page training_hall opened (its Now / After pictures re-rendered)
+FINAL say uirecord design-page-training
+V485 DESIGN SHOT page trophy_hall opened (its Now / After pictures re-rendered)
+FINAL say uirecord design-page-trophy
+V485 DESIGN SHOT page quarters opened (its Now / After pictures re-rendered)
+FINAL say uirecord design-page-quarters
+V485 DESIGN SHOT page spectator opened (its Now / After pictures re-rendered)
+FINAL say uirecord design-page-balcony
+V485 DESIGN SHOT page garden opened (its Now / After pictures re-rendered)
+FINAL say uirecord design-page-garden
+V485 DESIGN SHOT page arena opened (its Now / After pictures re-rendered)
+FINAL say uirecord design-page-rings
+FINAL say uihidegui on
+V485 DESIGN SHOT state 2 built (hall tier 2), its spots as the generator says: PASS | v2|t=2|s=ki|a=4|2|2|2|2|2|2|tr=3|b=-|h=3
+V485 DESIGN SHOT view training_eye at 3974.5 101.0 10.5 yaw 31 pitch 2
+FINAL say uiworldrecord design-t2-training
+V485 DESIGN SHOT view med_eye at 3983.5 101.0 10.5 yaw -27 pitch 10
+FINAL say uiworldrecord design-t2-meditation
+V485 DESIGN SHOT view quarters_eye at 4034.5 101.0 10.5 yaw 19 pitch 5
+FINAL say uiworldrecord design-t2-quarters
+V485 DESIGN SHOT view street at 4014.5 106.4 51.5 yaw 149 pitch -7
+FINAL say uiworldrecord design-t2-street
+V485 DESIGN SHOT state 3 built (hall tier 3), its spots as the generator says: PASS | v2|t=3|s=ki|a=6|3|3|3|3|3|3|tr=3|b=-|h=3
+V485 DESIGN SHOT view street at 4014.5 106.4 51.5 yaw 149 pitch -7
+FINAL say uiworldrecord design-t3-street
+V485 DESIGN SHOT view ring_corner at 3980.5 102.0 -11.5 yaw -125 pitch 4
+FINAL say uiworldrecord design-t3-ring-corner
+FINAL say uihidegui off
+FINAL say uiquit

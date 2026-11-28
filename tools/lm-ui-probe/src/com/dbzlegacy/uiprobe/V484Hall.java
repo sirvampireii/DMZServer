@@ -149,7 +149,7 @@ public final class V484Hall {
         }
         note.accept("V484 HALL raised hall (hall shape " + l.hallVersion + ", floor " + l.floorY + ", ceiling " + l.ceilY
                 + ", plot " + l.sx + "x" + l.sy + "x" + l.sz + "), each room's ground box with an upper box over it: "
-                + pf(l.hallVersion == 2 && l.ceilY - l.floorY >= 15 && boxes));
+                + pf(l.hallVersion >= 2 && l.ceilY - l.floorY >= 15 && boxes));   // 4.8.5: shape 3
         int pieces = 0;
         List<String> missing = new ArrayList<>();
         for (int t = 1; t <= 3; t++) {
@@ -205,16 +205,19 @@ public final class V484Hall {
                         + pf("OK".equals(DojoWorld.LAST_CHECK.get(d.masterUuid))) + " | "
                         + DojoWorld.LAST_CHECK.get(d.masterUuid));
             }
-            // the trophy plinth spots stay clear (no trophies earned on this dojo)
+            // the trophy plinth spots hold only LM's plinths (no trophies earned on this dojo). 4.8.5 D5: every
+            // trophy has a plinth now; unearned it is the unlit one (polished blackstone, a locked plaque), with the
+            // two cells above it clear
             boolean clear = true;
             for (JsonElement p : idx.getAsJsonArray("trophyPlinths")) {
                 JsonArray a = p.getAsJsonArray();
                 BlockPos at = c.m_7918_(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt());
-                clear &= lvl.m_8055_(at).m_60795_() && lvl.m_8055_(at.m_6630_(1)).m_60795_()
-                        && lvl.m_8055_(at.m_6630_(2)).m_60795_() && lvl.m_8055_(at.m_122012_()).m_60795_();
+                clear &= blockId(lvl.m_8055_(at)).equals("minecraft:polished_blackstone")
+                        && lvl.m_8055_(at.m_6630_(1)).m_60795_() && lvl.m_8055_(at.m_6630_(2)).m_60795_()
+                        && blockId(lvl.m_8055_(at.m_122012_())).contains("wall_sign");
             }
-            note.accept("V484 HALL the six trophy plinth spots (the cells above, the plaque side) are clear in a "
-                    + "masterwork trophy hall: " + pf(clear));
+            note.accept("V484 HALL the six trophy plinth spots hold only LM's unlit plinths and their plaques (the cells "
+                    + "above clear) in a masterwork trophy hall: " + pf(clear));
 
             // ---- downgrade: rooms and garden back to 0 clear their upper boxes and the garden
             set(d, 0, 0, 0);

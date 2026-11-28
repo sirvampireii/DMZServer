@@ -1,0 +1,120 @@
+staff=true
+V485 SELFTEST BoardSpar (ten saves, informal guard, room pill) and DojoWar (ring wait) self-tests: PASS | clean
+V485 RING WAIT 10 s after sign-up closed with the ring still building: the war waits: PASS | Declared a bracket war on Probe Ring B. They have a day to accept. / War accepted. Sign-up is open for one minute. | status=RUNNING ring war-ring:0,-400000 queued 1 of 1 behind no running job
+V485 RING WAIT 31 s after sign-up closed, ring still not ready: the war is called off (never stuck in sign-up): PASS | status=CANCELLED ring job war-ring:0,-400000 queued 1 of 1 behind no running job
+V485 RING WAIT both masters read the reason in plain words: PASS | The war with Probe Ring B was called off: its fight ring was not ready 30 seconds after sign-up closed. Nothing was lost, and you can declare the war again on Dojo > Wars.
+V485 RING WAIT the WARN log line names both dojos and the ring job state (read back from the server log after the run): PASS | look for 'dojo war war-1795904589423-8443 cancelled: ring' with cbd4e7a4-ece1-39d9-81eb-13fa50123a90 and 6e4f3bd0-fc34-3b20-b3c6-0598ab969ba2
+V485 RING WAIT the masters can declare again after the call-off: PASS | Declared a bracket war on Probe Ring B. They have a day to accept.
+V485 HUD SETUP hud=true mine=LTProbe's Dojo theirs=V485 Mate Dojo disciples=1
+V485 HUD TROPHY no trophy hall: the HUD player gets one dojo toast with the chat's words (Build the trophy hall to put it on display.): PASS | LTProbe's Dojo earned the First Blood trophy. Build the trophy hall to put it on display.
+V485 HUD TROPHY the toast opens Dojo > Trophies, drains like the other dojo toasts: PASS | go:dojo|dojo_trophies
+V485 HUD TROPHY an online disciple without the HUD gets the same line in chat: PASS | [Dojo] LTProbe's Dojo earned the First Blood trophy. Build the trophy hall to put it on display.
+V485 HUD TROPHY a player outside the dojo gets nothing: PASS
+V485 HUD TROPHY trophy hall built: the toast reads "It now stands in your trophy hall.": PASS | LTProbe's Dojo earned the First Blood trophy. It now stands in your trophy hall.
+V485 HUD TROPHY re-earning a trophy sends no toast: PASS
+V485 HUD POINTS a hosted spar: the master's coins toast reads "+2 Dojo Points — hosted a spar" (the grant): PASS | +2 Dojo Points — hosted a spar
+V485 HUD POINTS the toast is the currency colour, drains, opens Dojo Home: PASS | currency
+V485 HUD POINTS the earning disciple (no HUD) gets the same line in chat; the master gets no chat: PASS | [Dojo] +2 Dojo Points — hosted a spar
+V485 HUD POINTS a fighter from another dojo sees nothing for this dojo's points: PASS
+V485 HUD POINTS daily cap reached: 0 granted, no toast and no chat for anyone: PASS | grant=0
+V485 HUD POINTS one point left under the cap: "+1 Dojo Point — hosted a spar" (what was granted): PASS | +1 Dojo Point — hosted a spar
+V485 HUD POINTS hosted + training at once: the last toast adds up ("+5 Dojo Points — hosted a spar, training with a disciple"): PASS | +2 Dojo Points — hosted a spar || +5 Dojo Points — hosted a spar, training with a disciple
+V485 HUD POINTS the disciple's chat keeps each grant on its own line: PASS | [Dojo] +2 Dojo Points — hosted a spar / [Dojo] +3 Dojo Points — training with a disciple
+V485 HUD POINTS a war win: "+25 Dojo Points — war win" on the master, the disciple fighter in chat, not the other side: PASS | +25 Dojo Points — war win
+V485 HUD POINTS a war bout won by the master: "+5 Dojo Points — war bout win"; a non-member earner is never told: PASS | +5 Dojo Points — war bout win
+V485 HUD POINTS a disciple milestone: "+5 Dojo Points — a disciple's first war bout" (master toast, disciple chat): PASS | +5 Dojo Points — a disciple's first war bout
+V485 HUD POINTS the other dojo's grant reaches only its own master (the player sees nothing): PASS
+V485 HUD bout friendly with V485Pupil: post=Posted a friendly spar, no wager for 15 minutes. The fight happens in your dojo's arena. accept=Accepted. Friendly spar in LTProbe's Dojo, ring 1. KO or the 5-minute clock decides it. Step out and you go back in the ring.
+V485 HUD GATE friendly bout, 2 of 5 done: the spar chip reads "Ranked in 3 more spars" at bout start: PASS | Mentor spar · training your apprentice Ranked in 3 more spars
+V485 HUD MENTOR the master's chip carries the mentor-bond line at bout start: PASS | Mentor spar · training your apprentice Ranked in 3 more spars
+V485 HUD MENTOR the line stays for the session (still there 10 minutes in, unlike the 6 s start tip): PASS | Mentor spar · training your apprentice | Ranked in 3 more spars
+V485 HUD MENTOR the apprentice's chip: "Mentor spar · training with your mentor" (friendly spars pay no TP): PASS | Mentor spar · training with your mentor | Ranked in 3 more spars
+V485 HUD POINTS a counted board spar in the own arena with a disciple: the settle toasts "+5 Dojo Points — hosted a spar, training with a disciple": PASS | points+5 +2 Dojo Points — hosted a spar || +5 Dojo Points — hosted a spar, training with a disciple
+V485 HUD MENTOR/GATE the chip goes when the bout ends: PASS
+V485 HUD bout friendly with V485Pupil: post=Posted a friendly spar, no wager for 15 minutes. The fight happens in your dojo's arena. accept=Accepted. Friendly spar in LTProbe's Dojo, ring 1. KO or the 5-minute clock decides it. Step out and you go back in the ring.
+V485 HUD GATE after one more counted spar the chip reads "Ranked in 2 more spars": PASS | unranked=3 Mentor spar · training your apprentice Ranked in 2 more spars
+V485 HUD GATE a forfeit ends the bout (setup for the next check): PASS
+V485 HUD bout friendly with V485Mate: post=Posted a friendly spar, no wager for 15 minutes. The fight happens in your dojo's arena. accept=Accepted. Friendly spar in LTProbe's Dojo, ring 1. KO or the 5-minute clock decides it. Step out and you go back in the ring.
+V485 HUD GATE past the gate (5 of 5): no "Ranked in" line in a friendly bout: PASS |  
+V485 HUD MENTOR not a mentor spar: no mentor-bond line: PASS |  
+V485 HUD bout ranked with V485Pupil: post=Posted a ranked spar, no wager for 15 minutes. The fight happens in your dojo's arena. accept=Accepted. Ranked spar in LTProbe's Dojo, ring 1. KO or the 5-minute clock decides it. Step out and you go back in the ring.
+V485 HUD GATE a ranked bout never shows the gate line: PASS | Mentor spar · training your apprentice
+V485 HUD MENTOR ranked mentor spar: the apprentice reads "Mentor spar · +18% TP", the master the bond line: PASS | Mentor spar · +18% TP / Mentor spar · training your apprentice
+V485 HUD MENTOR/GATE the chip holds 4 lines: Perfect, combo and recover first, then the mentor line: PASS | Perfect Training active | Combo x5 | Recover within 6s — keep trading | Mentor spar
+V485 HUD restored
+V485 DESIGN layout self-test passes after the re-export: PASS | OK (6 rings, 360 pieces)
+V485 DESIGN hall shape 3; the 4.8.4 interfaces kept (floor 3, ceiling 18, plot 119 x 58 x 113, the one ground-floor meditation box, six plinths from the index): PASS | shape 3
+V485 DESIGN the index has 28 room-design spots: PASS
+V485 DESIGN D9 ring corner dressing stands outside every ring's 12-block ring-out half: PASS
+V485 DESIGN a new dojo: every unbuilt room has its outline and rope, the doors under the walkway stay open, ring 1's corner dressing stands: PASS | v2|t=1|s=ki|a=1|0|0|0|0|0|0|b=-|h=3
+V485 DESIGN basic rooms (D1-D6, D10 at level 1): every spot as the generator says, the 4.8.4 mezzanine and garden spots too: PASS | v2|t=1|s=ki|a=1|1|1|1|1|1|1|b=-|h=3
+V485 DESIGN basic rooms (D1-D6, D10 at level 1): the build check passes (Visit landing point clear): PASS | OK
+V485 DESIGN refined rooms (bamboo, nook, plaques, second mat row, full pond): every spot as the generator says, the 4.8.4 mezzanine and garden spots too: PASS | v2|t=2|s=ki|a=4|2|2|2|2|2|2|b=-|h=3
+V485 DESIGN refined rooms (bamboo, nook, plaques, second mat row, full pond): the build check passes (Visit landing point clear): PASS | OK
+V485 DESIGN masterwork rooms: every spot as the generator says, the 4.8.4 mezzanine and garden spots too: PASS | v2|t=3|s=ki|a=6|3|3|3|3|3|3|b=-|h=3
+V485 DESIGN masterwork rooms: the build check passes (Visit landing point clear): PASS | OK
+V485 DESIGN D7 a masterwork hall rebuilt as basic: the basic roof is lower and nothing of the masterwork roof stays over it: PASS | roof top y 44 -> 34 (minecraft:spruce_slab)
+V485 DESIGN ... and the basic rooms are back as the generator says: PASS
+V485 DESIGN D5 a trophy hall with no trophies: six unlit plinths with a Not earned yet plaque, no item: PASS | [unlit, unlit, unlit, unlit, unlit, unlit]
+V485 DESIGN D5 two trophies earned: their plinths lit (quartz, a light, the item, the dated plaque), the other four unlit: PASS | [lit, lit, unlit, unlit, unlit, unlit]
+V485 DESIGN D5 a full rebuild places the same plinths again, one item each (idempotent): PASS | [lit, lit, unlit, unlit, unlit, unlit]
+V485 DESIGN D5 the trophy hall taken down: no plinths, no items (and its unbuilt marker back): PASS | [none, none, none, none, none, none]
+V485 DESIGN a dojo built under 4.8.4 (hall shape 2) rebuilds once to shape 3: PASS | v2|t=1|s=ki|a=1|1|1|1|1|1|1|tr=3|b=-|h=3
+V485 DESIGN ... and not again: PASS
+V485 SETUP mine=LTProbe's Dojo plot 0 theirs=V485 Mate Dojo plot 1 hud=true
+V485 ROOMS a disciple in the master's meditation room gets mastery x1.5 (MASTERY_GAIN amp 1): PASS | mastery=1 tp=3
+V485 ROOMS a disciple on the master's plot with the hall maxed gets 2x TP (TP_GAIN amp 3): PASS | mastery=1 tp=3
+V485 BOOSTFIX no bought boost: the meditation and training hall lines show, and stay on the next pulse: PASS | [Meditation ×1.5 mastery, Training hall 2x TP] mastery=1 tp=3
+V485 BOOSTFIX bought 2x mastery in the meditation room: no meditation line, the bought effect stays: PASS | [Training hall 2x TP] mastery=3 tp=3
+V485 BOOSTFIX the pill with bought 2x mastery and 2x TP in the meditation room shows only the bought lines: PASS | [TP boost 2x 9:59, Mastery boost 2x 9:59] mastery=3 tp=3
+V485 BOOSTFIX bought 1.5x mastery (equal to the room's): no meditation line, the bought effect stays: PASS | [Training hall 2x TP] mastery=1 tp=3
+V485 BOOSTFIX bought 2x TP (equal to the hall's): no training hall line, the bought effect stays: PASS | [Meditation ×1.5 mastery] mastery=1 tp=3
+V485 BOOSTFIX a stronger TP boost (amp 5): no training hall line, the boost stays: PASS | [Meditation ×1.5 mastery] mastery=1 tp=5
+V485 BOOSTFIX a weaker bought 1.5x TP: the hall's 2x lands and its line shows (and stays): PASS | [Meditation ×1.5 mastery, Training hall 2x TP] mastery=1 tp=3
+V485 ROOMS a disciple who is also master of another dojo gets both on this master's plot (resolved by plot): PASS | mastery=1 tp=3
+V485 ROOMS a visitor in the meditation room gets nothing: PASS | mastery=null tp=null
+V485 ROOMS a master of another dojo standing in this dojo's maxed plot and room gets nothing: PASS | mastery=null tp=null
+V485 ROOMS a disciple who is fighting gets no 2x TP (the room takes back its own effect): PASS | mastery=1 tp=null
+V485 BOOST the probe player takes the native HUD: PASS | 
+V485 BOOST off any dojo plot: no room lines (the pill hides when nothing else is boosted): PASS | null mastery=null tp=null
+V485 BOOST in the meditation room on a maxed plot: "Meditation ×1.5 mastery" and "Training hall 2x TP": PASS | Meditation ×1.5 mastery/Training hall 2x TP
+V485 BOOST one step out of the room (still on the plot): the meditation line goes, the hall line stays: PASS | Training hall 2x TP
+V485 bout: post=Posted a friendly spar, no wager for 15 minutes. The fight happens in your dojo's arena. accept=Accepted. Friendly spar in LTProbe's Dojo, ring 1. KO or the 5-minute clock decides it. Step out and you go back in the ring.
+V485 SETUP the ring floor is built under the bout (rig world): yes
+V485 SAVES a fresh guarded bout: each fighter reads "Friendly Fist saves left: 10": PASS | Friendly Fist saves left: 10 / Friendly Fist saves left: 10
+V485 BOOST no "Training hall 2x TP" in an active bout on the own plot: PASS | null
+V485 FIGHT pill in a guarded board bout shows "Friendly Fist saves left: 10": PASS | LTProbe 0 - 0 V485Mate/Spar - 0:02/Friendly Fist saves left: 10
+V485 SAVES knockdown 1 took=true
+V485 SAVES knockdown 1 heals to full, the bout goes on (9 left): PASS | used=1 hp=20.0 ended=false at -31,101,-23 plot 0 ring -25,-23 own plot 0
+V485 FIGHT pill after one save: "Friendly Fist saves left: 9" (the mate still has 10): PASS | LTProbe 0 - 0 V485Mate/Spar - 0:04/Friendly Fist saves left: 9
+V485 SAVES knockdown 2 took=true
+V485 SAVES knockdown 3 took=true
+V485 SAVES knockdown 4 took=true
+V485 SAVES knockdown 5 took=true
+V485 SAVES knockdown 6 took=true
+V485 SAVES knockdown 7 took=true
+V485 SAVES knockdown 8 took=true
+V485 SAVES knockdown 9 took=true
+V485 SAVES knockdown 10 took=true
+V485 SAVES knockdown 10 heals to full, the bout goes on (0 left): PASS | used=10 hp=20.0 ended=false at -31,101,-23 plot 0 ring -25,-23 own plot 0
+V485 FIGHT pill after the 10th save: one "No Friendly Fist saves left" line, no count: PASS | LTProbe 0 - 0 V485Mate/Spar - 0:10/No Friendly Fist saves left
+V485 SAVES knockdown 11 took=true
+V485 SAVES the 11th knockdown is the KO: PASS | [§6§lYou lost - knockout, §7Opponent §fV485Mate, §7Kind §fFriendly, §7Fight time §f9s, §7TP earned §fnone (friendly spars pay nothing), §7Wager §fnone, §7Potential Unlock §foff (not looked for), §7Didn't count: a spar counts after 1 minute with both fighters landing hits., §7Friendly spars §f0 of 5 for ranked]
+V485 bout: post=Posted a friendly spar, no wager for 15 minutes. The fight happens in your dojo's arena. accept=Accepted. Friendly spar in LTProbe's Dojo, ring 1. KO or the 5-minute clock decides it. Step out and you go back in the ring.
+V485 SAVES Friendly Fist off for both: no saves line for either fighter: PASS | 
+V485 FIGHT pill with Friendly Fist off for both: no saves line: PASS | LTProbe 0 - 0 V485Mate/Spar - 0:02
+V485 SAVES Friendly Fist off for both: the first knockdown is the KO: PASS | [§6§lYou lost - knockout, §7Opponent §fV485Mate, §7Kind §fFriendly, §7Fight time §f1s, §7TP earned §fnone (friendly spars pay nothing), §7Wager §fnone, §7Potential Unlock §foff (not looked for), §7Didn't count: a spar counts after 1 minute with both fighters landing hits., §7Friendly spars §f0 of 5 for ranked]
+V485 INFORMAL no spar session between the two after the bouts: PASS | 
+V485 INFORMAL dojo world hit took=true
+V485 INFORMAL dojo world, the victim's Friendly Fist on: a lethal hit leaves them at 1 HP and both are told: PASS | hp right after the hit=1.0 notice=1795904624362
+V485 INFORMAL attacker-switch hit took=true
+V485 INFORMAL the attacker's Friendly Fist on: held at 1 HP too: PASS | hp right after the hit=1.0
+V485 INFORMAL the held-blow notice is throttled: a second hold within 30 s tells nobody again: PASS | first=1795904624362 now=1795904624362
+V485 INFORMAL overworld hit took=true
+V485 INFORMAL overworld: held at 1 HP, both told: PASS | hp right after the hit=1.0 dim=minecraft:overworld
+V485 INFORMAL nether=true
+V485 INFORMAL other-dimension hit took=true
+V485 INFORMAL another dimension (the Nether): held at 1 HP, both told: PASS | hp right after the hit=1.0 now=1.0 dim=minecraft:the_nether
+V485 INFORMAL Friendly Fist off for both: a lethal hit stays lethal: PASS | amount=1000000.0
+V485 INFORMAL a rival challenge stays lethal with Friendly Fist on for both: PASS | amount=1000000.0
+V485 fights done

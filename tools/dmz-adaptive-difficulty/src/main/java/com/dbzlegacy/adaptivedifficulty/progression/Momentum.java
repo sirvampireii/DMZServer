@@ -191,12 +191,26 @@ public final class Momentum {
             if (!com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.active(player)) {
                 continue;
             }
-            if (lines.isEmpty()) {
+            // 4.8.5 (E1): the dojo room boosts this player stands in (meditation room, maxed training hall).
+            java.util.List<String> room = com.dbzlegacy.adaptivedifficulty.dojo.DojoRoomEffects.hudLines(player);
+            java.util.List<String> mine = boostLines(lines, room);
+            if (mine.isEmpty()) {
                 com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.hide(player, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.BOOST);
+            } else if (lines.isEmpty()) {
+                com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.show(player, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.BOOST, mine, -1f, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.accentOf("dojo"), "go:dojo|home", 0, false);
             } else {
-                com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.show(player, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.BOOST, lines, -1f, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.accentOf("prestige"), "open:prestige", 0, false);
+                com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.show(player, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.BOOST, mine, -1f, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.accentOf("prestige"), "open:prestige", 0, false);
             }
         }
+    }
+
+    /** 4.8.5 (E1): one player's BOOST pill lines: the global boosts, then the dojo room boosts they stand in. */
+    public static java.util.List<String> boostLines(java.util.List<String> global, java.util.List<String> room) {
+        java.util.List<String> out = new java.util.ArrayList<>(global == null ? java.util.List.of() : global);
+        if (room != null) {
+            out.addAll(room);
+        }
+        return out;
     }
 
     /** Mark that {@code player} is fighting a difficulty mob now (tests use it too). */
