@@ -21,11 +21,11 @@ import net.minecraft.world.effect.MobEffectInstance;
  * {@code PotionEffectHelper}, so LM wires no multiplier of its own into any TP or mastery path).
  *
  * <ul>
- *   <li><b>Meditation room (Part B):</b> a member standing inside their own dojo's meditation room box (the layout's
+ *   <li><b>Meditation room (Part B):</b> a member (master or disciple, 4.8.5) standing inside their dojo's meditation room box (the layout's
  *       {@code "meditation"} box, ground floor) carries {@code MASTERY_GAIN} at amplifier {@value #MEDITATION_AMP}
  *       (1.5x) while the room is built (meditation tier 1 or more).</li>
  *   <li><b>Maxed training hall (Part C):</b> with the training hall at tier {@value #TRAINING_MAX_TIER}, a member
- *       anywhere inside their own dojo's plot carries {@code TP_GAIN} at amplifier {@value #TRAINING_AMP} (2x), never
+ *       (master or disciple, 4.8.5) anywhere inside their dojo's plot carries {@code TP_GAIN} at amplifier {@value #TRAINING_AMP} (2x), never
  *       during a board bout or a war, never under the death TP penalty.</li>
  * </ul>
  * Both follow the bought global boosts' shape (remove the old instance, add a new one) but only when the player does
@@ -99,16 +99,75 @@ public final class DojoRoomEffects {
         return BoardSpar.inBout(id) || DojoWar.fighting(id);
     }
 
-    /** {@code p}'s dojo when {@code p} stands on that dojo's own plot in the dojo world, else null. */
+    /**
+     * The dojo whose plot {@code p} stands on in the dojo world, when {@code p} is a member of it (master or disciple),
+     * else null. 4.8.5 (A4): resolved by the plot under the player, not by the player's first dojo, so a disciple on
+     * their master's plot counts even when they run a dojo of their own; a visitor gets null.
+     */
     public static Dojo ownPlotDojo(ServerPlayer p) {
         if (p == null || !DojoWorld.inDojoWorld(p)) {
             return null;
         }
-        Dojo d = DojoService.dojoOf(p);
-        if (d == null || d.plot < 0) {
+        Dojo d = DojoWorld.dojoOnPlot(DojoWorld.plotIndexAt(p.m_20183_()));
+        if (d == null || !d.open || d.plot < 0) {
             return null;
         }
-        return DojoWorld.plotIndexAt(p.m_20183_()) == d.plot ? d : null;
+        return memberOf(p.m_20148_(), d) ? d : null;
+    }
+
+    /** 4.8.5 (A4): {@code id} belongs to {@code d}, as its master or as a disciple. */
+    public static boolean memberOf(UUID id, Dojo d) {
+        return id != null && d != null && DojoService.affiliation(id, d) != null;
+    }
+
+    /** 4.8.5 (E1): which room boosts {@link #apply} gives {@code p} right now (the BOOST pill reads this). */
+    public record Active(boolean meditation, boolean training) {
+        public static final Active NONE = new Active(false, false);
+
+        public boolean any() {
+            return meditation || training;
+        }
+    }
+
+    /** 4.8.5 (E1): the BOOST pill line for the meditation room. */
+    public static final String HUD_MEDITATION = "Meditation \u00d71.5 mastery";
+    /** 4.8.5 (E1): the BOOST pill line for a maxed training hall. */
+    public static final String HUD_TRAINING = "Training hall 2x TP";
+
+    /** 4.8.5 (E1): the pill lines for {@code a}, in order (empty when nothing applies). */
+    public static List<String> hudLines(Active a) {
+        List<String> out = new ArrayList<>();
+        if (a != null && a.meditation()) {
+            out.add(HUD_MEDITATION);
+        }
+        if (a != null && a.training()) {
+            out.add(HUD_TRAINING);
+        }
+        return out;
+    }
+
+    /**
+     * 4.8.5 (E1): the room boosts {@code p} gets where they stand now, by the same rules {@link #apply} uses (so the
+     * pill and the effect never disagree; stepping out of the room or off the plot makes it NONE).
+     */
+    public static Active active(ServerPlayer p) {
+        Dojo d = ownPlotDojo(p);
+        if (d == null) {
+            return Active.NONE;
+        }
+        boolean med = meditationApplies(true, true, inMeditationRoom(p, d), DojoService.tier(d, DojoCatalog.MEDITATION));
+        boolean train = trainingApplies(true, true, DojoService.tier(d, DojoCatalog.TRAINING), fighting(p.m_20148_()),
+                DeathTpPenalty.active(p));
+        return new Active(med, train);
+    }
+
+    /** 4.8.5 (E1): the room-boost lines for {@code p}'s BOOST pill now (empty when no room boost applies). */
+    public static List<String> hudLines(ServerPlayer p) {
+        try {
+            return hudLines(active(p));
+        } catch (Throwable t) {
+            return new ArrayList<>();
+        }
     }
 
     /** True when {@code p} (on {@code d}'s plot) stands inside the meditation room box (ground floor). */
@@ -190,14 +249,14 @@ public final class DojoRoomEffects {
         if (d == null) {
             return;
         }
-        UUID id = p.m_20148_();
-        boolean bout = fighting(id);
+        boolean bout = fighting(p.m_20148_());
+        Active a = active(p);
         MobEffect mastery = MainEffects.MASTERY_GAIN.get();
-        if (meditationApplies(true, true, inMeditationRoom(p, d), DojoService.tier(d, DojoCatalog.MEDITATION))) {
+        if (a.meditation()) {
             refresh(p, mastery, MEDITATION_AMP, null);
         }
         MobEffect tp = MainEffects.TP_GAIN.get();
-        if (trainingApplies(true, true, DojoService.tier(d, DojoCatalog.TRAINING), bout, DeathTpPenalty.active(p))) {
+        if (a.training()) {
             refresh(p, tp, TRAINING_AMP, OWN_TP);
         } else if (bout) {
             takeBack(p, tp, OWN_TP);
@@ -248,6 +307,10 @@ public final class DojoRoomEffects {
                 || trainingApplies(true, true, 3, true, false) || trainingApplies(true, true, 3, false, true)
                 || trainingApplies(false, true, 3, false, false) || trainingApplies(true, false, 3, false, false)) {
             bad.add("training hall: maxed, members in their own plot, never in a bout or under the death penalty");
+        }
+        if (!hudLines(new Active(true, true)).equals(List.of(HUD_MEDITATION, HUD_TRAINING))
+                || !hudLines(Active.NONE).isEmpty() || !hudLines(new Active(false, true)).equals(List.of(HUD_TRAINING))) {
+            bad.add("room boost pill: meditation and training hall lines only while each applies");
         }
         return bad;
     }

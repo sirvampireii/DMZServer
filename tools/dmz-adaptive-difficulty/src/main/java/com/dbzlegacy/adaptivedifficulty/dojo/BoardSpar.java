@@ -100,20 +100,22 @@ public final class BoardSpar {
         public double cx;
         public double cz;
         /**
-         * 4.8.4 (M1): each fighter's one free Friendly Fist heal this bout: fighter to the server tick it was used on.
-         * A new bout starts empty, so the latch resets with every bout.
+         * 4.8.5 (B1): Friendly Fist knockdown heals each fighter has used this bout (0 to {@link #FF_SAVES}). A new bout
+         * starts empty, so the count resets with every bout. (4.8.4 kept one heal here as a latch.)
          */
         public final Map<UUID, Integer> freeHeal = new ConcurrentHashMap<>();
+        /** 4.8.5 (B1): the server tick of each fighter's latest heal (a second lethal hit that tick is absorbed). */
+        public final Map<UUID, Integer> healTick = new ConcurrentHashMap<>();
         volatile boolean settled;
     }
 
     /** 4.8.4 (M1): what a knockdown (a lethal blow) does in a board bout. */
     public enum Knockdown {
-        /** The fighter's one free Friendly Fist heal: full HP, the bout goes on. */
+        /** One of the fighter's Friendly Fist heals (4.8.5: up to {@link #FF_SAVES}): full HP, the bout goes on. */
         HEAL,
-        /** Another lethal hit in the same tick as the free heal (it lands next tick): held at 1 HP, no KO. */
+        /** Another lethal hit in the same tick as a heal (it lands next tick): held at 1 HP, no KO. */
         ABSORB,
-        /** The KO that ends the bout (Friendly Fist off for both, or the free heal is spent). */
+        /** The KO that ends the bout (Friendly Fist off for both, or every heal is spent). */
         KO
     }
 
@@ -549,26 +551,66 @@ public final class BoardSpar {
 
     // ------------------------------------------------------------------ ending a bout
 
+    /** 4.8.5 (B1): Friendly Fist knockdown heals per fighter per bout; the knockdown after the last one is the KO. */
+    public static final int FF_SAVES = 10;
+
     /**
-     * 4.8.4 (M1) rule: {@code guarded} is Friendly Fist guarding the pair; {@code usedAt} the tick the fighter's free
-     * heal was used on (null when unused); {@code now} the current tick.
+     * 4.8.5 (B1) rule: {@code guarded} is Friendly Fist guarding the pair; {@code used} the heals the fighter has used
+     * this bout; {@code lastTick} the tick of their latest heal (null when none); {@code now} the current tick. With
+     * Friendly Fist on, knockdowns 1 to {@link #FF_SAVES} heal and the next is the KO; a second lethal hit in the tick
+     * of a heal is absorbed; with Friendly Fist off for both the first knockdown is the KO.
      */
-    public static Knockdown knockdownRule(boolean guarded, Integer usedAt, int now) {
+    public static Knockdown knockdownRule(boolean guarded, int used, Integer lastTick, int now) {
         if (!guarded) {
             return Knockdown.KO;
         }
-        if (usedAt == null) {
-            return Knockdown.HEAL;
+        if (lastTick != null && lastTick == now) {
+            return Knockdown.ABSORB;
         }
-        return usedAt == now ? Knockdown.ABSORB : Knockdown.KO;
+        return used < FF_SAVES ? Knockdown.HEAL : Knockdown.KO;
     }
 
-    /** 4.8.4 (M1): what the fighter is told when the free heal saves them. */
-    public static final String FREE_HEAL = "Friendly Fist saved you once this bout. The next knockdown is a KO.";
+    /** 4.8.5 (B2): saves left after {@code used} heals, never below 0. */
+    public static int savesLeft(int used) {
+        return Math.max(0, FF_SAVES - Math.max(0, used));
+    }
+
+    /** 4.8.5 (B2): what the fighter is told when a heal saves them, with the saves they have left. */
+    public static String freeHealText(int left) {
+        if (left <= 0) {
+            return "Friendly Fist saved you \u2014 no saves left this bout. The next knockdown is a KO.";
+        }
+        return "Friendly Fist saved you \u2014 " + left + (left == 1 ? " save" : " saves") + " left this bout.";
+    }
 
     /**
-     * 4.8.4 (M1): a lethal blow or knockdown on {@code victim} in a board bout. The first one per fighter per bout,
-     * while Friendly Fist guards the pair, is a free heal (latched here); the next is the KO, as before 4.8.4.
+     * 4.8.5 (E4): the FIGHT pill line for a fighter in a board bout: their own saves left while Friendly Fist guards the
+     * pair, one "no saves left" line once the last is spent, nothing (null) when Friendly Fist is off for both.
+     */
+    public static String savesLine(boolean guarded, int used) {
+        if (!guarded) {
+            return null;
+        }
+        int left = savesLeft(used);
+        return left > 0 ? "Friendly Fist saves left: " + left : "No Friendly Fist saves left";
+    }
+
+    /** 4.8.5 (E4): {@code p}'s FIGHT pill line now (null when not in a guarded board bout). */
+    public static String savesLine(ServerPlayer p) {
+        Bout b = p == null ? null : boutOf(p.m_20148_());
+        MinecraftServer server = p == null ? null : p.m_20194_();
+        if (b == null || b.settled || server == null) {
+            return null;
+        }
+        UUID other = p.m_20148_().equals(b.a) ? b.b : b.a;
+        ServerPlayer o = other == null ? null : server.m_6846_().m_11259_(other);
+        boolean guarded = o != null && SparringSystem.friendlyFistGuards(p, o);
+        return savesLine(guarded, b.freeHeal.getOrDefault(p.m_20148_(), 0));
+    }
+
+    /**
+     * 4.8.4 (M1), 4.8.5 (B1): a lethal blow or knockdown on {@code victim} in a board bout. While Friendly Fist guards
+     * the pair, each fighter's first {@link #FF_SAVES} knockdowns per bout heal (counted here); the next is the KO.
      */
     public static Knockdown knockdown(ServerPlayer victim, boolean guarded) {
         Bout b = victim == null ? null : boutOf(victim.m_20148_());
@@ -577,10 +619,13 @@ public final class BoardSpar {
             return Knockdown.KO;
         }
         int now = server.m_129921_();
-        Knockdown k = knockdownRule(guarded, b.freeHeal.get(victim.m_20148_()), now);
+        UUID id = victim.m_20148_();
+        int used = b.freeHeal.getOrDefault(id, 0);
+        Knockdown k = knockdownRule(guarded, used, b.healTick.get(id), now);
         if (k == Knockdown.HEAL) {
-            b.freeHeal.put(victim.m_20148_(), now);
-            DmzRewards.msg(victim, LmChat.info("Spar", FREE_HEAL));
+            b.freeHeal.put(id, used + 1);
+            b.healTick.put(id, now);
+            DmzRewards.msg(victim, LmChat.info("Spar", freeHealText(savesLeft(used + 1))));
         }
         return k;
     }
@@ -1188,11 +1233,28 @@ public final class BoardSpar {
         if (!"5:00".equals(clock(DojoCatalog.BOUT_TIMEOUT_MS)) || parse("x") != null) {
             bad.add("bout clock and id parsing");
         }
-        // 4.8.4 (M1): one free Friendly Fist heal per fighter per bout, the next knockdown is the KO.
-        if (knockdownRule(true, null, 10) != Knockdown.HEAL || knockdownRule(true, 10, 10) != Knockdown.ABSORB
-                || knockdownRule(true, 10, 11) != Knockdown.KO || knockdownRule(false, null, 10) != Knockdown.KO) {
-            bad.add("board knockdowns: one free heal with Friendly Fist, then the KO; Friendly Fist off is a KO");
+        // 4.8.5 (B1): ten Friendly Fist heals per fighter per bout, the 11th knockdown is the KO.
+        if (FF_SAVES != 10 || knockdownRule(true, 0, null, 10) != Knockdown.HEAL
+                || knockdownRule(true, 9, 5, 10) != Knockdown.HEAL || knockdownRule(true, 1, 10, 10) != Knockdown.ABSORB
+                || knockdownRule(true, 10, 10, 10) != Knockdown.ABSORB || knockdownRule(true, 10, 9, 10) != Knockdown.KO
+                || knockdownRule(false, 0, null, 10) != Knockdown.KO) {
+            bad.add("board knockdowns: ten heals with Friendly Fist, the 11th is the KO; Friendly Fist off is a KO");
         }
+        int heals = 0;
+        for (int tick = 1; tick <= 20 && knockdownRule(true, heals, heals == 0 ? null : tick - 1, tick) == Knockdown.HEAL;
+                tick++) {
+            heals++;
+        }
+        if (heals != FF_SAVES) {
+            bad.add("board knockdowns: a fighter knocked down once a tick gets exactly ten heals, then the KO");
+        }
+        if (!"Friendly Fist saves left: 10".equals(savesLine(true, 0)) || !"Friendly Fist saves left: 1".equals(
+                savesLine(true, 9)) || savesLine(true, 10) == null || savesLine(true, 10).contains("left: ")
+                || savesLine(false, 0) != null || savesLeft(12) != 0 || !freeHealText(9).contains("9 saves left")
+                || !freeHealText(1).contains("1 save left") || !freeHealText(0).contains("no saves left")) {
+            bad.add("Friendly Fist saves: the pill counts down from 10, one line once they are spent, none when off");
+        }
+        bad.addAll(SparringSystem.friendlyFistSelfTest());
         if (DojoCatalog.RANKED_GATE != 5) {
             bad.add("ranked unlocks after 5 friendly spars");
         }
