@@ -240,7 +240,7 @@ public final class DojoFounding {
                 + describeColour(colour) + ")", UltraStyle.STYLE_NORMAL, null).rowGap();
         int shown = 0;
         for (Banner b : found) {
-            if (shown++ >= PICKER_SHOWN) {
+            if (shown++ >= FOUNDING_COPIES_SHOWN) {
                 break;                                      // 4.8.4: two choice rows above; the page fits 300 px
             }
             spec.buttonWide("do:" + ACT_BANNER + ":" + b.source(), "Copy: " + describe(b.base(), b.patterns())
@@ -394,6 +394,9 @@ public final class DojoFounding {
                     UltraStyle.STYLE_NORMAL, null).rowGap();
         }
     }
+
+    /** 4.8.4 (J): carried banners founding step 3 offers to copy, under the editor and the default (fits 300 px). */
+    static final int FOUNDING_COPIES_SHOWN = 2;
 
     /** Carried banners the master's banner page lists under the editor button. */
     static final int PICKER_SHOWN = 4;

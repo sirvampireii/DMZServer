@@ -1412,13 +1412,15 @@ public final class UltraDojoScreens {
         spec.line(UltraStyle.labelValue("Members", count + " of " + (1 + DojoCatalog.disciplesAllowed(
                         DojoService.tier(d, DojoCatalog.CAPACITY))) + " - master " + d.masterName + (master ? " (you)" : "")
                         + (pages > 1 ? " - page " + (pg + 1) + " of " + pages : "")))
-                .line(UltraStyle.LABEL + "Elites (" + DojoCatalog.MAX_ELITES + " at most) can buy upgrades and declare"
-                        + " wars. Disciples carry the title Disciple of " + d.name + ".");
+                // 4.8.4 (I): the master reads what a name tap does in the same two lines (the page fits 300 px); what
+                // an elite can do is on the confirm page, the title on each member page.
+                .line(UltraStyle.LABEL + (master && !disciples.isEmpty()
+                        ? "Tap a name to make them an elite (" + DojoCatalog.MAX_ELITES + " at most; you confirm first)."
+                                + " View opens their page."
+                        : "Elites (" + DojoCatalog.MAX_ELITES + " at most) can buy upgrades and declare wars. Disciples"
+                                + " carry the title Disciple of " + d.name + "."));
         if (disciples.isEmpty()) {
             spec.line(UltraStyle.LABEL + "No disciples yet. Invite players from Training bonds > Recruit.");
-        } else if (master) {
-            spec.line(UltraStyle.LABEL + "Tap a disciple's name to make them an elite (you confirm first). View opens"
-                    + " their page.");
         }
         spec.buttonsAfterLines();
         List<String> shown = UltraPickHelper.pageSlice(disciples, MEMBERS_SHOWN, pg);

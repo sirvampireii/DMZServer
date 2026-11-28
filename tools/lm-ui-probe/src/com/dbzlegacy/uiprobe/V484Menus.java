@@ -43,6 +43,7 @@ public final class V484Menus {
         DojoStore.Dojo hadDojo = store.dojos.remove(pid);
         SparStore.MentorBond hadBond = SparStore.get().bondsByPlayer.remove(pid);
         List<ServerPlayer> fakes = new ArrayList<>();
+        SEEN.clear();
         try {
             if (DojoService.dojoOf(player) != null) {
                 note.accept("V484 MENUS the probe player is free to run a test dojo: FAIL | in another dojo");
@@ -52,6 +53,12 @@ public final class V484Menus {
             maxedPage(player, note, keep, fakes);
             promote(player, note, keep, fakes);
             pickPage(player, note, keep, fakes);
+            crowded(player, note, fakes);
+            // Only the menus this part edits (owner rule); Dojo Home belongs to other parts.
+            SEEN.removeIf(p -> "home".equals(p.pageId()) || "dojo".equals(p.pageId()));
+            List<String> over = com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraScreenSelfTest.overBudgetPages(SEEN);
+            line(note, "FIT", "every edited page these checks opened fits the 300 px height budget", over.isEmpty(),
+                    SEEN.size() + " pages" + (over.isEmpty() ? "" : " " + over));
         } catch (Throwable t) {
             note.accept("V484 MENUS ERROR: FAIL | " + t);
         } finally {
@@ -114,23 +121,33 @@ public final class V484Menus {
         }
     }
 
+    /** Every page this probe opened (the 300 px height budget check at the end). */
+    private static final List<GuiOpenPacket> SEEN = new ArrayList<>();
+
+    private static List<GuiOpenPacket> seen(List<GuiOpenPacket> got) {
+        if (got != null) {
+            SEEN.addAll(got);
+        }
+        return got;
+    }
+
     private static List<GuiOpenPacket> open(ServerPlayer p, String page) {
-        return UltraScreenSpec.captureSends(() -> UltraDojoScreens.openSystem(p, page));
+        return seen(UltraScreenSpec.captureSends(() -> UltraDojoScreens.openSystem(p, page)));
     }
 
     /** A dojo / founding / editor action as the button sends it. */
     private static List<GuiOpenPacket> act(ServerPlayer p, String action, String arg) {
-        return UltraScreenSpec.captureSends(() -> {
+        return seen(UltraScreenSpec.captureSends(() -> {
             if (!DojoFounding.handle(p, action, arg, new JsonObject())) {
                 UltraDojoScreens.handle(p, action, arg);
             }
-        });
+        }));
     }
 
     private static List<GuiOpenPacket> typed(ServerPlayer p, String action, String value) {
         JsonObject args = new JsonObject();
         args.addProperty("value", value);
-        return UltraScreenSpec.captureSends(() -> DojoFounding.handle(p, action, "", args));
+        return seen(UltraScreenSpec.captureSends(() -> DojoFounding.handle(p, action, "", args)));
     }
 
     private static GuiOpenPacket last(List<GuiOpenPacket> l) {
@@ -336,6 +353,32 @@ public final class V484Menus {
         }
     }
 
+    /** The tallest banner pages: four carried banners (the most listed) on founding step 3 and the pick page. */
+    static void crowded(ServerPlayer player, Consumer<String> note, List<ServerPlayer> fakes) {
+        ServerPlayer f = fake(player, "V484Crowd", fakes);
+        f.m_150109_().m_6211_();
+        for (String c : List.of("red", "blue", "green", "black", "white")) {
+            f.m_150109_().m_36054_(new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                    new net.minecraft.resources.ResourceLocation("minecraft", c + "_banner"))));
+        }
+        typed(f, "dojo_found_name", "V484 Crowded Hall");
+        GuiOpenPacket step3 = last(act(f, "dojo_found_style", "STRIKE"));
+        int copies = 0;
+        for (JsonElement el : step3 == null ? new JsonArray()
+                : JsonParser.parseString(step3.buttonsJson()).getAsJsonArray()) {
+            if (bare(el.getAsJsonObject().get("id").getAsString()).startsWith("do:dojo_found_banner:slot")
+                    || bare(el.getAsJsonObject().get("id").getAsString()).startsWith("do:dojo_found_banner:hand")) {
+                copies++;
+            }
+        }
+        line(note, "BANNER", "founding step 3 lists at most 2 carried banners under the editor and the default",
+                copies == 2 && button(step3, "page:dojo_banner_edit") != null, copies + " copies");
+        act(f, "dojo_found_banner", "default");
+        act(f, "dojo_found_confirm", "");
+        open(f, "dojo_banner");
+        f.m_150109_().m_6211_();
+    }
+
     // ------------------------------------------------------------------ J: the pick page, no banner item
 
     static void pickPage(ServerPlayer player, Consumer<String> note, BiConsumer<String, List<GuiOpenPacket>> keep,
@@ -462,7 +505,7 @@ public final class V484Menus {
                 buttons(members));
         line(note, "PROMOTE", "no Make elite side button and no promote action on the list",
                 button(members, "do:dojo_promote") == null && button(members, "label=Make elite") == null
-                        && has(members, "Tap a disciple's name"), "");
+                        && has(members, "Tap a name to make them an elite"), "");
 
         GuiOpenPacket blocked = shot(player, player, keep, "promote ask 3-day rule",
                 () -> open(player, "dojo_promote_ask:" + bu));
@@ -517,5 +560,13 @@ public final class V484Menus {
         // Step down still works.
         act(player, "dojo_demote", au);
         line(note, "PROMOTE", "Step down still works", !d.elites.contains(au), d.elites.toString());
+
+        // The tallest Members page: a full page of 6 rows and the pager (the FIT check reads it).
+        for (String n : List.of("V484Fir", "V484Gum", "V484Hazel")) {
+            bond(player, fake(player, n, fakes), 0L);
+        }
+        GuiOpenPacket full = last(open(player, "dojo_members"));
+        line(note, "PROMOTE", "a full Members page (6 rows and the pager) keeps name + View rows", full != null
+                && button(full, "label=Next") != null && button(full, "label=View") != null, full == null ? "" : buttons(full));
     }
 }
