@@ -2091,8 +2091,13 @@ def main() -> int:
     check("A: plinth spots from index.json trophyPlinths, with a fallback from the trophy hall box",
           'o.has("trophyPlinths")' in q84_lay and 'fallbackPlinths(l.boxes.get("trophy_hall"), l.floorY)' in q84_lay
           and "public java.util.List<int[]> trophyPlinths" in q84_lay)
-    check("A: Dojo Home lists all six, earned with the day or locked with the condition",
-          "DojoTrophies.homeLines(d)" in q84_ui and '" - locked: "' in q84_tr and '" - earned "' in q84_tr)
+    # 4.8.4 (menus): the list is on its own Trophies page; Home has "Trophies - N of 6" (Home fits 300 px).
+    check("A: Trophies page (one tap from Dojo Home) lists all six, earned with the day or locked with the condition",
+          "DojoTrophies.homeLines(d)" in q84_ui.split("static void openTrophies(", 1)[-1][:900]
+          and 'static final String PAGE_TROPHIES = "dojo_trophies";' in q84_ui
+          and '"page:" + PAGE_TROPHIES, "Trophies - "' in q84_ui
+          and "DojoTrophies.homeLines(d)" not in q84_ui.split("static void openDojo(", 1)[1].split("static void openTrophies(", 1)[0]
+          and '" - locked: "' in q84_tr and '" - earned "' in q84_tr)
     # F: hall tier by upgrade share
     check("F: hall tier from the share of all upgrade tiers (denominator from the catalog), 34 / 66 splits",
           "HALL_REFINED_PCT = 34;" in q84_cat and "HALL_MASTERWORK_ABOVE_PCT = 66;" in q84_cat
@@ -2340,7 +2345,8 @@ def main() -> int:
           and 'item("dojo", "dojo_reopen_ask", "Reopen dojo", "dojo|home");' in q84m_reg)
     check("N2: Your dojos in one fixed row above the footer on every Dojo page; picks keep their own cell",
           "static void yourDojosRow(UltraScreenSpec spec, ServerPlayer player)" in q84m_ui
-          and q84m_ui.count("yourDojosRow(spec, player);") == 7
+          and q84m_ui.count("yourDojosRow(spec, player);") == 6
+          and 'spec.buttonLeft("page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL);' in q84m_ui
           and 'col3(spec, 2, "page:" + PAGE_MINE' not in q84m_ui and 'col3(spec, 1, "page:" + PAGE_MINE' not in q84m_ui)
     check("N3: Recruit disciples on Members (master) opens the Recruit page",
           'col3(spec, 0, "page:pick_apprentice", UltraStyle.confirm("Recruit disciples")' in q84m_ui)
@@ -3260,7 +3266,7 @@ def main() -> int:
           'return "v2|t=" + tier + "|s=" + style + "|a=" + arenas' in p68_state
           and "if (was == null || !was.key().equals(key) || was.hall != now.hall) {" in p68_place  # 4.8.4: + hall shape
           and "steps.add(new Step(key + \"/base\", zero, boxes));" in p68_place
-          and "Your hall starts with one ring; upgrades build into it." in p68_svc)  # 4.7.84 (X7): "ring"
+          and '": one ring"' in p68_svc)  # 4.7.84 (X7): "ring"; 4.8.4: the short founding notice
     check("placed like DMZ's grounds: chunk tickets, a per-tick time budget, checks when the plot is done",
           "TICK_BUDGET_NANOS = 6_000_000L;" in p68_place and "cache.m_8387_(TICKET, c, 0, c);" in p68_place
           and "cache.m_8438_(TICKET, c, 0, c);" in p68_place and "static void afterBuild(ServerLevel level, int plot, String master)" in p68_world

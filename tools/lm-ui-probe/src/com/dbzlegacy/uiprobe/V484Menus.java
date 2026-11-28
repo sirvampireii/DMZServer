@@ -490,7 +490,8 @@ public final class V484Menus {
                 continue;
             }
             int by = arr.get(i).getAsJsonObject().get("y").getAsInt();
-            if (by == y) {
+            boolean trophies = bare(arr.get(i).getAsJsonObject().get("id").getAsString()).equals("page:dojo_trophies");
+            if (by == y && !trophies) {
                 return "shares its row";
             }
             if (by > y) {
@@ -563,6 +564,13 @@ public final class V484Menus {
         }
         line(note, "NAV", "Your dojos sits in the same place on Home, Upgrades, an upgrade, Members, a member, Wars,"
                 + " Settings", same, spots.toString());
+        GuiOpenPacket trophyHome = last(open(s, "home"));
+        GuiOpenPacket trophies = last(open(s, "dojo_trophies"));
+        String[] tb = button(trophyHome, "page:dojo_trophies");
+        line(note, "NAV", "Home's last row: Your dojos left, Trophies - N of 6 right; the Trophies page lists all six",
+                tb != null && tb[1].contains("Trophies - 0 of 6") && trophies != null && "dojo_trophies".equals(trophies.pageId())
+                        && has(trophies, "First Blood") && has(trophies, "Season Champion") && !has(trophyHome, "First Blood"),
+                tb == null ? buttons(trophyHome) : tb[1]);
         GuiOpenPacket noStyle = last(open(s, "home"));
         line(note, "NAV", "a master with no style yet keeps Pick a style and still sees Your dojos",
                 button(noStyle, "label=Pick a style (free)") != null && String.valueOf(switcherSpot(noStyle)).startsWith("x="), buttons(noStyle));
@@ -619,6 +627,7 @@ public final class V484Menus {
         shot(player, player, keep, "your dojos", () -> open(player, "dojo_mine"));
         shot(player, player, keep, "members recruit", () -> open(player, "dojo_members"));
         shot(player, player, keep, "masters and disciples", () -> open(player, "mentor"));
+        shot(player, player, keep, "trophies page", () -> open(player, "dojo_trophies"));
         DojoService.view(player.m_20148_(), dm.masterUuid);
         DojoStore.Dojo mineNow = store.dojos.remove(player.m_20148_().toString());
         shot(player, player, keep, "disciple home found your own", () -> open(player, "home"));
@@ -668,8 +677,9 @@ public final class V484Menus {
         DojoStore.Dojo dt = dojo(t, "V484 Text Hall", "KI");
         dt.upgrades.put(DojoCatalog.TROPHY, DojoCatalog.MAX_ROOM_TIER);
         GuiOpenPacket text = last(open(t, "dojo_up:" + DojoCatalog.TROPHY));
-        line(note, "MAXED", "a text client keeps the map on the maxed page", !LmNativeNetwork.takesPictures(t)
-                && pictures(text).isEmpty() && has(text, "Map: the starred") && has(text, "Fully built"),
+        line(note, "MAXED", "a text client keeps the map (its floor, no star) on the maxed page",
+                !LmNativeNetwork.takesPictures(t) && pictures(text).isEmpty() && has(text, "Ground floor:")
+                && !has(text, "Map: the starred") && has(text, "Fully built"),
                 text == null ? "no page" : text.pageId());
     }
 

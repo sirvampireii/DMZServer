@@ -60,6 +60,8 @@ public final class UltraDojoScreens {
     static final String PAGE_PROMOTE_ASK = "dojo_promote_ask:";
     /** 4.8.4 (N1): a disciple whose own dojo is closed reopens it from here (what it costs, then the confirm). */
     static final String PAGE_REOPEN_ASK = "dojo_reopen_ask";
+    /** 4.8.4: the dojo's six trophies (Part A), one tap from Home. */
+    static final String PAGE_TROPHIES = "dojo_trophies";
     /** 4.8.4 (I): the confirm on that page; success goes back to Members, a refusal stays on the page. */
     static final String ACT_PROMOTE_LIST = "dojo_promote_list";
     static final String PAGE_VIEW = "dojo_view:";
@@ -200,6 +202,8 @@ public final class UltraDojoScreens {
             // 4.7.77: the pre-4.7.68 boards (reputation, war wins, Hall of Chosen) read data the current dojos no
             // longer update; their links open the live leaderboard instead.
             openList(player, 0, notice, lower.equals("dojo_top_wars"));
+        } else if (lower.equals(PAGE_TROPHIES)) {
+            openTrophies(player, notice);
         } else if (lower.equals(PAGE_REOPEN_ASK)) {
             openReopenAsk(player, notice);
         } else if (lower.equals("dojo_close")) {
@@ -852,10 +856,7 @@ public final class UltraDojoScreens {
                 ? UltraStyle.labelValue("Banner", DojoFounding.bannerText(d) + ", first pick free")
                 : UltraStyle.labelValue("Banner", DojoFounding.bannerText(d)));
         hallPlan(spec, player, d, stats);
-        // 4.8.4 (Part A): the six trophies, earned (with the day) or locked (with what earns it).
-        for (String l : com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.homeLines(d)) {
-            spec.line(l);
-        }
+        // 4.8.4 (Part A): the six trophies are on their own page (Trophies, the last row below); Home stays in 300 px.
         spec.buttonsAfterLines();
         // 4.7.85: two rows of three.
         if (canJoinWar) {
@@ -896,7 +897,33 @@ public final class UltraDojoScreens {
             }
         }
         spec.rowGap();
-        yourDojosRow(spec, player);
+        // 4.8.4: the last row: "Your dojos" (2+ dojos, left, the N2 place) and Trophies with the count (right).
+        if (DojoService.affiliations(me).size() > 1) {
+            spec.buttonLeft("page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL);
+        }
+        spec.buttonRight("page:" + PAGE_TROPHIES, "Trophies - "
+                + com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.count(d) + " of "
+                + com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.Trophy.values().length,
+                UltraStyle.STYLE_NORMAL).rowGap();
+        spec.back();
+        spec.send(player);
+    }
+
+    /**
+     * 4.8.4 (Part A on its own page): the six trophies of the viewed dojo, earned with the day or locked with what
+     * earns it (and the progress), and the build-the-trophy-hall hint. One tap from Dojo Home (its last row).
+     */
+    static void openTrophies(ServerPlayer player, String notice) {
+        Dojo d = viewed(player);
+        UltraScreenSpec spec = dojoSub(PAGE_TROPHIES, notice);
+        if (d == null) {
+            spec.line(UltraStyle.LABEL + "Join a dojo or found your own to earn trophies.").buttonsAfterLines();
+        } else {
+            for (String l : com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.homeLines(d)) {
+                spec.line(l);
+            }
+            spec.buttonsAfterLines();
+        }
         spec.back();
         spec.send(player);
     }
@@ -1091,6 +1118,18 @@ public final class UltraDojoScreens {
     /** 4.7.85: body rows the dojo's floor plan takes beside the Home stats and the Upgrades earn list. Was 7. */
     static final int PLAN_ROWS = 6;
 
+    /** One floor of {@link DojoWorld#mapLines}: the upper floor (mezzanine) or the ground floor, with its heading. */
+    static List<String> floorOf(List<String> map, boolean upper) {
+        int ground = map.size();
+        for (int i = 0; i < map.size(); i++) {
+            if (UltraStyle.plain(map.get(i)).equals(DojoWorld.GROUND_FLOOR)) {
+                ground = i;
+                break;
+            }
+        }
+        return upper ? map.subList(0, ground) : map.subList(ground, map.size());
+    }
+
     static String rings(int n) {
         return n == 1 ? "1 ring" : n + " rings";
     }
@@ -1200,8 +1239,14 @@ public final class UltraDojoScreens {
                 spec.line(l);
             }
             if (!DojoCatalog.CAPACITY.equals(up)) {
-                spec.line(UltraStyle.LABEL + "Map: the starred part is the one this builds.");
-                for (String l : DojoWorld.mapLines(d, up, !maxed)) {
+                List<String> map = DojoWorld.mapLines(d, up, !maxed);
+                if (maxed) {
+                    // 4.8.4: nothing left to build, so no star: just the floor this part is on (the page fits 300 px).
+                    map = floorOf(map, DojoCatalog.SPECTATOR.equals(up));
+                } else {
+                    spec.line(UltraStyle.LABEL + "Map: the starred part is the one this builds.");
+                }
+                for (String l : map) {
                     spec.line(l);
                 }
             }

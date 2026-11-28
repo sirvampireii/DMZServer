@@ -390,10 +390,10 @@ public final class DojoService {
         store().dojos.put(d.masterUuid, d);
         store().markDirty();
         DojoWorld.ensureBuilt(p.m_20194_(), d);
-        return "You founded " + d.name + ". Your hall starts with one ring; upgrades build into it."
-                // 4.8.4 (N1): a short notice, so the landing Home (with Your dojos for a disciple who founded) fits
-                // 300 px; Home itself says the banner pick is free and the Spar Board is one tap away.
-                + (grant > 0 ? " It has " + grant + " Dojo Points to start." : "");
+        // 4.8.4 (N1): a short notice (one or two lines), so the landing Home fits 300 px; Home itself says the banner
+        // pick is free, and Upgrades say what the points buy.
+        return "You founded " + d.name + ": one ring" + (grant > 0 ? " and " + grant + " Dojo Points" : "")
+                + " to start.";
     }
 
     /**
