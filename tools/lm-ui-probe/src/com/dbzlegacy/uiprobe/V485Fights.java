@@ -246,7 +246,12 @@ public final class V485Fights {
         player.m_150110_().f_35934_ = false;
         player.m_21153_(player.m_21233_());
         player.f_19802_ = 0;
-        return player.m_6469_(mate.m_269291_().m_269333_(mate), 1.0e6f);
+        // Lethal but not absurd (a 1e6 hit's knockback threw the real client out of the ring), then no knockback.
+        boolean took = player.m_6469_(mate.m_269291_().m_269333_(mate), player.m_21233_() + 10.0f);
+        player.m_20334_(0.0, 0.0, 0.0);
+        player.f_19864_ = true;
+        lastHp = player.m_21223_();
+        return took;
     }
 
     private static int used(BoardSpar.Bout b) {
@@ -290,7 +295,6 @@ public final class V485Fights {
             } catch (Throwable t) {
                 line("ROOMS error " + t, false);
             }
-            later(5, V485Fights::saves);
         });
     }
 
@@ -436,11 +440,28 @@ public final class V485Fights {
         DojoRoomEffects.apply(visitor);
         line("ROOMS a visitor in the meditation room gets nothing", amp(visitor, mg) == null && amp(visitor, tg) == null
                 && !DojoRoomEffects.active(visitor).any(), fx(visitor));
+        // A master of another dojo in this dojo's room (the mate, its bond cleared above) gets nothing either.
+        inRoom(mate, mine);
+        DojoRoomEffects.apply(mate);
+        line("ROOMS a master of another dojo standing in this dojo's maxed plot and room gets nothing",
+                amp(mate, mg) == null && amp(mate, tg) == null && !DojoRoomEffects.active(mate).any(), fx(mate));
+        // The probe player is a real client: a long teleport inside one world desyncs it (the server keeps putting it
+        // back), so it only changes dimension (overworld <-> dojo world) and takes short steps on its own plot.
         clearFx(player);
-        inRoom(player, theirs);
-        DojoRoomEffects.apply(player);
-        line("ROOMS a master visiting another dojo's maxed plot and room gets nothing", amp(player, mg) == null
-                && amp(player, tg) == null && !DojoRoomEffects.active(player).any(), fx(player));
+        ServerLevel home = server.m_129783_();
+        if (player.m_9236_() != home) {
+            DojoWorld.teleport(player, home, home.m_220360_().m_123341_() + 0.5, home.m_220360_().m_123342_() + 1,
+                    home.m_220360_().m_123343_() + 0.5, 0f);
+        }
+        later(60, () -> {
+            DojoRoomEffects.apply(player);
+            Momentum.boostHudPulse(server, 10);
+            String off = hud(player, LmHud.BOOST);
+            line("BOOST off any dojo plot: no room lines (the pill hides when nothing else is boosted)", off == null
+                    || (!off.contains(DojoRoomEffects.HUD_MEDITATION) && !off.contains(DojoRoomEffects.HUD_TRAINING)),
+                    String.valueOf(off) + " " + fx(player));
+            inRoom(player, mine);
+        });
         // Never in an active bout: a disciple who is a war fighter gets no 2x, and the pulse takes its own back.
         try {
             warFighters().put(pupil.m_20148_(), "probe485");
@@ -459,34 +480,51 @@ public final class V485Fights {
         clearFx(pupil);
         // E1: the BOOST pill on the probe player (master) in the room, on the plot outside it, and off the plot.
         line("BOOST the probe player takes the native HUD", LmHud.active(player), "");
-        inRoom(player, mine);
-        DojoRoomEffects.apply(player);
-        Momentum.boostHudPulse(server, 10);
-        String in = hud(player, LmHud.BOOST);
-        line("BOOST in the meditation room on a maxed plot: \"Meditation ×1.5 mastery\" and \"Training hall 2x TP\"",
-                in != null && in.contains(DojoRoomEffects.HUD_MEDITATION) && in.contains(DojoRoomEffects.HUD_TRAINING),
-                String.valueOf(in));
-        outOfRoom(player, mine);
-        Momentum.boostHudPulse(server, 10);
-        String plot = hud(player, LmHud.BOOST);
-        line("BOOST one step out of the room (still on the plot): the meditation line goes, the hall line stays",
-                plot != null && !plot.contains(DojoRoomEffects.HUD_MEDITATION) && plot.contains(
-                        DojoRoomEffects.HUD_TRAINING), String.valueOf(plot));
-        inRoom(player, theirs);
-        Momentum.boostHudPulse(server, 10);
-        String off = hud(player, LmHud.BOOST);
-        line("BOOST off the own plot: no room lines (the pill hides when nothing else is boosted)", off == null
-                || (!off.contains(DojoRoomEffects.HUD_MEDITATION) && !off.contains(DojoRoomEffects.HUD_TRAINING)),
-                String.valueOf(off));
-        clearFx(player);
+        later(40, () -> {
+            DojoRoomEffects.apply(player);
+            Momentum.boostHudPulse(server, 10);
+            String in = hud(player, LmHud.BOOST);
+            line("BOOST in the meditation room on a maxed plot: \"Meditation ×1.5 mastery\" and \"Training hall 2x"
+                    + " TP\"", in != null && in.contains(DojoRoomEffects.HUD_MEDITATION) && in.contains(
+                    DojoRoomEffects.HUD_TRAINING), String.valueOf(in));
+            outOfRoom(player, mine);
+        });
+        later(40, () -> {
+            Momentum.boostHudPulse(server, 10);
+            String plot = hud(player, LmHud.BOOST);
+            line("BOOST one step out of the room (still on the plot): the meditation line goes, the hall line stays",
+                    plot != null && !plot.contains(DojoRoomEffects.HUD_MEDITATION) && plot.contains(
+                            DojoRoomEffects.HUD_TRAINING), String.valueOf(plot));
+            clearFx(player);
+            inRoom(player, mine);
+            // Build the hall again now that the player stands on the plot (its chunks are loaded): on a fresh rig
+            // world the first in-tick build can leave the ring floor unplaced (seen: air under the ring spot).
+            mine.builtSignature = "";
+            DojoWorld.ensureBuilt(server, mine);
+            DojoPlacer.finishNow();
+        });
+        // Stay on the own plot (in the room, on its floor) for a while before the bout's own teleport into the ring:
+        // the hall was just rebuilt and the real client needs its chunks before it stands on the ring floor.
+        later(200, V485Fights::saves);
     }
 
     // ---- B + E4: ten saves, then the KO; FF off for both: the first knockdown is the KO
 
     private static void saves() {
+        // The disciple and the visitor are done; only the mate stays online for the bouts.
+        try {
+            online(player.m_20194_(), pupil, false);
+            online(player.m_20194_(), visitor, false);
+        } catch (Throwable ignored) {
+        }
         ff(player, true);
         ff(mate, false);
         BoardSpar.Bout b = bout();
+        if (b != null) {
+            boolean air = player.m_284548_().m_8055_(new BlockPos((int) Math.floor(b.cx), DojoWorld.FLOOR_Y,
+                    (int) Math.floor(b.cz))).m_60795_();
+            note.accept("V485 SETUP the ring floor is built under the bout (rig world): " + (air ? "no, air" : "yes"));
+        }
         if (b == null) {
             line("SAVES bout started", false);
             informal();
@@ -510,6 +548,10 @@ public final class V485Fights {
         for (int i = 1; i <= BoardSpar.FF_SAVES; i++) {
             final int n = i;
             later(6, () -> {
+                if (ended(b)) {
+                    note.accept("V485 SAVES knockdown " + n + " skipped: the bout already ended (" + where(b) + ")");
+                    return;
+                }
                 boolean took = hit();
                 note.accept("V485 SAVES knockdown " + n + " took=" + took);
             });
@@ -518,7 +560,8 @@ public final class V485Fights {
                         && used(b) == n;
                 if (n == 1 || n == BoardSpar.FF_SAVES || !ok) {
                     line("SAVES knockdown " + n + " heals to full, the bout goes on (" + (BoardSpar.FF_SAVES - n)
-                            + " left)", ok, "used=" + used(b) + " hp=" + player.m_21223_() + " ended=" + ended(b));
+                            + " left)", ok, "used=" + used(b) + " hp=" + player.m_21223_() + " ended=" + ended(b)
+                            + " " + where(b));
                 }
             });
             if (i == 1) {
@@ -535,6 +578,10 @@ public final class V485Fights {
             line("FIGHT pill after the 10th save: one \"No Friendly Fist saves left\" line, no count", fight != null
                     && fight.contains("No Friendly Fist saves left") && !fight.contains("saves left: "),
                     String.valueOf(fight));
+            if (ended(b)) {
+                note.accept("V485 SAVES knockdown 11 skipped: the bout already ended");
+                return;
+            }
             boolean took = hit();
             note.accept("V485 SAVES knockdown 11 took=" + took);
         });
@@ -550,13 +597,18 @@ public final class V485Fights {
                 informal();
                 return;
             }
+            offBout = b2;
             line("SAVES Friendly Fist off for both: no saves line for either fighter", BoardSpar.savesLine(player) == null
                     && BoardSpar.savesLine(mate) == null, "");
             later(30, () -> {
                 String fight = hud(player, LmHud.FIGHT);
                 line("FIGHT pill with Friendly Fist off for both: no saves line", fight != null && !fight.contains(
                         "Friendly Fist saves"), String.valueOf(fight));
-                hit();
+                if (!ended(offBout)) {
+                    hit();
+                } else {
+                    note.accept("V485 SAVES FF-off knockdown skipped: the bout already ended (" + where(offBout) + ")");
+                }
             });
             later(6, () -> {
                 var r2 = BoardSpar.result(player.m_20148_());
@@ -577,15 +629,17 @@ public final class V485Fights {
             SparringSystem.forgetHeldNotice(player.m_20148_(), mate.m_20148_());
             ff(player, true);
             ff(mate, false);
-            inRoom(player, theirs);
+            // No teleport: the bouts sent the player back to its spot on the own plot (dojo world).
+        });
+        later(40, () -> {
             boolean took = hit();
             note.accept("V485 INFORMAL dojo world hit took=" + took);
         });
         later(3, () -> {
             Long t1 = notice();
             line("INFORMAL dojo world, the victim's Friendly Fist on: a lethal hit leaves them at 1 HP and both are told",
-                    player.m_6084_() && player.m_21223_() > 0f && player.m_21223_() <= 1.01f && t1 != null,
-                    "hp=" + player.m_21223_() + " notice=" + t1);
+                    player.m_6084_() && lastHp > 0f && lastHp <= 1.01f && t1 != null,
+                    "hp right after the hit=" + lastHp + " notice=" + t1);
             ff(player, false);
             ff(mate, true);
             boolean took = hit();
@@ -593,8 +647,8 @@ public final class V485Fights {
         });
         later(3, () -> {
             Long t = notice();
-            line("INFORMAL the attacker's Friendly Fist on: held at 1 HP too", player.m_6084_() && player.m_21223_() > 0f
-                    && player.m_21223_() <= 1.01f, "hp=" + player.m_21223_());
+            line("INFORMAL the attacker's Friendly Fist on: held at 1 HP too", player.m_6084_() && lastHp > 0f
+                    && lastHp <= 1.01f, "hp right after the hit=" + lastHp);
             line("INFORMAL the held-blow notice is throttled: a second hold within 30 s tells nobody again",
                     t != null && t.equals(heldFirst), "first=" + heldFirst + " now=" + t);
             // Overworld.
@@ -603,25 +657,31 @@ public final class V485Fights {
             DojoWorld.teleport(player, home, home.m_220360_().m_123341_() + 0.5, home.m_220360_().m_123342_() + 2,
                     home.m_220360_().m_123343_() + 0.5, 0f);
             SparringSystem.forgetHeldNotice(player.m_20148_(), mate.m_20148_());
+        });
+        later(40, () -> {
             boolean took = hit();
             note.accept("V485 INFORMAL overworld hit took=" + took);
         });
         later(3, () -> {
-            line("INFORMAL overworld: held at 1 HP, both told", player.m_6084_() && player.m_21223_() > 0f
-                    && player.m_21223_() <= 1.01f && notice() != null, "hp=" + player.m_21223_() + " dim="
+            line("INFORMAL overworld: held at 1 HP, both told", player.m_6084_() && lastHp > 0f
+                    && lastHp <= 1.01f && notice() != null, "hp right after the hit=" + lastHp + " dim="
                     + player.m_9236_().m_46472_().m_135782_());
             ServerLevel nether = player.m_20194_().m_129880_(net.minecraft.world.level.Level.f_46429_);
             if (nether != null) {
                 DojoWorld.teleport(player, nether, 0.5, 130, 0.5, 0f);
             }
             SparringSystem.forgetHeldNotice(player.m_20148_(), mate.m_20148_());
+            note.accept("V485 INFORMAL nether=" + (nether != null));
+        });
+        later(40, () -> {
             boolean took = hit();
-            note.accept("V485 INFORMAL nether hit took=" + took + " nether=" + (nether != null));
+            note.accept("V485 INFORMAL other-dimension hit took=" + took);
         });
         later(3, () -> {
             line("INFORMAL another dimension (the Nether): held at 1 HP, both told", player.m_6084_()
-                    && player.m_21223_() > 0f && player.m_21223_() <= 1.01f && notice() != null,
-                    "hp=" + player.m_21223_() + " dim=" + player.m_9236_().m_46472_().m_135782_());
+                    && lastHp > 0f && lastHp <= 1.01f && notice() != null,
+                    "hp right after the hit=" + lastHp + " now=" + player.m_21223_() + " dim="
+                    + player.m_9236_().m_46472_().m_135782_());
             player.m_21153_(player.m_21233_());
             // Friendly Fist off for both: the hit stays lethal (the damage cap passes the full amount).
             ff(player, false);
@@ -653,6 +713,16 @@ public final class V485Fights {
     }
 
     private static Long heldFirst;
+    /** HP right after the latest hit (before natural regen can add to it). */
+    private static float lastHp;
+    private static BoardSpar.Bout offBout;
+
+    /** Where the player is against the bout (for a failing line). */
+    private static String where(BoardSpar.Bout b) {
+        return "at " + (int) player.m_20185_() + "," + (int) player.m_20186_() + "," + (int) player.m_20189_()
+                + " plot " + DojoWorld.plotIndexAt(player.m_20183_()) + " ring " + (int) b.cx + "," + (int) b.cz
+                + " own plot " + mine.plot;
+    }
 
     private static Long notice() {
         try {
@@ -713,8 +783,8 @@ public final class V485Fights {
      * and the client reports what its HUD drew ({@link #hudVerdict}).
      */
     static final String[][] FINAL = {
-        {"fights", "boost"}, {"wait", "60"}, {"say", "uirecordhud v485-boost-room"}, {"wait", "60"},
-        {"fights", "bout"}, {"wait", "10"}, {"fights", "knock"}, {"wait", "50"},
+        {"fights", "boost"}, {"wait", "80"}, {"say", "uirecordhud v485-boost-room"}, {"wait", "60"},
+        {"fights", "plot"}, {"wait", "60"}, {"fights", "bout"}, {"wait", "60"}, {"fights", "knock"}, {"wait", "50"},
         {"say", "uirecordhud v485-fight-bout"}, {"wait", "60"},
         {"fights", "cleanup"}, {"wait", "40"}, {"say", "uiquit"},
     };
@@ -735,8 +805,18 @@ public final class V485Fights {
                     }
                     player.m_150110_().f_35934_ = true;
                     player.m_6885_();
+                    // Only the probe player online for the shot (the stand-ins are not real players).
+                    online(server, mate, false);
+                    online(server, pupil, false);
+                    online(server, visitor, false);
                     inRoom(player, mine);
-                    note.accept("V485 FINAL in the meditation room: room boosts " + DojoRoomEffects.hudLines(player));
+                    note.accept("V485 FINAL in the meditation room: room boosts " + DojoRoomEffects.hudLines(player)
+                            + " " + fx(player));
+                }
+                case "plot" -> {
+                    online(server, mate, true);
+                    outOfRoom(player, mine);
+                    note.accept("V485 FINAL BOOST before the bout: " + hud(player, LmHud.BOOST));
                 }
                 case "bout" -> {
                     ff(player, true);
