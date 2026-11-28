@@ -84,4 +84,22 @@ crawl after the 4.8.3 admin checks). Rig output: `C:/Users/antho/DMZRig/results/
 
 ## Probe results
 
-See the rig section below (filled after the run).
+Rig run (`-Duiprobe.only=v484rules -Duiprobe.norender=1`, no screenshots: no menu layout changed in this part):
+**32 PASS / 0 FAIL**, `C:/Users/antho/DMZRig/results/v484-rules/v484rules/uiprobe-script.txt`. Highlights:
+- Meditation: own room amp 1, mastery x1.5. Banked Momentum + difficulty mob: x2.25 if both applied (what 4.8.4
+  prevents), x1.5 after the room yields. One step outside the box, the effect ran out by itself and mastery was
+  x1.0. A visitor in another dojo's room got x1.0. Stronger bought boosts were kept untouched.
+- Training hall: amp 3 on the own plot. An LM award gave x1.99 (DMZ rounding). The mentor share went from 758 to
+  1508 (x1.99). A weaker bought TP boost: the hall's 2x wins. A bout start keeps a bought boost. Off the own plot,
+  or after the effect ran out, x1.0.
+- Ranked board-spar payout in the own plot: `awardCombatTp` = 12, ratio x0.99 of the base (not doubled; the hall's
+  effect was up just before accept). War: Dojo Points +25 only, and a war fighter carries no 2x.
+- Ranked gate: 4 friendly spars, ranked stays locked, can't accept, and the copy says "after 5 ... 1 to go". 5 can
+  post and accept ranked.
+- Free heal: with FF on, the first knockdown healed to 20/20 and the bout went on; the second was the KO. A new bout
+  starts with an empty latch. With FF off for both, the first knockdown is the KO.
+- Keep-in: walking or flying past the edge pulled the fighter back to the centre and the bout went on. Teleporting
+  out of the dojo world ended the bout as a ring-out.
+
+Not verified: the full crawl with `-Duiprobe.only` unset, i.e. this set run alongside the other parts' probes and
+UiProbe's dojoScript gate lines (those now read the constant). The rig ran this set only (owner rule).
