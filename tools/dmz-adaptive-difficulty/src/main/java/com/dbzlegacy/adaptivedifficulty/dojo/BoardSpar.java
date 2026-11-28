@@ -755,6 +755,7 @@ public final class BoardSpar {
                 DojoService.earn(host, DojoCatalog.Earn.HOST);
                 DojoService.clout(host, "host", DojoCatalog.CLOUT_HOST, DojoCatalog.CLOUT_HOST_DAILY);
                 host.hostedSpars++;
+                DojoTrophies.onHosted(null, host);              // 4.8.4: Spar Host at 100 hosted board spars
             }
             // Training with a disciple: the master and their own disciple.
             for (Dojo d : new Dojo[] {dojoA, dojoB}) {
@@ -776,6 +777,7 @@ public final class BoardSpar {
                 DojoStore.PlayerRecord w = winner.equals(b.a) ? pa : pb;
                 Dojo wd = winner.equals(b.a) ? dojoA : dojoB;
                 w.rankedWins++;
+                DojoTrophies.onRankedWin(null, wd);             // 4.8.4: the dojo's own ranked-win counter
                 if (!w.firstRankedWinPaid && wd != null && !DojoService.isMaster(winner, wd)) {
                     w.firstRankedWinPaid = true;
                     DojoService.earn(wd, DojoCatalog.Earn.MILESTONE);

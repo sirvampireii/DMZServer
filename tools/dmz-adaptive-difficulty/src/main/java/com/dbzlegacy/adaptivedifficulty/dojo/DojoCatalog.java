@@ -105,15 +105,57 @@ public final class DojoCatalog {
         };
     }
 
-    /** Look tier 1..3 (basic, refined, masterwork) a level of {@code id} is drawn at; 0 for not built. */
+    /**
+     * Look tier 1..3 (basic, refined, masterwork) a level of room {@code id} is drawn at; 0 for not built. 4.8.4: rings
+     * and capacity have no look of their own (0); the hall's look is {@link #hallTier(int)} from the share of every
+     * upgrade tier the dojo owns.
+     */
     public static int lookTier(String id, int tier) {
-        if (ARENA.equals(id)) {
-            return tier <= 0 ? 0 : 1 + (Math.min(tier, MAX_ARENAS) - 1) / 2;
-        }
-        if (CAPACITY.equals(id)) {
+        if (ARENA.equals(id) || CAPACITY.equals(id)) {
             return 0;
         }
         return Math.max(0, Math.min(MAX_ROOM_TIER, tier));
+    }
+
+    // ------------------------------------------------------------------ hall tier by upgrade % (4.8.4)
+    /** 4.8.4 (owner pick, 34 / 66): the hall is refined from this share of all upgrade tiers owned. */
+    public static final int HALL_REFINED_PCT = 34;
+    /** 4.8.4: the hall is masterwork above this share of all upgrade tiers owned. */
+    public static final int HALL_MASTERWORK_ABOVE_PCT = 66;
+
+    /**
+     * 4.8.4: every upgrade tier a dojo can own, counted from the catalog: the top tier of each track in
+     * {@link #UPGRADES} (6 rings + 6 rooms x 3 + 5 capacity steps = 29 today).
+     */
+    public static int totalTiers() {
+        int n = 0;
+        for (String id : UPGRADES) {
+            n += maxTier(id);
+        }
+        return n;
+    }
+
+    /** 4.8.4: {@code owned} upgrade tiers as a whole percentage of {@link #totalTiers()} (rounded down, 0..100). */
+    public static int hallPercent(int owned) {
+        int total = totalTiers();
+        return total <= 0 ? 0 : Math.max(0, Math.min(100, owned * 100 / total));
+    }
+
+    /** 4.8.4: the hall's look from the share of upgrade tiers owned: under 34% basic, 34-66% refined, above masterwork. */
+    public static int hallTier(int percent) {
+        if (percent < HALL_REFINED_PCT) {
+            return 1;
+        }
+        return percent <= HALL_MASTERWORK_ABOVE_PCT ? 2 : 3;
+    }
+
+    /** 4.8.4: the share at which the hall reaches its next look, or -1 when it is already masterwork. */
+    public static int nextHallPercent(int percent) {
+        return switch (hallTier(percent)) {
+            case 1 -> HALL_REFINED_PCT;
+            case 2 -> HALL_MASTERWORK_ABOVE_PCT + 1;
+            default -> -1;
+        };
     }
 
     public static String lookName(int look) {
@@ -303,8 +345,19 @@ public final class DojoCatalog {
         if (afterReopen(ARENA, 1) != 1 || afterReopen(TRAINING, 0) != 0 || afterReopen(TRAINING, 3) != 2) {
             bad.add("a reopened dojo is one tier down everywhere, never below the first arena");
         }
-        if (lookTier(ARENA, 1) != 1 || lookTier(ARENA, 4) != 2 || lookTier(ARENA, 6) != 3) {
-            bad.add("arena looks: 1-2 basic, 3-4 refined, 5-6 masterwork");
+        int total = 0;
+        for (String id : UPGRADES) {
+            total += maxTier(id);
+        }
+        if (totalTiers() != total || totalTiers() != MAX_ARENAS + ROOMS.size() * MAX_ROOM_TIER + MAX_CAPACITY_LEVEL) {
+            bad.add("hall tier: the denominator is every upgrade tier in the catalog");
+        }
+        if (hallTier(33) != 1 || hallTier(34) != 2 || hallTier(66) != 2 || hallTier(67) != 3 || hallTier(0) != 1
+                || hallTier(100) != 3 || nextHallPercent(10) != 34 || nextHallPercent(50) != 67 || nextHallPercent(90) != -1) {
+            bad.add("hall tier by upgrade %: under 34 basic, 34-66 refined, above 66 masterwork");
+        }
+        if (lookTier(ARENA, 6) != 0 || lookTier(TRAINING, 2) != 2) {
+            bad.add("rings have no look of their own; rooms are drawn at their tier");
         }
         if (!Style.KI.covers("ki") || Style.KI.covers("melee") || !Style.EVASION.covers("block")
                 || !Style.STRIKE.covers("clash") || Style.MELEE.covers("ki")) {

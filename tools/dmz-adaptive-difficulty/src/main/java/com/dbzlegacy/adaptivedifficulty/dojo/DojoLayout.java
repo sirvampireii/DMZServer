@@ -32,6 +32,15 @@ public final class DojoLayout {
     public final Map<String, List<int[]>> boxes = new LinkedHashMap<>();
     /** "t2_ki/arena_3" to where that piece goes. */
     public final Map<String, int[]> pieces = new LinkedHashMap<>();
+    /**
+     * 4.8.4: the six trophy plinths in the trophy hall (plot x, y, z of the plinth block; the trophy stands on top, the
+     * plaque hangs on the plinth's face toward the room), one per trophy in {@link DojoTrophies.Trophy} order. From
+     * the index key {@code trophyPlinths} (DojoKit export); without it, {@link #fallbackPlinths} from the trophy hall
+     * box.
+     */
+    public java.util.List<int[]> trophyPlinths = new ArrayList<>();
+    /** 4.8.4: true when {@link #trophyPlinths} came from the index (false: the fallback spots). */
+    public boolean trophyPlinthsFromIndex;
 
     private static volatile DojoLayout loaded;
     private static volatile boolean tried;
@@ -85,11 +94,45 @@ public final class DojoLayout {
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("pieces").entrySet()) {
                 l.pieces.put(e.getKey(), ints(e.getValue().getAsJsonArray()));
             }
+            if (o.has("trophyPlinths") && o.get("trophyPlinths").isJsonArray()) {
+                for (JsonElement t : o.getAsJsonArray("trophyPlinths")) {
+                    l.trophyPlinths.add(ints(t.getAsJsonArray()));
+                }
+                l.trophyPlinthsFromIndex = true;
+            }
+            if (l.trophyPlinths.size() < PLINTHS) {
+                l.trophyPlinths = fallbackPlinths(l.boxes.get("trophy_hall"), l.floorY);
+                l.trophyPlinthsFromIndex = false;
+            }
             return l;
         } catch (Exception e) {
             AdaptiveDifficultyMod.LOGGER.error("[{}] dojo layout unreadable: {}", AdaptiveDifficultyMod.MOD_ID, e.toString());
             return null;
         }
+    }
+
+    /** 4.8.4: trophy plinths a trophy hall has (one per trophy). */
+    public static final int PLINTHS = 6;
+
+    /**
+     * 4.8.4: six plinth spots when the index has none: on the floor of the trophy hall box ({x0, y0, z0, x1, y1, z1},
+     * walls on its edges), three along each side wall two blocks in (the plaque faces the middle of the room), away
+     * from the door in the north wall and off the room's own pedestal rows.
+     */
+    static List<int[]> fallbackPlinths(List<int[]> boxes, int floorY) {
+        List<int[]> out = new ArrayList<>();
+        if (boxes == null || boxes.isEmpty()) {
+            return out;
+        }
+        int[] b = boxes.get(0);
+        int mid = (b[2] + b[5]) / 2;
+        int[] zs = {Math.min(b[2] + 6, mid - 1), mid + 2, b[5] - 3};
+        for (int x : new int[] {b[0] + 2, b[3] - 2}) {
+            for (int z : zs) {
+                out.add(new int[] {x, floorY, z});
+            }
+        }
+        return out;
     }
 
     static int[] ints(JsonArray a) {
@@ -130,6 +173,15 @@ public final class DojoLayout {
         }
         if (!l.pieces.containsKey("t1_none/arena_1") || !l.pieces.containsKey("t3_evasion/garden_3")) {
             return "FAIL pieces missing";
+        }
+        // 4.8.4: six trophy plinths, each inside the trophy hall box
+        if (l.trophyPlinths.size() < PLINTHS) {
+            return "FAIL " + l.trophyPlinths.size() + " trophy plinths";
+        }
+        for (int[] t : l.trophyPlinths) {
+            if (t.length < 3 || !DojoPlacer.inside(l.boxes.get("trophy_hall"), t[0], t[1], t[2])) {
+                return "FAIL trophy plinth outside the trophy hall";
+            }
         }
         return "OK (" + l.rings.size() + " rings, " + l.pieces.size() + " pieces)";
     }
