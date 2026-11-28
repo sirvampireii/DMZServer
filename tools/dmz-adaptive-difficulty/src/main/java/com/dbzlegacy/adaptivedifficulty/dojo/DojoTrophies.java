@@ -287,8 +287,10 @@ public final class DojoTrophies {
     /**
      * Put {@code d}'s earned trophies up in its trophy hall on plot {@code d.plot}: first every trophy display of this
      * plot is taken down (by its fixed UUID and by tag inside the trophy hall), then, when the trophy hall is built,
-     * each earned trophy gets its plinth, item and plaque. Runs after every build of the plot (DojoWorld.ensureBuilt).
-     * Returns how many trophies stand.
+     * each earned trophy gets its lit plinth (a light over it), item and plaque, and (4.8.5 D5) each trophy not earned
+     * yet its unlit plinth and a "Not earned yet" plaque, so the hall shows at a distance what is still to win. Runs
+     * after every build of the plot (DojoWorld.ensureBuilt); placing again sets the same blocks. Returns how many
+     * trophies stand.
      */
     public static int place(ServerLevel level, Dojo d) {
         DojoLayout l = DojoLayout.get();
@@ -319,21 +321,28 @@ public final class DojoTrophies {
         for (Trophy t : Trophy.values()) {
             DojoStore.Trophy r = earned(d, t);
             int[] at = plinth(t);
-            if (r == null || at == null) {
+            if (at == null) {
                 continue;
             }
             try {
+                // 4.8.5 D5: every trophy has its plinth, so an unearned one reads at a distance: earned is the lit
+                // plinth (chiseled quartz, a light over it, the item, the plaque); unearned the unlit one (polished
+                // blackstone, no item, no light, a "Not earned yet" plaque). Both re-placed on every build.
                 BlockPos pos = c.m_7918_(at[0], at[1], at[2]);
-                level.m_7731_(pos, Blocks.f_50282_.m_49966_(), 3);
+                level.m_7731_(pos, (r != null ? Blocks.f_50282_ : Blocks.f_50734_).m_49966_(), 3);
+                level.m_7731_(pos.m_6630_(1), (r != null ? Blocks.f_152480_ : Blocks.f_50016_).m_49966_(), 3);
                 Direction f = face(at);
                 BlockPos signAt = pos.m_121945_(f);
                 BlockState sign = Blocks.f_50160_.m_49966_().m_61124_(WallSignBlock.f_58064_, f);
                 level.m_7731_(signAt, sign, 3);
                 BlockEntity be = level.m_7702_(signAt);
                 if (be != null) {
-                    be.m_142466_(TagParser.m_129359_(signNbt(t, r)));
+                    be.m_142466_(TagParser.m_129359_(r != null ? signNbt(t, r) : lockedNbt(t)));
                     be.m_6596_();
                     level.m_7260_(signAt, sign, sign, 3);
+                }
+                if (r == null) {
+                    continue;
                 }
                 spawnItem(level, d, t, pos);
                 n++;
@@ -371,6 +380,33 @@ public final class DojoTrophies {
         lines[2] = by[0];
         lines[3] = by[1];
         StringBuilder sb = new StringBuilder("{is_waxed:1b,front_text:{color:\"black\",has_glowing_text:0b,messages:[");
+        for (int i = 0; i < 4; i++) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append('\'').append(json(lines[i])).append('\'');
+        }
+        sb.append("]},back_text:{color:\"black\",has_glowing_text:0b,messages:['\"\"','\"\"','\"\"','\"\"']}}");
+        return sb.toString();
+    }
+
+    /** 4.8.5 D5: what a locked trophy's plaque says (two sign lines), short enough for a sign. */
+    static String[] lockedLines(Trophy t) {
+        return switch (t) {
+            case FIRST_BLOOD -> new String[] {"Win a war", "bout"};
+            case WAR_CHAMPION -> new String[] {"Win a dojo", "war"};
+            case FLAWLESS_WAR -> new String[] {"Win a war", "losing no bout"};
+            case SPAR_HOST -> new String[] {"Host 100", "board spars"};
+            case RANKED_FORCE -> new String[] {"Members win 100", "ranked spars"};
+            case SEASON_CHAMPION -> new String[] {"Top a season", "in clout"};
+        };
+    }
+
+    /** 4.8.5 D5: the plaque on an unearned trophy's unlit plinth: the trophy, "Not earned yet", how to earn it (grey). */
+    static String lockedNbt(Trophy t) {
+        String[] how = lockedLines(t);
+        String[] lines = {t.label, "Not earned yet", how[0], how[1]};
+        StringBuilder sb = new StringBuilder("{is_waxed:1b,front_text:{color:\"gray\",has_glowing_text:0b,messages:[");
         for (int i = 0; i < 4; i++) {
             if (i > 0) {
                 sb.append(',');
@@ -433,6 +469,13 @@ public final class DojoTrophies {
         if (!wrap("The Very Long Dojo Name Here", 15)[0].equals("The Very Long")
                 || wrap("Short", 15)[1].length() != 0) {
             return "FAIL plaque wrap";
+        }
+        for (Trophy t : Trophy.values()) {
+            String[] how = lockedLines(t);
+            if (how.length != 2 || how[0].length() > 15 || how[1].length() > 15 || t.label.length() > 15
+                    || !lockedNbt(t).contains("Not earned yet")) {
+                return "FAIL locked plaque for " + t.id;
+            }
         }
         DojoLayout l = DojoLayout.get();
         if (l != null) {

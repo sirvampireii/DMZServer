@@ -2244,8 +2244,9 @@ def main() -> int:
     st484 = read(SRC / "dojo/DojoState.java")
     lay484 = read(SRC / "dojo/DojoLayout.java")
     b484 = i484.get("boxes", {})
-    check("E: the hall is raised (ceiling 15+ layers over the floor, a taller plot) and the index says its shape (hallVersion 2)",
-          i484["ceilY"] - i484["floorY"] >= 15 and i484["size"][1] >= 54 and i484.get("hallVersion") == 2
+    # 4.8.5 Part D bumps the hall shape to 3 (per-tier shells); 2 or later is the mezzanine hall.
+    check("E: the hall is raised (ceiling 15+ layers over the floor, a taller plot) and the index says its shape (hallVersion 2+)",
+          i484["ceilY"] - i484["floorY"] >= 15 and i484["size"][1] >= 54 and i484.get("hallVersion", 0) >= 2
           and all('"floorH": 8' in read(MOD / ("tools/dojo/hall_t%d.json" % t)) for t in (1, 2, 3)))
     check("E: each room's box is its ground floor up to the mezzanine floor, '<room>_upper' the space above; meditation stays ground floor",
           all(r in b484 and r + "_upper" in b484 and b484[r][0][4] == i484["mezzanineY"]
@@ -2275,7 +2276,8 @@ def main() -> int:
     check("K: the garden adds by level: 1 walk + stone lanterns + trees, 2 pond + seating, 3 sparring posts + banners + planting",
           all(c in ids484 for c in ("garden_lantern", "garden_walk", "garden_pond", "garden_bench", "garden_pavilion",
                                     "garden_post", "garden_banner", "garden_torii"))
-          and {c["id"]: c["level"] for c in i484["checks"]}.get("garden_pond") == 2
+          and {c["id"]: c["level"] for c in i484["checks"]}.get("garden_pond") == 1   # 4.8.5 D10: a small pond from 1
+          and {c["id"]: c["level"] for c in i484.get("checks485", [])}.get("garden_pond_full") == 2
           and {c["id"]: c["level"] for c in i484["checks"]}.get("garden_post") == 3
           and "if (garden < 2) return;" in kit484 and "if (garden < 3) return;" in kit484)
     check("K: garden pieces stay in the garden boxes and off the barrier band; the Visit landing point stays clear (export lint)",
@@ -2355,6 +2357,65 @@ def main() -> int:
           not q84m_tb and 'p("dojo", "mentor", "Masters & Disciples", "dojo|home", "master apprentice");' in q84m_reg,
           ", ".join(f.name for f in q84m_tb))
     check("N: probe V484Menus navigation checks", 'line(note, "NAV"' in q84m_vt and "static void navigation(" in q84m_vt)
+    print("\n--- § lm 4.8.5 D (dojo room design, visual only) ---")
+    import json as _j485
+    i485 = _j485.loads((MOD / "src/main/resources/data/legacymechanics/dojo/index.json").read_text(encoding="utf-8"))
+    kit485 = read(MOD / "tools/fx/DojoKit.java")
+    tr485 = read(SRC / "dojo/DojoTrophies.java")
+    c485 = {c["id"]: c for c in i485.get("checks485", [])}
+    lv485 = {k: v["level"] for k, v in c485.items()}
+    h485 = [_j485.loads(read(MOD / ("tools/dojo/hall_t%d.json" % t))) for t in (1, 2, 3)]
+    check("D7: the hall shape is version 3, so every dojo rebuilds once, whole, on first load under 4.8.5",
+          i485.get("hallVersion") == 3 and "static final int HALL_VERSION = 3;" in kit485)
+    check("D7: each hall tier has its own shell shape (basic: low roof, short straight eaves; masterwork: steeper roof, hip porch with a ring eave)",
+          h485[0]["parts"][1]["pitch"] < h485[1]["parts"][1]["pitch"] < h485[2]["parts"][1]["pitch"]
+          and h485[0]["parts"][1]["eaves"] < h485[1]["parts"][1]["eaves"] and h485[0]["parts"][1]["flare"] is False
+          and h485[2]["parts"][3]["roof"] == "hip" and h485[2]["parts"][3].get("skirts") is True
+          and h485[1]["parts"][3]["roof"] == "gable")
+    check("D7: every tier sits in one frame (foundation and index positions unchanged; only the plot grows taller), the sky over the roof is air so a tier change leaves no old roof",
+          "static void frame(Structure[] halls, int margin)" in kit485 and "frame(halls, L.margin);" in kit485
+          and i485["foundation"][:2] == [15, 15] and i485["floorY"] == 3 and i485["ceilY"] == 18
+          and i485["size"][0] == 119 and i485["size"][2] == 113 and i485["size"][1] >= 54
+          and "the sky above the roof is air" in kit485)
+    check("D1: meditation is built round a floor-level water basin with floor lanterns and wall scrolls; bamboo from refined",
+          lv485.get("med_basin") == 1 and lv485.get("med_lantern") == 1 and lv485.get("med_scroll") == 1
+          and lv485.get("med_bamboo") == 2 and "void basin(int cx, int y, int cz)" in kit485)
+    check("D2: quarters: rug and a plant from basic, a seating nook from refined",
+          lv485.get("quarters_rug") == 1 and lv485.get("quarters_plant") == 1 and lv485.get("quarters_nook") == 2)
+    check("D3: balcony: rail lanterns from basic, the back-wall banner row from refined",
+          lv485.get("balcony_lantern") == 1 and lv485.get("balcony_banner") == 2)
+    check("D4: training hall: a target wall and the door mat row from basic, a second mat row from refined (dummy rows unchanged)",
+          lv485.get("training_targets") == 1 and lv485.get("training_mat") == 1 and lv485.get("training_mat2") == 2
+          and "for (int x = a + 2; x <= b2 - 2; x += 4) dummy(x, y, z0 + 4 + row * 4, level);" in kit485)
+    check("D5: trophy hall: banner poles from basic, Hall of Fame plaques from refined; the six plinth spots still kept air in the structures",
+          lv485.get("trophy_pole") == 1 and lv485.get("trophy_plaque") == 2 and len(i485.get("trophyPlinths", [])) == 6
+          and "plinth spot not air" in kit485)
+    check("D5: every trophy has a plinth when the trophy hall is built: earned lit (quartz, light, item, plaque), unearned unlit (blackstone, locked plaque, no item); re-placed each build",
+          "(r != null ? Blocks.f_50282_ : Blocks.f_50734_).m_49966_()" in tr485
+          and "(r != null ? Blocks.f_152480_ : Blocks.f_50016_).m_49966_()" in tr485
+          and "lockedNbt(t)" in tr485 and '"Not earned yet"' in tr485
+          and "if (DojoService.tier(d, DojoCatalog.TROPHY) <= 0) {" in tr485.split("public static int place(", 1)[1])
+    check("D6: a rug in the tea loft and plants by the elite desks from basic; an opening in the gallery floor so the walkway overlooks the training floor",
+          lv485.get("tea_rug") == 1 and lv485.get("desk_plant") == 1 and lv485.get("gallery_opening_rail") == 1
+          and c485.get("gallery_opening", {}).get("block") == "air" and "overlook" in i485.get("views", {}))
+    check("D8: an unbuilt room has a floor outline and a rope across its front (inside its box; the door gap stays open)",
+          all(lv485.get("unbuilt_" + r) == -1 for r in ("training_hall", "meditation", "trophy_hall", "quarters"))
+          and "void unbuilt(int a, int b2)" in kit485
+          and all(c485["unbuilt_" + r]["at"][2] == i485["boxes"][r][0][2] + 1 for r in ("training_hall", "quarters")))
+    rings485 = i485["rings"]
+    post485 = c485.get("ring_corner_post", {}).get("at", [0, 0, 0])
+    check("D9: ring corner dressing stands outside every ring's 12-block ring-out half (the fight surfaces untouched)",
+          "static final int RING_OUT_HALF = 12;" in kit485 and "inRingOut(x, z)" in kit485
+          and all(abs(post485[0] - r[0]) > 12 or abs(post485[2] - r[1]) > 12 for r in rings485)
+          and "RING_OUT_HALF = 12;" in read(SRC / "dojo/DojoWorld.java"))
+    check("D10: the basic garden has a small pond and the bench pair; the full pond, pavilion, yard and torii stay refined and masterwork",
+          lv485.get("garden_pond_small") == 1 and lv485.get("garden_bench_path") == 1 and lv485.get("garden_pond_full") == 2
+          and {c["id"]: c["level"] for c in i485["checks"]}.get("garden_pavilion") == 2
+          and {c["id"]: c["level"] for c in i485["checks"]}.get("garden_torii") == 3)
+    v485d = ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V485Design.java"
+    check("D: probe V485Design reads every checks485 spot back from the placed blocks and records the in-game shots",
+          v485d.exists() and "checks485" in v485d.read_text(encoding="utf-8")
+          and '"v485design".equals(set)' in read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java"))
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")

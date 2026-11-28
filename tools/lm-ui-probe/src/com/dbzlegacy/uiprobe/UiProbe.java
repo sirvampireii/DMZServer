@@ -230,6 +230,16 @@ public final class UiProbe {
             // 4.8.4 E, K alone: the mezzanine and the garden, read back from the placed blocks, then in-game shots.
             V484Hall.run(player, this::note);
             finalSteps = V484Hall.FINAL;
+        } else if ("v485".equals(set)) {
+            // 4.8.5: every V485 set together (no screenshots).
+            V485Design.run(player, this::note);
+        } else if ("v485design".equals(set)) {
+            // 4.8.5 D alone: the dojo room design, read back from the placed blocks; with a real client (no
+            // -Duiprobe.norender) the in-game shots and the re-rendered upgrade pages after.
+            V485Design.run(player, this::note);
+            if (System.getProperty("uiprobe.norender") == null) {
+                finalSteps = V485Design.FINAL;
+            }
         } else if ("v484menus".equals(set)) {
             // 4.8.4 (H, I, J, N) alone: maxed upgrade page, tap-a-name promote, banner with no item, dojo navigation.
             V484Menus.run(player, this::note, this::keepAll);
@@ -703,6 +713,8 @@ public final class UiProbe {
         V484Hall.run(player, this::note);
         // 4.8.4 (H, I, J): maxed upgrade page, tap-a-name promote, banner with no item (also -Duiprobe.only=v484menus).
         V484Menus.run(player, this::note, this::keepAll);
+        // 4.8.5 D: the dojo room design (also alone with -Duiprobe.only=v485design, with screenshots, or v485).
+        V485Design.run(player, this::note);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
@@ -2582,6 +2594,10 @@ public final class UiProbe {
             }
             case "hall" -> {
                 V484Hall.step(player, st[1], this::note);
+                write("uiprobe-script.txt", scriptLog.toString(), false);
+            }
+            case "design" -> {
+                V485Design.step(player, st[1], this::note);
                 write("uiprobe-script.txt", scriptLog.toString(), false);
             }
             case "hud" -> hudFinal(st[1]);
