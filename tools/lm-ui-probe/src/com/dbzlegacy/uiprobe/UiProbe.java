@@ -206,15 +206,20 @@ public final class UiProbe {
             // 4.8.3: the /lm admin subtrees (dojo; spar and rival; saga, skillcheck, goals, difficulty tier).
             v483Admin();
         } else if ("v484".equals(set)) {
-            // 4.8.4 A, F: dojo trophies and the hall tier by upgrade share.
+            // 4.8.4: every V484 set together (no screenshots).
             V484Trophies.run(player, this::note);
+            V484Shell.run(player, this::note);
         } else if ("v484trophies".equals(set)) {
             // 4.8.4 A, F alone; with a real client (no -Duiprobe.norender) the trophy hall is screenshotted after.
             boolean shots = System.getProperty("uiprobe.norender") == null;
             V484Trophies.run(player, this::note, shots);
             if (shots) {
-                finalScript = V484Trophies.SHOTS;
+                finalSteps = V484Trophies.SHOTS;
             }
+        } else if ("v484shell".equals(set)) {
+            // 4.8.4 D + L alone; with a client (no norender) the colosseum shots and a KO and a ring-out war in it.
+            V484Shell.run(player, this::note);
+            finalSteps = V484Shell.FINAL;
         } else {
             note("ONLY unknown check set " + set + ": FAIL");
         }
@@ -662,6 +667,8 @@ public final class UiProbe {
         v483Admin();
         // 4.8.4 A, F: dojo trophies and the hall tier by upgrade share (also with -Duiprobe.only=v484trophies).
         V484Trophies.run(player, this::note);
+        // 4.8.4 D + L: the barrier shell and the war colosseum (also alone with -Duiprobe.only=v484shell).
+        V484Shell.run(player, this::note);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
@@ -1898,8 +1905,8 @@ public final class UiProbe {
     }
 
     private boolean finalPhase;
-    /** 4.8.4: the final phase's steps: {@link #FINAL}, or a short set's own (only-mode screenshots). */
-    private String[][] finalScript = FINAL;
+    /** 4.8.4: the final-phase steps (a -Duiprobe.only set may bring its own). */
+    private String[][] finalSteps = FINAL;
     private int finalStep;
     private int finalWait;
 
@@ -2491,12 +2498,12 @@ public final class UiProbe {
             finalWait--;
             return;
         }
-        if (finalStep >= finalScript.length) {
+        if (finalStep >= finalSteps.length) {
             write("uiprobe-script.txt", scriptLog.toString(), false);
             player = null;
             return;
         }
-        String[] st = finalScript[finalStep++];
+        String[] st = finalSteps[finalStep++];
         switch (st[0]) {
             case "wait" -> finalWait = Integer.parseInt(st[1]);
             case "trialcheck" -> {
@@ -2518,6 +2525,19 @@ public final class UiProbe {
             case "part" -> partFinal(st[1]);
             case "dojo" -> dojoFinal(st[1]);
             case "v484" -> V484Trophies.finalStep(player, st[1], this::note);
+            case "shell" -> {
+                if (V484Shell.finalStep(player, st[1], this::note, f -> {
+                    backing().add(f);
+                    byUuid().put(f.m_20148_(), f);
+                }, f -> {
+                    backing().remove(f);
+                    byUuid().remove(f.m_20148_());
+                })) {
+                    finalStep--;                    // waiting for a war phase: ask again in a second
+                    finalWait = 20;
+                }
+                write("uiprobe-script.txt", scriptLog.toString(), false);
+            }
             case "hud" -> hudFinal(st[1]);
             case "guidereset" -> {
                 guideReset();
