@@ -334,6 +334,23 @@ public final class DojoBuilder {
         return out;
     }
 
+    /** Test rig: the world positions of the ring at {@code o} where dojo {@code dojo} (0 challenger, 1 challenged)
+     *  flies its war banner. */
+    public static List<BlockPos> bannerSpots(BlockPos o, int dojo) {
+        List<BlockPos> out = new ArrayList<>();
+        for (BannerPlace b : bannerPlaces()) {
+            if (b.dojo() == dojo) {
+                out.add(o.m_7918_(b.dx(), b.dy(), b.dz()));
+            }
+        }
+        return out;
+    }
+
+    /** Test rig: where a waiting fighter stands for column {@code dx} (|dx| 4..15): {dx, y, dz} from the centre. */
+    public static int[] standSpot(int dx) {
+        return new int[] {dx, STAND_Y - DojoWorld.FLOOR_Y, standDz(dx)};
+    }
+
     /** Hang the war banners once the stone is up (one step: a couple of dozen blocks). */
     static DojoPlacer.CodeWork banners(Dojo from, Dojo to) {
         DojoPlacer.BannerDesign[] design = {DojoPlacer.design(from), DojoPlacer.design(to)};

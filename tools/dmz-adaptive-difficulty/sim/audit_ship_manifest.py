@@ -2050,6 +2050,55 @@ def main() -> int:
     check("mods.toml loads LM on both sides", p58_toml.count('side = "BOTH"') >= 2
           and 'modId = "kaipath"' not in p58_toml
           and "LmNativeSelfTest.run();" in p58_bridge)
+    print("\n--- § lm 4.8.4 D L (barrier shell, war colosseum) ---")
+    q84s_shell = read(SRC / "dojo/DojoShell.java")
+    q84s_world = read(SRC / "dojo/DojoWorld.java")
+    q84s_placer = read(SRC / "dojo/DojoPlacer.java")
+    q84s_build = read(SRC / "dojo/DojoBuilder.java")
+    q84s_war = read(SRC / "dojo/DojoWar.java")
+    q84s_cat = read(SRC / "dojo/DojoCatalog.java")
+    q84s_st = read(SRC / "gui/ultra/UltraScreenSelfTest.java")
+    q84s_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    q84s_v = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V484Shell.java")
+    check("D: shell is 3 layers on the sides and top of the plot box, sized from the layout (no fixed numbers)",
+          has(q84s_shell, "public static final int LAYERS = 3;",
+              "return x < LAYERS || x >= l.sx - LAYERS || z < LAYERS || z >= l.sz - LAYERS || y >= l.sy - LAYERS;")
+          and "l.sx * l.sy * l.sz" in q84s_shell)
+    check("D: shell goes only into air and leaves the landing points (spawn, balcony) free",
+          has(q84s_shell, "if (j.level.m_8055_(pos).m_60795_()) {", "inShell(l, x, y, z) && !nearLanding(l, x, y, z)",
+              "new double[][] {l.spawn, l.spectate}"))
+    check("D: every build and rebuild places the shell after the structures; up-to-date halls heal once",
+          has(q84s_world, "job.code.add(DojoShell.work());", "DojoShell.heal(server, d);")
+          and ordered(q84s_world, "job.code.add(DojoShell.work());", "DojoPlacer.submit(job);")
+          and has(q84s_placer, "if (!j.code.get(0).work(j, end, pos)) {")
+          and ordered(q84s_placer, "j.code.remove(0);", "finish(j);"))
+    check("D: the shell is inside the box a disband clears (clearPlot clears l.sx/sy/sz)",
+          has(q84s_placer, "job.clearSize = new int[] {l.sx, l.sy, l.sz};") and "submitClear(" in q84s_world)
+    check("D: shell self-test runs at boot with the dojo placement test",
+          has(q84s_st, "DojoShell.selfTest();", 'shell.startsWith("OK")'))
+    check("L: ring-out unchanged (60 blocks, FLOOR_Y - 10 depth), fighters still in at cx -/+ 8",
+          "RING_OUT_BLOCKS = 60.0;" in q84s_cat
+          and has(q84s_war, "p.m_20186_() < DojoWorld.FLOOR_Y - 10",
+                  "> DojoCatalog.RING_OUT_BLOCKS;", "r.cx - 8, DojoWorld.FLOOR_Y + 1, r.cz, -90.0f",
+                  "r.cx + 8, DojoWorld.FLOOR_Y + 1, r.cz, 90.0f"))
+    check("L: colosseum keeps the 81x81 floor and stone ring; pit below ring-out depth; seats start past the ring-out",
+          has(q84s_build, "PLATFORM_HALF = 40;", "RING_HALF = 15;", "PIT_DEPTH = 12;", "PODIUM_IN = 62.5;",
+              "TIERS = 8;")
+          and "red_concrete" in q84s_build and "smooth_stone" in q84s_build)
+    check("L: tiered seats, arched gates with iron bars, colonnade, both dojos' war banners",
+          all(t in q84s_build for t in ("tierAt(", "gateOpen(", "iron_bars", "quartz_pillar", "_wall_banner",
+                                         "DojoPlacer.design(from), DojoPlacer.design(to)", "DojoPlacer.putBanner(")))
+    check("L: the colosseum is a budgeted job queued first; sign-up waits for it; accept passes both dojos",
+          has(q84s_build, "DojoPlacer.submitNext(job);", "System.nanoTime() >= end")
+          and has(q84s_war, "DojoBuilder.warRing(level, o, DojoService.byMaster(w.fromDojo), DojoService.byMaster(w.toDojo));",
+                  "if (!DojoBuilder.ringReady(DojoWorld.ringOrigin(r.ring))) {")
+          and "submitNext(" in q84s_placer)
+    check("L: waiting fighters sit on the south seats (past the ring-out, behind the glass)",
+          has(q84s_war, "DojoBuilder.STAND_Y, r.cz + DojoBuilder.standDz(dx)") and "glass" in q84s_build)
+    check("probe: V484Shell wired (full run, -Duiprobe.only=v484 and v484shell, colosseum final phase)",
+          q84s_probe.count("V484Shell.run(player, this::note);") == 2
+          and '"v484shell".equals(set)' in q84s_probe and "finalSteps = V484Shell.FINAL;" in q84s_probe
+          and "uirecord colo1-" in q84s_v and "check:KO" in q84s_v and "check:RING_OUT" in q84s_v)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
