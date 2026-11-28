@@ -1,6 +1,6 @@
 {
   "name": "dojo_hall_t1",
-  "about": "LM dojo hall, basic tier: a cobblestone foundation, birch walls, a wood-shingle hip roof. One hall: the rings, balcony and rooms go inside (DojoKit).",
+  "about": "LM dojo hall, basic tier: a cobblestone foundation, birch walls, a low wood-shingle hip roof with short straight eaves and plain square windows (LM 4.8.5: the basic shape). One hall: the rings, balcony and rooms go inside (DojoKit).",
   "style": "dojo_basic",
   "seed": 68,
   "styles": {
@@ -57,10 +57,10 @@
       "floors": 2,
       "floorH": 8,
       "roof": "hip",
-      "pitch": 0.6,
-      "eaves": 4,
-      "flare": true,
-      "windows": "shoji",
+      "pitch": 0.45,
+      "eaves": 3,
+      "flare": false,
+      "windows": "square",
       "door": "none",
       "skirts": false
     },
@@ -92,9 +92,9 @@
       "floors": 1,
       "floorH": 10,
       "roof": "gable",
-      "pitch": 1,
+      "pitch": 0.75,
       "eaves": 2,
-      "flare": true,
+      "flare": false,
       "windows": "shoji",
       "door": "south"
     }

@@ -234,11 +234,19 @@ public final class UiProbe {
             // 4.8.5: every V485 set together (no screenshots).
             V485Fights.run(player, this::note);
             V485Hud.run(player, this::note);
+            V485Design.run(player, this::note);
         } else if ("v485fights".equals(set)) {
             // 4.8.5 A3, A4, B, C, E1, E4 alone; with a real client (no norender) the BOOST and FIGHT pill shots after.
             V485Fights.run(player, this::note);
             if (System.getProperty("uiprobe.norender") == null) {
                 finalSteps = V485Fights.FINAL;
+            }
+        } else if ("v485design".equals(set)) {
+            // 4.8.5 D alone: the dojo room design, read back from the placed blocks; with a real client (no
+            // -Duiprobe.norender) the in-game shots and the re-rendered upgrade pages after.
+            V485Design.run(player, this::note);
+            if (System.getProperty("uiprobe.norender") == null) {
+                finalSteps = V485Design.FINAL;
             }
         } else if ("v484menus".equals(set)) {
             // 4.8.4 (H, I, J, N) alone: maxed upgrade page, tap-a-name promote, banner with no item, dojo navigation.
@@ -723,6 +731,8 @@ public final class UiProbe {
         V485Hud.run(player, this::note);
         // 4.8.5 A3, A4, B, C, E1, E4 (also -Duiprobe.only=v485fights or v485); its tick steps run before the shots.
         V485Fights.run(player, this::note);
+        // 4.8.5 D: the dojo room design (also alone with -Duiprobe.only=v485design, with screenshots, or v485).
+        V485Design.run(player, this::note);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
@@ -2606,6 +2616,10 @@ public final class UiProbe {
             }
             case "hall" -> {
                 V484Hall.step(player, st[1], this::note);
+                write("uiprobe-script.txt", scriptLog.toString(), false);
+            }
+            case "design" -> {
+                V485Design.step(player, st[1], this::note);
                 write("uiprobe-script.txt", scriptLog.toString(), false);
             }
             case "hud" -> hudFinal(st[1]);
