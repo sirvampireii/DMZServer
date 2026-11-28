@@ -14,9 +14,11 @@
 
 - Members (master view), disciple row: the name button opens `dojo_promote_ask:<uuid>`. "View" (where "Make elite"
   was) opens the member page `dojo_member:<uuid>`. The row has no other promote control. For the master, the
-  explanation line now reads "Tap a name to make them an elite (2 at most; you confirm first). View opens their
-  page." It replaces the old elites/title line so the page stays within 300 px. What an elite can do is on the
-  confirm page, and the title is on each member page.
+  explanation line now reads "Tap a name to make them an elite; you confirm first." (one line). It replaces the old
+  elites/title line so the page stays within 300 px. What an elite can do and the 2-elite limit are on the confirm
+  page, and the title is on each member page. Members now shows 4 a page (`MEMBERS_SHOWN` 6 -> 4): a full page of 6
+  with the pager was already about 325 px before this change, over the budget, and the Recruit and Your dojos rows
+  need room.
 - Elite row: the name opens the member page (where war rights live). "Step down" stays on the right, unchanged.
 - New confirm page `openPromoteAsk` ("Make X an elite?"): elites now (n of 2), what an elite can do, and the rule
   that blocks it in red before the click. When a rule blocks it, the confirm is dim ("Make elite - 2 already" or

@@ -391,9 +391,9 @@ public final class DojoService {
         store().markDirty();
         DojoWorld.ensureBuilt(p.m_20194_(), d);
         return "You founded " + d.name + ". Your hall starts with one ring; upgrades build into it."
-                + (grant > 0 ? " Your dojo starts with " + grant + " Dojo Points." : "")
-                + (banner ? "" : " It flies a default banner until you choose one (free).")
-                + " Host spars on the Spar Board to earn more points.";
+                // 4.8.4 (N1): a short notice, so the landing Home (with Your dojos for a disciple who founded) fits
+                // 300 px; Home itself says the banner pick is free and the Spar Board is one tap away.
+                + (grant > 0 ? " It has " + grant + " Dojo Points to start." : "");
     }
 
     /**
