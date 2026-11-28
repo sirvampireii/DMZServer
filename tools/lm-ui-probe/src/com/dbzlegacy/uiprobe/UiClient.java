@@ -59,6 +59,16 @@ final class UiClient {
             // 4.8.4: in-world shots (the dojo hall and garden) without the hotbar and crosshair.
             e.setCanceled(true);
             Minecraft.m_91087_().f_91066_.f_92062_ = s.endsWith("on");
+            if (s.endsWith("on")) {
+                apply(Minecraft.m_91087_(), new int[] {1920, 1080, 3});   // full-HD shots
+                Minecraft.m_91087_().f_91066_.f_92126_ = false;           // no pause menu if the window loses focus
+            }
+        } else if (s.startsWith("uiworldrecord ")) {
+            // 4.8.4: an in-world shot: close a pause or other menu that came up, let a few frames draw, then record.
+            e.setCanceled(true);
+            Minecraft.m_91087_().m_91152_(null);
+            worldShot = "ui-rec-" + s.substring(14).trim() + ".png";
+            worldWait = 10;
         } else if (s.startsWith("uirecord ")) {
             e.setCanceled(true);
             Minecraft mc = Minecraft.m_91087_();
@@ -110,6 +120,9 @@ final class UiClient {
     static final java.util.Set<String> POPUPS = java.util.Set.of("LineagePlateScreen");
 
     private String pendingClick;
+    /** 4.8.4: a pending in-world shot (no menu open) and the frames to wait before it. */
+    private String worldShot;
+    private int worldWait;
     /** Settle ticks before each capture: 8, or 26 on a skins-pass page (a fresh frame-rate second). */
     private boolean fpsCue;
 
@@ -342,6 +355,17 @@ final class UiClient {
             String c = pendingClick;
             pendingClick = null;
             doClick(mc, c);
+        }
+        if (worldShot != null && --worldWait <= 0) {
+            if (mc.f_91080_ != null) {
+                mc.m_91152_(null);
+                worldWait = 5;
+            } else {
+                Screenshot.m_92295_(mc.f_91069_, worldShot, mc.m_91385_(), msg -> { });
+                UiProbe.write("uiprobe-client.txt", "WORLDREC " + worldShot + "
+", true);
+                worldShot = null;
+            }
         }
         if (pendingShot != null) {
             String f = pendingShot;

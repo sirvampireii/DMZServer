@@ -280,6 +280,7 @@ public final class DojoKit {
         outside();
         grounds(st.level("garden"));
         roofHollow();
+        groundAir();
         s.connect(BuildStyle::joins);                   // rails, garden walls and stairs as the game shapes them
     }
 
@@ -326,6 +327,16 @@ public final class DojoKit {
         {"garden_banner", "garden", "3", "banner", "a banner by the main path"},
         {"garden_torii", "garden", "3", "concrete", "the torii over the main path"},
     };
+
+    /** 4.8.4: the garden strips above the ground are air, not structure void, so placing the base clears whatever a
+     *  garden level put there (a garden taken down a level or to none; before 4.8.4 its trees stayed). */
+    void groundAir() {
+        for (int z = 0; z < s.sz; z++)
+            for (int x = 0; x < s.sx; x++) {
+                if (x >= fx && x <= fx + L.footW - 1 && z >= fz && z <= fz + L.porch[1] + 2) continue;
+                for (int y = 0; y < s.sy; y++) if (s.isVoid(x, y, z)) s.set(x, y, z, Structure.AIR);
+            }
+    }
 
     /** The mezzanine's floor block (the balcony's level; the rooms' ceilings); people stand one above. */
     int mezzY() { return floorY + L.balconyUp - 1; }
@@ -1194,8 +1205,8 @@ public final class DojoKit {
         m.put("gallery", new double[]{fx + gx, eyeUp, fz + L.wingZ + 1.5, fx + gx, floorY, fz + z1 - 3});
         m.put("link", new double[]{fx + L.mezzSide[1] + .5, eyeUp, fz + L.balconyZ[0] + 1.5, fx + L.mezzSide[0], my, fz + z0});
         double cx = s.sx / 2.0, cz = s.sz / 2.0;
-        m.put("garden_se", new double[]{s.sx - 6, floorY + 30, s.sz - 6, cx + 8, floorY, cz + 8});
-        m.put("garden_nw", new double[]{6, floorY + 30, 6, cx - 8, floorY, cz - 8});
+        m.put("garden_se", new double[]{s.sx + 22, floorY + 38, s.sz + 22, cx + 6, floorY, cz + 6});
+        m.put("garden_nw", new double[]{-22, floorY + 38, -22, cx - 6, floorY, cz - 6});
         m.put("garden_front", new double[]{cx, floorY + 9, s.sz - 5, cx, floorY + 2, fz + L.porch[1] - 4});
         m.put("garden_east", new double[]{s.sx - 5, floorY + 14, fz + 4, s.sx - 10, floorY, cz + 10});
         return m;
