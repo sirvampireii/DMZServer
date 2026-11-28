@@ -361,11 +361,13 @@ public final class V484Trophies {
         double x, z;
         float yaw, pitch;
         if ("tp".equals(step)) {
-            // from the door side (north) looking into the room
+            // the middle of the room, looking at the first row of plinths and their plaques
+            int[] p = DojoTrophies.plinth(Trophy.WAR_CHAMPION);
+            Direction f = DojoTrophies.face(p);
             x = c.m_123341_() + (b[0] + b[3]) / 2.0 + 0.5;
-            z = c.m_123343_() + b[2] + 2.5;
-            yaw = 0.0f;
-            pitch = 22.0f;
+            z = c.m_123343_() + p[2] + 0.5;
+            yaw = f.m_122435_() + 180.0f;
+            pitch = 15.0f;
         } else {
             // close to the first plinth, facing its plaque
             int[] p = DojoTrophies.plinth(Trophy.FIRST_BLOOD);

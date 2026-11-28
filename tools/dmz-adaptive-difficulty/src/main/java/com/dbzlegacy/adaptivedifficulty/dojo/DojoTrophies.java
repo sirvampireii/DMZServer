@@ -327,7 +327,7 @@ public final class DojoTrophies {
                 level.m_7731_(pos, Blocks.f_50282_.m_49966_(), 3);
                 Direction f = face(at);
                 BlockPos signAt = pos.m_121945_(f);
-                BlockState sign = Blocks.f_50163_.m_49966_().m_61124_(WallSignBlock.f_58064_, f);
+                BlockState sign = Blocks.f_50160_.m_49966_().m_61124_(WallSignBlock.f_58064_, f);
                 level.m_7731_(signAt, sign, 3);
                 BlockEntity be = level.m_7702_(signAt);
                 if (be != null) {

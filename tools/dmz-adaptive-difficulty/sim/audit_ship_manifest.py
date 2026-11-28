@@ -2086,7 +2086,7 @@ def main() -> int:
           < q84_svc.index("d.cloutHistory.put(String.valueOf(endedSeason), d.clout);"))
     check("A: placed by code after every build (plinth, item display with a fixed UUID, waxed plaque), not structures",
           "DojoTrophies.place(level, cur);" in q84_world and 'UUID.nameUUIDFromBytes(("lm-trophy|"' in q84_tr
-          and "is_waxed:1b" in q84_tr and "minecraft:item_display" in q84_tr
+          and "is_waxed:1b" in q84_tr and "Blocks.f_50160_" in q84_tr and "minecraft:item_display" in q84_tr
           and "s.trophies = DojoTrophies.mask(d);" in q84_state and '"|tr=" + trophies' in q84_state)
     check("A: plinth spots from index.json trophyPlinths, with a fallback from the trophy hall box",
           'o.has("trophyPlinths")' in q84_lay and 'fallbackPlinths(l.boxes.get("trophy_hall"), l.floorY)' in q84_lay
