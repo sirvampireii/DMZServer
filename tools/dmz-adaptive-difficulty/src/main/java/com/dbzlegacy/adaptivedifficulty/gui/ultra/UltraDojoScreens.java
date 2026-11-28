@@ -71,7 +71,8 @@ public final class UltraDojoScreens {
     /** 4.7.88: View on "Your dojos": that dojo's Home (and every Dojo page after it) shows and acts on that dojo. */
     static final String ACT_VIEW = "dojo_switch";
     /** 4.7.84 (DJ-2): members a Members page shows. */
-    static final int MEMBERS_SHOWN = 6;
+    /** 4.8.4 (N2, N3): 4 a page, so a full page with the pager, Recruit row and Your dojos fits 300 px. */
+    static final int MEMBERS_SHOWN = 4;
 
     static UltraScreenSpec dojoBase(String page, String tab, String notice) {
         UltraScreenSpec spec = UltraScreenSpec.of("dojo")
@@ -1457,8 +1458,7 @@ public final class UltraDojoScreens {
                 // 4.8.4 (I): the master reads what a name tap does in the same two lines (the page fits 300 px); what
                 // an elite can do is on the confirm page, the title on each member page.
                 .line(UltraStyle.LABEL + (master && !disciples.isEmpty()
-                        ? "Tap a name to make them an elite (" + DojoCatalog.MAX_ELITES + " at most; you confirm first)."
-                                + " View opens their page."
+                        ? "Tap a name to make them an elite; you confirm first."
                         : "Elites (" + DojoCatalog.MAX_ELITES + " at most) can buy upgrades and declare wars. Disciples"
                                 + " carry the title Disciple of " + d.name + "."));
         if (disciples.isEmpty()) {

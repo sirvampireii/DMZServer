@@ -55,8 +55,7 @@ public final class V484Menus {
             pickPage(player, note, keep, fakes);
             crowded(player, note, fakes);
             navigation(player, note, keep, fakes);
-            // Only the menus this part edits (owner rule); Dojo Home belongs to other parts.
-            SEEN.removeIf(p -> "home".equals(p.pageId()) || "dojo".equals(p.pageId()));
+            // Every page here is a menu this part edits (Home: the N1/N2 button cells).
             List<String> over = com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraScreenSelfTest.overBudgetPages(SEEN);
             line(note, "FIT", "every edited page these checks opened fits the 300 px height budget", over.isEmpty(),
                     SEEN.size() + " pages" + (over.isEmpty() ? "" : " " + over));
@@ -71,6 +70,7 @@ public final class V484Menus {
                 store.dojos.remove(f.m_20148_().toString());
                 SparStore.get().bondsByPlayer.remove(f.m_20148_().toString());
                 DojoFounding.forget(f.m_20148_());
+                forgetClient(f);
             }
             if (hadDojo != null) {
                 store.dojos.put(pid, hadDojo);
@@ -91,8 +91,38 @@ public final class V484Menus {
         DojoStore.get().dojos.remove(f.m_20148_().toString());
         SparStore.get().bondsByPlayer.remove(f.m_20148_().toString());
         DojoFounding.forget(f.m_20148_());
+        if (!name.contains("Text")) {
+            likeClient(player, f);                          // the LM client every player has (pictures, navigation)
+        }
         fakes.add(f);
         return f;
+    }
+
+    /** Give {@code fake} the probe player's LM client features (removed again with {@link #forgetClient}). */
+    @SuppressWarnings("unchecked")
+    private static void likeClient(ServerPlayer real, ServerPlayer fake) {
+        try {
+            java.lang.reflect.Field f = LmNativeNetwork.class.getDeclaredField("FEATURES");
+            f.setAccessible(true);
+            java.util.Map<java.util.UUID, java.util.Set<String>> m = (java.util.Map<java.util.UUID, java.util.Set<String>>) f.get(null);
+            java.util.Set<String> s = m.get(real.m_20148_());
+            if (s != null) {
+                m.put(fake.m_20148_(), s);
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // the budget check then measures the text layout
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void forgetClient(ServerPlayer fake) {
+        try {
+            java.lang.reflect.Field f = LmNativeNetwork.class.getDeclaredField("FEATURES");
+            f.setAccessible(true);
+            ((java.util.Map<java.util.UUID, java.util.Set<String>>) f.get(null)).remove(fake.m_20148_());
+        } catch (ReflectiveOperationException ignored) {
+            // nothing to undo
+        }
     }
 
     private static DojoStore.Dojo dojo(ServerPlayer master, String name, String style) {
@@ -569,6 +599,7 @@ public final class V484Menus {
                 && recruit.pageId().startsWith("pick_apprentice") && has(recruit, "Invite apprentice")
                 && (button(recruit, "pick_confirm:mentor_invite") != null || has(recruit, "Nobody else is online")),
                 recruit == null ? "no page" : recruit.pageId() + " " + buttons(recruit));
+        DojoService.view(s.m_20148_(), dm.masterUuid);
         GuiOpenPacket notMaster = last(open(s, "dojo_members"));
         line(note, "NAV", "a disciple's Members has no Recruit disciples", button(notMaster, "page:pick_apprentice") == null,
                 "");
@@ -732,7 +763,7 @@ public final class V484Menus {
             bond(player, fake(player, n, fakes), 0L);
         }
         GuiOpenPacket full = last(open(player, "dojo_members"));
-        line(note, "PROMOTE", "a full Members page (6 rows and the pager) keeps name + View rows", full != null
+        line(note, "PROMOTE", "a full Members page (4 rows and the pager) keeps name + View rows", full != null
                 && button(full, "label=Next") != null && button(full, "label=View") != null, full == null ? "" : buttons(full));
     }
 }
