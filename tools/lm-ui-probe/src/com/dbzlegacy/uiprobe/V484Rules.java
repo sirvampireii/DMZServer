@@ -87,7 +87,7 @@ public final class V484Rules {
                 s.work().run();
             } catch (Throwable t) {
                 line("STEP error " + t, false);
-                com.mojang.logging.LogUtils.getLogger().error("v484 rules step", t);
+                org.slf4j.LoggerFactory.getLogger("uiprobe").error("v484 rules step", t);
             }
         }
         return true;
