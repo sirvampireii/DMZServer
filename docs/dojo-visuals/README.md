@@ -148,7 +148,7 @@ Rendered by `make.sh` from the same structures LM ships, before the in-game proo
 
 ## LM 4.8.5: the rooms stop reading empty, and the hall tier reads from the street (pictures first)
 
-Rendered by `make.sh` from the same structures LM ships, before the in-game proof (`ingame-485/`):
+Rendered by `make.sh` from the same structures LM ships, before the in-game proof (`docs/lm485-rig/design/`):
 
 - **Hall shells per tier** (`hall_t1..3.json`; `front_*`, `outside_*`, `d485_street_*`): basic is a low wood-shingle hip
   roof (pitch 0.45) with short straight eaves, plain square windows and a plain gable porch; refined is the 4.8.4 shell

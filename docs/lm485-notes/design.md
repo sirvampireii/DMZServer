@@ -102,3 +102,54 @@ BuildKit shell's roof space, not from this part).
 - Merge points: `UiProbe.onlyChecks` / the full crawl / `finalTick` (the `design` case), the audit's new block, and
   `DojoTrophies.place` (hud edits `award()` only).
 - Ultra GUI kit: no menu text or wire format changed (only the pictures), so the corpus does not need a refresh here.
+
+### Probe and rig
+- Build: `build.sh` passes every audit (ship manifest 1128 checks OK, including the block `§ lm 4.8.5 D`, 14 checks;
+  intended features 862 OK; ABI intact). `make.sh` export lint passes; BuildLint has the same 4 errors as 4.8.4.
+- Rig, real client, `-Duiprobe.only=v485design` (it also runs under `v485` and in the full crawl): **23 PASS, 0 FAIL**.
+  Results are in `C:/Users/antho/DMZRig/results/v485-design/v485design/`, with a copy of `uiprobe-script.txt` and the
+  key shots (1280x720 JPG) in `docs/lm485-rig/design/`. The lines check:
+  - the layout self-test, and the hall shape 3 with every 4.8.4 interface kept;
+  - every `checks485` spot read back from the placed blocks for a new dojo (unbuilt markers, the doors under the
+    walkway open, ring 1's corner post) and for basic, refined and masterwork rooms, each together with every 4.8.4
+    mezzanine and garden check;
+  - the build check (Visit landing point clear) at every level;
+  - D7: a masterwork hall rebuilt as basic: the roof top goes from y 44 to 34, with nothing left above it;
+  - D5: six unlit plinths, then two lit and four unlit, the same after a full rebuild (one item each), and none once
+    the trophy hall is taken down;
+  - a 4.8.4 (`h=2`) build rebuilds once, then not again.
+- The probe found its own bug: the first D7 line read y 57 both times, because the barrier shell's ceiling block sat
+  at the top of the column. The probe now skips the barrier when it looks for the roof top.
+
+### In-game screenshots
+Real client, 1920x1080, HUD hidden, spectator. All are in `docs/lm485-rig/design/`:
+
+| What | Shots |
+|---|---|
+| t1 rooms at eye level | `design-t1-meditation`, `-quarters`, `-balcony` |
+| Training hall | `design-t1-training`, `design-t2-training` |
+| Trophy plinths, lit vs unlit, from the door | `design-t1-trophy-plinths` |
+| Walkway over the training floor | `design-t1-walkway-overlook` |
+| Hall shells from the street | `design-t1-street`, `design-t2-street`, `design-t3-street` |
+| Unbuilt room | `design-t1-unbuilt-quarters` |
+| Ring corner dressing | `design-t1-ring-corner`, `design-t3-ring-corner` |
+| t1 garden | `design-t1-garden-pond`, `design-t1-garden-benches` |
+| Refined rooms | `design-t2-meditation`, `design-t2-quarters` |
+| Dojo upgrade pages with the re-rendered Now / After pictures | `design-page-meditation`, `-training`, `-trophy`, `-quarters`, `-balcony`, `-garden`, `-rings` |
+
+What the shots show, including what still looks weak:
+- **Trophy plinths:** they read well at a distance. The four unearned plinths are dark blackstone blocks with grey
+  plaques. The two earned ones are white quartz with the sword above, lit.
+- **t1 quarters:** they still read fairly empty at eye level. The room is 19 x 18, and the rug, bed, shelf and one
+  plant fill only its back third. The brief only asked to move the rug and plant down, so I left it there. A
+  follow-up could add a basic-tier piece of furniture.
+- **Walkway overlook:** from the walkway, the opening's rail fills the bottom of the frame. The training floor and its
+  back wall are in view, but the dummy rows near the front sit below the gallery ends. Walking up to the rail gives
+  the full view. Whether players actually go up there can't be judged on the rig.
+- **Street shots:** with only nearby chunks loaded, these are taken from inside the plot, so they show the porch and
+  one wing. The tier difference reads: a low plain wooden roof, the tile roof with a ring eave, and the steep tile roof
+  with red posts. The whole-shell comparison is in the renders `front_ki_t1..3.jpg` and `outside_*`.
+- **Balcony:** the benches (single stairs every other block) read as loose blocks at eye level. They are 4.7.68's and
+  not changed here.
+- **Upgrade pages:** every picture shows. The meditation page's Now shows the basin and the After shows refined's
+  gravel and bamboo; the quarters page shows the nook; the rings page shows the corner posts round the next ring.

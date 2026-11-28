@@ -114,10 +114,12 @@ public final class V485Design {
         return bad;
     }
 
-    /** The highest non-air plot y in column (x, z), or -1. */
+    /** The highest plot y in column (x, z) holding a block of the hall (air and the barrier shell's ceiling, which LM
+     *  places over the plot, not counted), or -1. */
     static int top(ServerLevel lvl, BlockPos c, int x, int z, int sy) {
-        for (int y = sy - 1; y >= 0; y--) {
-            if (!lvl.m_8055_(c.m_7918_(x, y, z)).m_60795_()) {
+        for (int y = sy + 4; y >= 0; y--) {
+            var st = lvl.m_8055_(c.m_7918_(x, y, z));
+            if (!st.m_60795_() && !V484Hall.blockId(st).equals("minecraft:barrier")) {
                 return y;
             }
         }
@@ -234,11 +236,12 @@ public final class V485Design {
             int top1 = top(lvl, c, cx, cz, l.sy);
             boolean clear = top1 > 0;
             for (int y = top1 + 1; y <= top3; y++) {
-                clear &= lvl.m_8055_(c.m_7918_(cx, y, cz)).m_60795_();
+                var st = lvl.m_8055_(c.m_7918_(cx, y, cz));
+                clear &= st.m_60795_() || V484Hall.blockId(st).equals("minecraft:barrier");
             }
             note.accept("V485 DESIGN D7 a masterwork hall rebuilt as basic: the basic roof is lower and nothing of the "
                     + "masterwork roof stays over it: " + pf(t3 && d.builtSignature.contains("|t=1|") && top1 < top3 && clear)
-                    + " | roof top y " + top3 + " -> " + top1);
+                    + " | roof top y " + top3 + " -> " + top1 + " (" + V484Hall.blockId(lvl.m_8055_(c.m_7918_(cx, top1, cz))) + ")");
             bad = verify(lvl, c, idx, levels(d));
             note.accept("V485 DESIGN ... and the basic rooms are back as the generator says: " + pf(bad.isEmpty())
                     + (bad.isEmpty() ? "" : " | " + bad));
