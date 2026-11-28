@@ -362,8 +362,7 @@ final class UiClient {
                 worldWait = 5;
             } else {
                 Screenshot.m_92295_(mc.f_91069_, worldShot, mc.m_91385_(), msg -> { });
-                UiProbe.write("uiprobe-client.txt", "WORLDREC " + worldShot + "
-", true);
+                UiProbe.write("uiprobe-client.txt", "WORLDREC " + worldShot + "\n", true);
                 worldShot = null;
             }
         }
