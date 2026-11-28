@@ -127,6 +127,8 @@ KNOWN_DO: dict[str, set[str]] = {
         "dojo_style",
         "dojo_bonus",
         "dojo_promote",
+        # 4.8.4 (I): the confirm on the Members name-tap page.
+        "dojo_promote_list",
         "dojo_demote",
         "dojo_warrights",
         "dojo_visit",
@@ -1227,8 +1229,8 @@ def main() -> int:
         errors.append("UltraSparScreens Dojo tab must not duplicate Hall of Chosen")
     if "dojo_members|Dojo members" not in dojo_body:
         errors.append("UltraSparScreens Dojo tab must offer Dojo members")
-    if "mentor|Training bonds" not in dojo_body:
-        errors.append("UltraSparScreens Dojo tab must offer Training bonds")
+    if "mentor|Masters & Disciples" not in dojo_body:
+        errors.append("UltraSparScreens Dojo tab must offer Masters & Disciples")
     members_m = re.search(
         r"private static void openDojoMembers\b.*?^\s*private static void ",
         spar_home,

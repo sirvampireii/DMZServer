@@ -792,7 +792,7 @@ public final class DojoRankings {
     public static List<String> memberLines(ServerPlayer player) {
         String key = homeDojoKey(player);
         if (key == null) {
-            return guidance("Dojo members", "Join a dojo to see its members.", "Request a master from Training bonds.");
+            return guidance("Dojo members", "Join a dojo to see its members.", "Request a master from Masters & Disciples.");
         }
         return key.equals(selfKey(player)) ? ownedRosterLines(player, "Dojo members")
                 : joinedRosterLines(player, "Dojo members");
@@ -821,7 +821,7 @@ public final class DojoRankings {
         if (key == null) {
             key = selfKey(player);
             if (key == null || entry(key) == null) {
-                return guidance("Previous members", "Join a dojo to see who left it.", "Request a master from Training bonds.");
+                return guidance("Previous members", "Join a dojo to see who left it.", "Request a master from Masters & Disciples.");
             }
         }
         return previousMemberLinesForKey(key, "Previous members");
@@ -999,11 +999,11 @@ public final class DojoRankings {
     }
 
     private static List<String> notOwned(String heading) {
-        return guidance(heading, "You do not own a dojo yet.", "Recruit apprentices from Training bonds to start one.");
+        return guidance(heading, "You do not own a dojo yet.", "Recruit apprentices from Masters & Disciples to start one.");
     }
 
     private static List<String> notJoined(String heading) {
-        return guidance(heading, "You are not in a mentor's dojo.", "Request a master from Training bonds.");
+        return guidance(heading, "You are not in a mentor's dojo.", "Request a master from Masters & Disciples.");
     }
 
     private static List<String> guidance(String heading, String what, String hint) {
@@ -1054,7 +1054,7 @@ public final class DojoRankings {
         String key = homeDojoKey(player);
         if (key == null) {
             lines.add(UltraStyle.LABEL + "Join a dojo to compete on the ladder.");
-            lines.add(UltraStyle.DIM + "Invite apprentices or ask a mentor from Training bonds.");
+            lines.add(UltraStyle.DIM + "Invite apprentices or ask a mentor from Masters & Disciples.");
             return lines;
         }
         SparStore.DojoProfile prof = profile(key);

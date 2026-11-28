@@ -14,7 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
  * Sparring Ultra UI (Home / Leaderboard) and the training-bond pages drawn on the Dojo screen.
  * Home (4.7.84): how many players are looking for a spar, Open the Spar Board, then Training weights and Spar TP
  * chat. Leaderboard (4.7.84): the Hall of Infamy top 5 itself, More rankings, Your stats.
- * Dojo side: roster, members (your dojo / mentor's dojo), Training bonds. Wars, the Spar Board and the rest
+ * Dojo side: roster, members (your dojo / mentor's dojo), Masters & Disciples. Wars, the Spar Board and the rest
  * of the Dojo tab live in {@link UltraDojoScreens}.
  */
 public final class UltraSparScreens {
@@ -150,7 +150,7 @@ public final class UltraSparScreens {
 
     /**
      * Home hub: Hall of Infamy, stats (last three fights), Weights, chat, staff.
-     * Mentor bonds live under Dojo > Training bonds. Session/partner text is staff-only.
+     * Mentor bonds live under Dojo > Masters & Disciples. Session/partner text is staff-only.
      */
     private static void openHome(ServerPlayer player) {
         openHome(player, null);
@@ -415,7 +415,7 @@ public final class UltraSparScreens {
                 spec,
                 "dojo_members|Dojo members",
                 "dojo_previous_members|Previous members",
-                "mentor|Training bonds");
+                "mentor|Masters & Disciples");
         spec.back();
         spec.send(player);
     }
@@ -466,7 +466,7 @@ public final class UltraSparScreens {
     }
 
     private static void openMentor(ServerPlayer player) {
-        // mentorLines opens with the "Training bonds" heading (the page's registry title).
+        // mentorLines opens with the "Masters & Disciples" heading (the page's registry title).
         UltraScreenSpec spec = dsub("mentor");
         for (String line : SparGuiApi.mentorLines(player)) {
             if (line != null && !line.isBlank()) {
@@ -573,7 +573,7 @@ public final class UltraSparScreens {
         }
         if (pageCards.isEmpty()) {
             spec.line(UltraStyle.dim(
-                    "No bond invites waiting. Send one from Training bonds, or wait for someone to invite you."));
+                    "No bond invites waiting. Send one from Masters & Disciples, or wait for someone to invite you."));
         }
         UltraPickHelper.pageLabel(spec, pg, pages);
         spec.buttonsAfterLines();
@@ -839,7 +839,7 @@ public final class UltraSparScreens {
                 .line(UltraStyle.header("Release apprentice"))
                 .line(UltraStyle.LABEL + "Choose an apprentice. You confirm on the next page.");
         if (cards.isEmpty()) {
-            spec.line(UltraStyle.dim("No apprentices to release. Recruit one from Training bonds first."));
+            spec.line(UltraStyle.dim("No apprentices to release. Recruit one from Masters & Disciples first."));
         }
         UltraPickHelper.pageLabel(spec, pg, pages);
         spec.buttonsAfterLines();

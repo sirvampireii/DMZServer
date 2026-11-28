@@ -1113,7 +1113,7 @@ def main() -> int:
     cmi_mentor_hub = spar_cmi146.split("private static void openMentor(", 1)[1].split(
         "private static void openPending(", 1)[0] if "private static void openMentor(" in spar_cmi146 else ""
     check("chest mentor Actions hub",
-          "Training bonds" in mentor_hub
+          "Masters & Disciples" in mentor_hub
           and 'page("pick_apprentice")' in mentor_hub
           and 'page("pending")' in mentor_hub
           and 'page("dojo")' in mentor_hub
@@ -1124,7 +1124,7 @@ def main() -> int:
           and 'SlotAction.act("mentor_cancel"' in spar_chest146)
     check("CMI mentor Actions + pending_decide + dojo",
           "openPendingDecide" in spar_cmi146 and "openDojo" in spar_cmi146
-          and "Training bonds" in spar_cmi146
+          and "Masters & Disciples" in spar_cmi146
           and 'lmdo spar page pending_decide:' in spar_cmi146)
     check("CMI mentor hub has no Accept…/Decline…",
           "spar.mentor.accept" not in cmi_mentor_hub
@@ -2327,7 +2327,7 @@ def main() -> int:
     check("spar dojo tabs keep war and training bonds separate",
           "Dojo · " in spar_gui
           and "Chat settings" in spar_gui
-          and "Training bonds" in spar_gui
+          and "Masters & Disciples" in spar_gui
           and "void paintDojoWar" in spar_gui
           and 'toggleOn("TP")' in spar_gui, retired=True)
     check("rival challenges and prestige forms stay their own pages",

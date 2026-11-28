@@ -206,7 +206,7 @@ public final class HubDashboard {
     public static String dojoLine(ServerPlayer player) {
         String key = DojoRankings.homeDojoKey(player);
         if (key == null) {
-            return "Dojo: none yet. Find a master in Dojo > Training bonds.";
+            return "Dojo: none yet. Find a master in Dojo > Masters & Disciples.";
         }
         SparStore.DojoSeason season = SparStore.get().dojoSeason;
         if (season == null || season.leaderboard == null || season.leaderboard.isEmpty()) {
