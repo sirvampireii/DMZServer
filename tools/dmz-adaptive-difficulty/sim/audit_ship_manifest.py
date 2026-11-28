@@ -2114,8 +2114,9 @@ def main() -> int:
           and 'KEEP_IN = "Stay in the ring: you were put back in the middle.";' in r84_board
           and "RING_OUT_BLOCKS = 60.0;" in r84_cat)
     check("probe V484Rules covers B, C, G, M1, M2 and runs under v484rules and v484",
-          all(t in r84_probe for t in ("V484 MEDITATION", "V484 TRAINING", "V484 RANKED GATE", "V484 FREE HEAL",
-                                       "V484 KEEP-IN"))
+          'note.accept("V484 " + what' in r84_probe
+          and all(('"' + t + ' ') in r84_probe for t in ("MEDITATION", "TRAINING", "RANKED GATE", "FREE HEAL",
+                                                         "KEEP-IN"))
           and '"v484rules".equals(set)' in r84_up and "V484Rules.run(player, this::note);" in r84_up)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"

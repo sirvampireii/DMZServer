@@ -205,6 +205,9 @@ public final class UiProbe {
         if ("v483".equals(set)) {
             // 4.8.3: the /lm admin subtrees (dojo; spar and rival; saga, skillcheck, goals, difficulty tier).
             v483Admin();
+        } else if ("v484rules".equals(set) || "v484".equals(set)) {
+            // 4.8.4 B, C, G, M: room boosts, ranked gate 5, board spar free heal and keep-in (some checks need ticks).
+            V484Rules.run(player, this::note);
         } else {
             note("ONLY unknown check set " + set + ": FAIL");
         }
@@ -650,6 +653,8 @@ public final class UiProbe {
         v88Commands();
         // 4.8.3: the /lm admin subtrees (also alone with -Duiprobe.only=v483).
         v483Admin();
+        // 4.8.4 B, C, G, M (also alone with -Duiprobe.only=v484rules or v484); its tick steps run before the shots.
+        V484Rules.run(player, this::note);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
@@ -1097,15 +1102,16 @@ public final class UiProbe {
             store.player(dMate.m_20148_().toString(), "Sparmate").unrankedSpars = 0;
             // 4.7.84 (SP-2, SP-3): the board says the count; the kind toggle lives on Post a spar, dim "Kind - Friendly".
             for (GuiOpenPacket p : keep("dojo board gate", () -> UltraGui.open(player, "spar", "sparboard"))) {
-                note("DOJO RANKED GATE: 0 of 30 shown on the board: " + pf(has(p, "30 friendly spars: 0 done, 30 to go")));
+                note("DOJO RANKED GATE: 0 of " + com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE + " shown on the board: " + pf(has(p, com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE
+                        + " friendly spars: 0 done, " + com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE + " to go")));
             }
             for (GuiOpenPacket p : keep("dojo post gate", () -> UltraGui.open(player, "spar", "board_post"))) {
                 note("DOJO RANKED GATE: ranked dim on Post a spar: " + pf(labels(p).contains("Kind - Friendly")
                         && p.buttonsJson().contains("nav:none")) + " | " + labels(p));
             }
             for (GuiOpenPacket p : hubClick("dojo ranked locked", "spar", "do:board_mode", "sparboard")) {
-                note("DOJO RANKED GATE: switching to ranked before 30 says how many are left: "
-                        + pf(has(p, "Ranked unlocks after 30 friendly spars")));
+                note("DOJO RANKED GATE: switching to ranked before the gate says how many are left: "
+                        + pf(has(p, "Ranked unlocks after " + com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE + " friendly spars")));
             }
 
             // ---- plain PvP is not a spar
@@ -1181,8 +1187,8 @@ public final class UiProbe {
                     player.m_20148_()).lines().toString().contains("friendly spars pay nothing")));
 
             // ---- wagers: coins (KO pays the winner both) and points (forfeit refunds both)
-            store.player(me, "").unrankedSpars = 30;
-            store.player(dMate.m_20148_().toString(), "Sparmate").unrankedSpars = 30;
+            store.player(me, "").unrankedSpars = com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE;
+            store.player(dMate.m_20148_().toString(), "Sparmate").unrankedSpars = com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE;
             com.dbzlegacy.adaptivedifficulty.currency.AncientCoinEconomy.grantExact(player,
                     com.dbzlegacy.adaptivedifficulty.currency.AncientCoinEconomy.CoinKind.NETHERITE, 5);
             long strip = com.dbzlegacy.adaptivedifficulty.currency.AncientCoinEconomy.balance(dMate);
@@ -1362,8 +1368,8 @@ public final class UiProbe {
                     {"ranked, both opted in", true, "POTENTIAL", "POTENTIAL", false}};
             String pu1 = "";
             for (Object[] sc : scenarios) {
-                store.player(me, "").unrankedSpars = 30;
-                store.player(dMate.m_20148_().toString(), "Sparmate").unrankedSpars = 30;
+                store.player(me, "").unrankedSpars = com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE;
+                store.player(dMate.m_20148_().toString(), "Sparmate").unrankedSpars = com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE;
                 com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.setDraft(player.m_20148_(), (Boolean) sc[1], 0);
                 while (com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.draft(player.m_20148_()).want().name()
                         .equals(sc[2]) == false) {
@@ -4626,6 +4632,10 @@ public final class UiProbe {
                 crawl();
             }
             advance = true;
+            return;
+        }
+        // 4.8.4: V484Rules checks that need real ticks; the script file is written again when they finish.
+        if (V484Rules.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         if (System.getProperty("uiprobe.norender") != null) {
