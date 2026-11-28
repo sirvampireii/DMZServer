@@ -26,7 +26,16 @@ import javax.imageio.ImageIO;
  *   balcony   {"z": [z0, z1], "up": 5}: the spectator mezzanine on the north wall, "up" layers above the floor
  *   doors     main [x0, x1] in the south wall, porch [z0, z1] (the entrance porch BuildKit builds)
  *   spawn / spectate   [x, z] landing points (outside the porch / on the balcony)
+ *   mezzanine {"z": [z0, z1], "side": [x0, x1]} (4.8.4): the walkway along the front of the south wing at the balcony's
+ *             level (its rail on row z0, stairs up from the hall floor at the west wall) and the gallery up the east
+ *             wall that joins the balcony
  * </pre>
+ * 4.8.4: the hall is two 8-layer storeys high. The rooms stay one storey; above them the mezzanine: a tea room and
+ * library loft over the meditation room, the elite desks over the master quarters, a gallery over the training hall
+ * (open to the roof, style banners hanging from its beams), and the trophy hall open to the roof (double height, war
+ * banners hanging from its beams, six plinth spots kept clear for LM's trophies). The garden is a designed outdoor
+ * space: level 1 a walking path round the hall with stone lanterns and trees, 2 adds a pond and seating, 3 adds a
+ * sparring yard, banners and full planting.
  * A dojo is built from its STATE, the same one LM keeps (DojoCatalog): the number of rings (a new dojo has one, the
  * free sparring mat), the level of each room (training hall, meditation, spectator balcony, trophy hall, master
  * quarters, garden; 0 = not bought: the space stays empty), and the style (none until the master picks one). The hall's
@@ -158,7 +167,7 @@ public final class DojoKit {
 
     // ------------------------------------------------------------------ layout (the recipe's "dojo" section)
     static final class Layout {
-        int[] hall, corridor, mainDoor, porch, spawn, spectate, balconyZ;
+        int[] hall, corridor, mainDoor, porch, spawn, spectate, balconyZ, mezzZ, mezzSide;
         int ringSize, wingZ, balconyUp, margin;
         List<int[]> rings = new ArrayList<>();
         Map<String, int[]> rooms = new LinkedHashMap<>();
@@ -191,6 +200,10 @@ public final class DojoKit {
             L.spawn = ints(d.get("spawn"));
             L.spectate = ints(d.get("spectate"));
             L.margin = ((Number) d.getOrDefault("margin", 14)).intValue();
+            Map<String, Object> mz = ModelPreview.obj(d.get("mezzanine"));
+            if (mz == null) throw new IllegalArgumentException("the recipe's dojo section has no \"mezzanine\" (LM 4.8.4)");
+            L.mezzZ = ints(mz.get("z"));
+            L.mezzSide = ints(mz.get("side"));
             Map<String, Object> p0 = ModelPreview.obj(((List<?>) recipe.get("parts")).get(0));
             int[] size = ints(p0.get("size")), at = ints(p0.get("at"));
             L.footW = size[0]; L.footD = size[1];
@@ -260,12 +273,60 @@ public final class DojoKit {
     void build() {
         interior();
         hallFloor(st.arenas);
+        mezzanine();
         wing();
         if (st.level("spectator") > 0) balcony(st.level("spectator"));
         doors();
         outside();
         grounds(st.level("garden"));
         roofHollow();
+        s.connect(BuildStyle::joins);                   // rails, garden walls and stairs as the game shapes them
+    }
+
+    /** The mezzanine's floor block (the balcony's level; the rooms' ceilings); people stand one above. */
+    int mezzY() { return floorY + L.balconyUp - 1; }
+    /** The rooms' top wall layer (one storey). */
+    int roomTop() { return floorY + L.balconyUp - 2; }
+    /** Rooms open to the hall's roof (no ceiling over them): 4.8.4. */
+    static boolean tall(String room) { return room.equals("trophy_hall") || room.equals("training_hall"); }
+    /** War banners: the style's colour; white without a style (LM recolours every banner to a picked one). */
+    String warBanner(String facing) {
+        return "minecraft:" + (style == null ? "white" : accent.get("colour")) + "_wall_banner[facing=" + facing + "]";
+    }
+
+    /**
+     * 4.8.4: the mezzanine every hall has, whatever is bought: a walkway along the front of the south wing at the
+     * balcony's level (rail on its north edge, posts only at the room partitions so no door is blocked), stairs up from
+     * the hall floor at the west wall, and a gallery up the east wall that joins the spectator balcony. Rooms add their
+     * upper floor over it (tea room, elite desks, the training gallery).
+     */
+    void mezzanine() {
+        int[] h = L.hall;
+        int y = mezzY(), z0 = L.mezzZ[0], z1 = L.mezzZ[1], s0 = L.mezzSide[0], s1 = L.mezzSide[1], r = s0 - 1;
+        fill(h[0] + 1, y, z0, h[2] - 1, y, z1, b("Q"));
+        fill(r, y, L.balconyZ[1] + 1, s1, y, z0 - 1, b("Q"));
+        fill(h[0] + 1, y - 1, z0, r, y - 1, z0, "minecraft:dark_oak_log[axis=x]");               // the edge beams
+        fill(r, y - 1, L.balconyZ[1] + 1, r, y - 1, z0 - 1, "minecraft:dark_oak_log[axis=z]");
+        // rails: along the walkway's edge (open at the west stairs and where the east gallery joins) and the gallery's
+        for (int x = h[0] + 3; x <= r; x++) put(x, y + 1, z0, b("H"));
+        for (int z = L.balconyZ[1] + 1; z <= z0; z++) put(r, y + 1, z, b("H"));
+        // posts down to the hall floor: at the room partitions only (never in front of a door), and along the gallery
+        for (int[] rm : L.rooms.values())
+            for (int x : new int[]{rm[0] - 1, rm[1] + 1})
+                if (x > h[0] + 2 && x < r) fill(x, floorY, z0, x, y - 2, z0, b("P"));
+        for (int z = L.balconyZ[1] + 5; z < z0 - 2; z += 8) fill(r, floorY, z, r, y - 2, z, b("P"));
+        // lanterns on the rails
+        for (int x = h[0] + 7; x < r - 2; x += 8) put(x, y + 2, z0, b("L"));
+        for (int z = L.balconyZ[1] + 6; z < z0 - 2; z += 8) put(r, y + 2, z, b("L"));
+        // stairs at the west wall, climbing south from the hall floor onto the walkway
+        int steps = y - floorY + 1;
+        for (int i = 0; i < steps; i++) {
+            int z = z0 - steps + i, yy = floorY + i;
+            fill(h[0] + 1, yy, z, h[0] + 2, yy, z, b("S") + "[facing=south,half=bottom,shape=straight,waterlogged=false]");
+            if (i > 0) fill(h[0] + 1, floorY, z, h[0] + 2, yy - 1, z, b("J"));
+        }
+        // the style's banners hang from the walkway's edge over the hall floor
+        for (int x = h[0] + 11; x < r - 3; x += 8) put(x, y, z0 - 1, banner("north"));
     }
 
     /** The space between the hall's ceiling and its roof is no room: structure void, so placing the dojo leaves it
@@ -323,10 +384,10 @@ public final class DojoKit {
             put(x, up, aisle, "minecraft:spruce_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
             put(x, up + 1, aisle, b("L"));
         }
-        // style banners on the side walls of the hall floor
+        // style banners high on the side walls of the hall floor (4.8.4: above the east gallery and the west stairs)
         for (int z = L.balconyZ[1] + 4; z < L.wingZ - 2; z += 8) {
-            put(L.hall[0] + 1, up + 4, z, banner("east"));
-            put(L.hall[2] - 1, up + 4, z, banner("west"));
+            put(L.hall[0] + 1, mezzY() + 4, z, banner("east"));
+            put(L.hall[2] - 1, mezzY() + 4, z, banner("west"));
         }
     }
 
@@ -358,37 +419,83 @@ public final class DojoKit {
     }
 
     /** The south wing. A room the dojo has bought is walled off with shoji (a sliding-door gap from the hall floor) and
-     *  dressed; a room it hasn't is open, empty floor. */
+     *  dressed; a room it hasn't is open, empty floor. 4.8.4: the meditation room and the master quarters keep a
+     *  ceiling and have a loft over it (the tea room and library, the elite desks); the training hall and the trophy
+     *  hall are open to the roof, their side partitions full height (the training hall has a gallery along its front
+     *  at the walkway's level, the trophy hall is double height). */
     void wing() {
         int[] h = L.hall;
-        int top = floorY + L.balconyUp - 2;              // rooms are one storey; their ceiling is the balcony level
+        int top = roomTop(), my = mezzY();
         for (Map.Entry<String, int[]> e : L.rooms.entrySet()) {
-            int level = st.level(e.getKey()), a = e.getValue()[0], b2 = e.getValue()[1];
+            String name = e.getKey();
+            int level = st.level(name), a = e.getValue()[0], b2 = e.getValue()[1];
             if (level <= 0) continue;
             int door = (a + b2) / 2;
+            boolean tall = tall(name), gallery = name.equals("training_hall");
+            // the front partition: one storey with the door gap; the trophy hall's runs to the roof
+            int front = name.equals("trophy_hall") ? ceilY - 1 : top;
             for (int x = a - 1; x <= b2 + 1; x++)
-                for (int y = floorY; y <= top; y++)
+                for (int y = floorY; y <= front; y++)
                     if (!(Math.abs(x - door) <= 1 && y < floorY + 3)) put(x, y, L.wingZ, shoji(x, y));
+            // the side partitions: full height beside a room open to the roof, else one storey (the loft adds its own)
             for (int xx : new int[]{a - 1, b2 + 1})
                 if (xx > h[0] && xx < h[2])
-                    for (int z = L.wingZ + 1; z < h[3]; z++) for (int y = floorY; y <= top; y++) put(xx, y, z, shoji(z, y));
-            fill(a - 1, top + 1, L.wingZ, b2 + 1, top + 1, h[3] - 1, b("C"));
-            room(e.getKey(), a, b2, level);
+                    for (int z = L.wingZ + 1; z < h[3]; z++)
+                        for (int y = floorY; y <= (tall ? ceilY - 1 : top); y++) put(xx, y, z, shoji(z, y));
+            if (!tall) fill(a - 1, my, L.wingZ, b2 + 1, my, h[3] - 1, b("C"));
+            if (gallery) {
+                // the gallery: the walkway carries on over the front of the training floor, a rail on its edge
+                fill(a, my, L.wingZ, b2, my, L.wingZ + 2, b("Q"));
+                fill(a, my - 1, L.wingZ + 2, b2, my - 1, L.wingZ + 2, "minecraft:dark_oak_log[axis=x]");
+                for (int x = a; x <= b2; x++) put(x, my + 1, L.wingZ + 2, b("H"));
+            }
+            room(name, a, b2, level);
+            if (!tall) loft(name, a, b2, level);
         }
     }
 
     String shoji(int along, int y) {
         int k = y - floorY;
         if (along % 4 == 0) return b("P");
-        return k == 0 || k == 3 ? b("J") : b("W");
+        return k == 0 || k % 4 == 3 ? b("J") : b("W");
+    }
+
+    /** A lantern hanging on a chain from the hall's ceiling down to {@code y}. */
+    void hangLantern(int x, int y, int z) {
+        fill(x, y + 1, z, x, ceilY - 1, z, "minecraft:chain[axis=y,waterlogged=false]");
+        put(x, y, z, b("L").replace("hanging=false", "hanging=true"));
+    }
+
+    /** A beam across a room open to the roof, banners hanging from both faces every 3 blocks (the style's, or war
+     *  banners that fly even without a style). */
+    void bannerBeam(int a, int b2, int z, boolean styleOnly) {
+        int y = ceilY - 2;
+        fill(a, y, z, b2, y, z, "minecraft:dark_oak_log[axis=x]");
+        for (int x = a + 1; x <= b2 - 1; x += 3) {
+            put(x, y, z - 1, styleOnly ? banner("north") : warBanner("north"));
+            put(x, y, z + 1, styleOnly ? banner("south") : warBanner("south"));
+        }
+    }
+
+    /** 4.8.4: the trophy hall's six plinth spots (foundation x, y, z), against the back wall, plaques on their north
+     *  (room-facing) side. LM places the plinths, the trophies and the plaques by code; every structure keeps these
+     *  cells, the two above each and the plaque cell air. */
+    List<int[]> plinths() {
+        int[] rm = L.rooms.get("trophy_hall");
+        int cx = (rm[0] + rm[1]) / 2, z = L.hall[3] - 1;
+        List<int[]> out = new ArrayList<>();
+        for (int k = -5; k <= 5; k += 2) out.add(new int[]{cx + k, floorY, z});
+        return out;
     }
 
     void room(String name, int a, int b2, int level) {
         int z0 = L.wingZ + 1, z1 = L.hall[3] - 1, y = floorY;
         if (level <= 0) return;
-        // a hanging lantern every 6 blocks under the room ceiling
-        for (int x = a + 3; x <= b2 - 2; x += 6)
-            for (int z = z0 + 3; z <= z1 - 2; z += 6) put(x, floorY + L.balconyUp - 2, z, b("L").replace("hanging=false", "hanging=true"));
+        if (!tall(name)) {
+            // a hanging lantern every 6 blocks under the room ceiling
+            for (int x = a + 3; x <= b2 - 2; x += 6)
+                for (int z = z0 + 3; z <= z1 - 2; z += 6) put(x, roomTop(), z, b("L").replace("hanging=false", "hanging=true"));
+        }
         switch (name) {
             case "training_hall" -> {
                 fill(a, y - 1, z0, b2, y - 1, z1, b("Y"));
@@ -400,6 +507,10 @@ public final class DojoKit {
                     for (int x = a + 2; x <= b2 - 2; x += 4) put(x, y + 3, z1, banner("north"));
                     fill(a + 1, y, z0 + 1, b2 - 1, y, z0 + 1, b("M"));
                 }
+                // open to the roof: lanterns on chains, the style's banners hanging from beams (two beams from refined)
+                for (int x = a + 4; x <= b2 - 3; x += 8) hangLantern(x, y + 5, (z0 + z1) / 2 + 2);
+                bannerBeam(a, b2, z1 - 4, true);
+                if (level >= 2) bannerBeam(a, b2, z0 + 7, true);
             }
             case "meditation" -> {
                 // basic: tatami and cushions; refined: a raked gravel garden with stones along the back, lanterns;
@@ -422,14 +533,30 @@ public final class DojoKit {
                 }
             }
             case "trophy_hall" -> {
+                // double height, open to the roof: the plinth row along the back wall is LM's (kept clear here); a
+                // runner from the door to it, lanterns on long chains, war banners hanging from the beams (one beam at
+                // basic, three from refined; masterwork adds a gold frieze over the plinths and banners on the walls)
                 fill(a, y - 1, z0, b2, y - 1, z1, b("F"));
-                for (int x = a + 2; x <= b2 - 2; x += 4)
-                    for (int z = z0 + 3; z <= z1 - 3; z += 5) {
-                        put(x, y, z, "minecraft:polished_andesite");
-                        put(x, y + 1, z, level >= 3 ? "minecraft:gold_block" : level >= 2 ? b("I") : "minecraft:smooth_stone_slab[type=bottom]");
+                int cx = (a + b2) / 2;
+                fill(cx - 1, y, z0, cx + 1, y, z1 - 3, b("M"));
+                for (int x = a + 1; x <= b2 - 1; x++) put(x, y - 1, z1, b("I"));          // the plinths stand on an inlay
+                int mid = (z0 + z1) / 2;
+                bannerBeam(a, b2, mid, false);
+                if (level >= 2) { bannerBeam(a, b2, z0 + 3, false); bannerBeam(a, b2, z1 - 4, false); }
+                for (int x : new int[]{a + 2, b2 - 2})
+                    for (int z = z0 + 5; z <= z1 - 4; z += 6) hangLantern(x, y + 6, z);
+                if (level >= 3) {
+                    fill(a, y + 6, z1, b2, y + 6, z1, "minecraft:gold_block");
+                    fill(a, y + 5, z1, b2, y + 5, z1, "minecraft:" + (style == null ? "white" : accent.get("colour")) + "_wool");
+                    for (int z = z0 + 3; z <= z1 - 4; z += 4) {
+                        put(a, y + 4, z, warBanner("east"));
+                        put(b2, y + 4, z, warBanner("west"));
                     }
-                if (level >= 2) for (int x = a + 1; x <= b2 - 1; x += 3) put(x, y + 3, z1, banner("north"));
-                if (level >= 3) fill(a + 1, y, (z0 + z1) / 2, b2 - 1, y, (z0 + z1) / 2, b("M"));
+                }
+                for (int[] p : plinths()) {                                               // LM's spots stay air
+                    fill(p[0], p[1], p[2], p[0], p[1] + 2, p[2], air());
+                    put(p[0], p[1], p[2] - 1, air());
+                }
             }
             case "quarters" -> {
                 fill(a, y - 1, z0, b2, y - 1, z1, b("Y"));
@@ -448,6 +575,85 @@ public final class DojoKit {
                 }
             }
             default -> { }
+        }
+    }
+
+    /**
+     * 4.8.4: the loft over a one-storey room, on its ceiling: shoji walls with a door from the walkway, lit by lanterns
+     * hanging from the hall's roof. Over the meditation room the tea room and library (shelves along the back, a low tea
+     * table on cushions; refined adds a second table, lecterns and taller shelves; masterwork the style's banner and a
+     * kettle); over the master quarters the elite desks (two desks with chairs, the dojo's two elites; refined adds
+     * lanterns, lecterns and shelves; masterwork rugs and banners). Cosmetic: the meditation room's effect stays below.
+     */
+    void loft(String name, int a, int b2, int level) {
+        int my = mezzY(), y = my + 1, z0 = L.wingZ + 1, z1 = L.hall[3] - 1, door = (a + b2) / 2, wallTop = y + 3;
+        int[] h = L.hall;
+        for (int x = a - 1; x <= b2 + 1; x++)
+            for (int yy = y; yy <= wallTop; yy++)
+                if (!(Math.abs(x - door) <= 1 && yy < y + 2)) put(x, yy, L.wingZ, loftShoji(x, yy, y));
+        for (int xx : new int[]{a - 1, b2 + 1})
+            if (xx > h[0] && xx < h[2])
+                for (int z = L.wingZ + 1; z < h[3]; z++) for (int yy = y; yy <= wallTop; yy++) put(xx, yy, z, loftShoji(z, yy, y));
+        fill(a, my, z0, b2, my, z1, b("Y"));                                                   // tatami / boards
+        for (int x = a + 3; x <= b2 - 2; x += 8) hangLantern(x, y + 3, (z0 + z1) / 2 - 3);
+        int cx = (a + b2) / 2;
+        String table = "minecraft:dark_oak_trapdoor[facing=north,half=top,open=false,powered=false,waterlogged=false]";
+        switch (name) {
+            case "meditation" -> {
+                fill(a, y, z1, b2, y + (level >= 2 ? 2 : 1), z1, "minecraft:bookshelf");
+                int tz = (z0 + z1) / 2 + 1;
+                teaTable(cx, y, tz, table);
+                if (level >= 2) {
+                    teaTable(cx, y, z0 + 4, table);
+                    put(a + 1, y, z1 - 2, "minecraft:lectern[facing=north,has_book=false,powered=false]");
+                    put(b2 - 1, y, z1 - 2, "minecraft:lectern[facing=north,has_book=false,powered=false]");
+                    put(a, y, z0 + 1, "minecraft:potted_bamboo");
+                    put(b2, y, z0 + 1, "minecraft:potted_bamboo");
+                }
+                if (level >= 3) {
+                    put(cx, y + 3, z1, banner("north"));
+                    for (int x = a; x <= b2; x += 4) if (Math.abs(x - cx) > 1) put(x, y + 3, z1, "minecraft:bookshelf");
+                    put(cx + 2, y, tz, "minecraft:brewing_stand[has_bottle_0=false,has_bottle_1=false,has_bottle_2=false]");
+                }
+            }
+            case "quarters" -> {
+                fill(a, y, z1, b2, y + (level >= 2 ? 1 : 0), z1, "minecraft:bookshelf");
+                for (int dx : new int[]{-5, 4}) desk(cx + dx, y, z0 + 6, level, table);
+                if (level >= 2) {
+                    put(a, y, z0 + 1, "minecraft:potted_azalea_bush");
+                    put(b2, y, z0 + 1, "minecraft:potted_azalea_bush");
+                }
+                if (level >= 3)
+                    for (int dx : new int[]{-5, 4}) {
+                        fill(cx + dx - 1, y - 1 + 1, z0 + 8, cx + dx + 2, y, z0 + 9, b("M"));
+                        put(cx + dx, y + 2, z1, banner("north"));
+                    }
+            }
+            default -> { }
+        }
+    }
+
+    String loftShoji(int along, int yy, int y) {
+        if (along % 4 == 0) return b("P");
+        return yy == y || yy == y + 3 ? b("J") : b("W");
+    }
+
+    /** A low tea table (a trapdoor on its top half) with a cushion on each side and a candle on it. */
+    void teaTable(int x, int y, int z, String table) {
+        put(x, y, z, table);
+        put(x, y + 1, z, "minecraft:candle[candles=3,lit=true,waterlogged=false]");
+        for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) put(x + d[0], y, z + d[1], b("M"));
+    }
+
+    /** An elite's desk: two table blocks, a chair on its south side facing it; refined adds a lantern and a lectern. */
+    void desk(int x, int y, int z, int level, String table) {
+        put(x, y, z, table);
+        put(x + 1, y, z, table);
+        put(x, y, z + 1, "minecraft:dark_oak_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]");
+        put(x + 1, y + 1, z, "minecraft:candle[candles=2,lit=true,waterlogged=false]");
+        if (level >= 2) {
+            put(x, y + 1, z, b("L"));
+            put(x + 2, y, z, "minecraft:lectern[facing=south,has_book=false,powered=false]");
         }
     }
 
@@ -474,7 +680,7 @@ public final class DojoKit {
         int[] h = L.hall;
         int by = floorY + L.balconyUp - 1;                 // the balcony's floor block
         fill(h[0] + 1, by, L.balconyZ[0], h[2] - 1, by, L.balconyZ[1], b("Q"));
-        for (int x = h[0] + 4; x < h[2]; x++) put(x, by + 1, L.balconyZ[1], b("H"));
+        for (int x = h[0] + 4; x < L.mezzSide[0] - 1; x++) put(x, by + 1, L.balconyZ[1], b("H"));   // open to the east gallery
         for (int x = h[0] + 4; x < h[2]; x += 8) fill(x, floorY, L.balconyZ[1], x, by - 1, L.balconyZ[1], b("P"));
         // stairs at the west end, climbing north onto the balcony
         int steps = by - floorY + 1;
@@ -483,7 +689,7 @@ public final class DojoKit {
             fill(h[0] + 1, y, z, h[0] + 3, y, z, b("S") + "[facing=north,half=bottom,shape=straight,waterlogged=false]");
             if (i > 0) fill(h[0] + 1, floorY, z, h[0] + 3, y - 1, z, b("J"));
         }
-        if (level >= 2) for (int x = h[0] + 8; x < h[2]; x += 8) put(x, by + 2, L.balconyZ[1], b("L"));
+        if (level >= 2) for (int x = h[0] + 8; x < L.mezzSide[0] - 1; x += 8) put(x, by + 2, L.balconyZ[1], b("L"));
         if (level >= 3) for (int x = h[0] + 6; x < h[2]; x += 8) put(x, by + 3, L.balconyZ[0], banner("south"));
         // benches
         for (int x = h[0] + 6; x < h[2] - 1; x += 2) put(x, by + 1, L.balconyZ[0] + 1, b("S") + "[facing=north,half=bottom,shape=straight,waterlogged=false]");
@@ -515,7 +721,7 @@ public final class DojoKit {
     /** Outside identity: the style's banners between the posts under the main eaves, on all four sides. */
     void outside() {
         int[] h = L.hall;
-        int y = floorY + L.balconyUp + 3;
+        int y = ceilY - 2;                              // under the main eaves (4.8.4: the hall is taller)
         for (int x = h[0] + 2; x < h[2]; x += 6) {
             if (s.isAirOrVoid(fx + x, y, fz + h[1] - 1)) put(x, y, h[1] - 1, banner("north"));
             if (x < L.porch[0] - 100 || Math.abs(x - (L.mainDoor[0] + L.mainDoor[1]) / 2) > 12)
@@ -527,8 +733,91 @@ public final class DojoKit {
         }
     }
 
-    /** The grounds: always a path to the porch. Garden 1 adds stone lanterns, 2 trees from SceneKit, 3 cherry trees and
-     *  a torii. */
+    // ------------------------------------------------------------------ the grounds and the garden (4.8.4)
+    /** The plot's outer band LM keeps for its barrier shell (three layers at the plot boundary): no garden there. */
+    static final int SHELL = 3;
+
+    /** True when plot column (x, z) is garden: outside the foundation and the porch (the index's garden boxes) and
+     *  inside the barrier band. */
+    boolean garden(int x, int z) {
+        if (x < SHELL || z < SHELL || x > s.sx - 1 - SHELL || z > s.sz - 1 - SHELL) return false;
+        return x < fx || x > fx + L.footW - 1 || z < fz || z > fz + L.porch[1] + 2;
+    }
+
+    /** A garden block at plot (x, y, z); nothing outside the garden. */
+    void gput(int x, int y, int z, String state) {
+        if (state != null && garden(x, z)) s.set(x, y, z, state.contains(":") ? state : "minecraft:" + state);
+    }
+
+    /** The Visit landing point and the cells round it stay as the base leaves them (path, air above). */
+    boolean nearSpawn(int x, int z) {
+        return Math.abs(x - (fx + L.spawn[0])) <= 2 && Math.abs(z - (fz + L.spawn[1])) <= 2;
+    }
+
+    /** A tree, rock or bush from SceneKit, its footprint centred on plot (x, z), standing on the ground; only into air,
+     *  only inside the garden. */
+    void plant(Structure t, int x, int z) {
+        int[] bb = t.bounds();
+        if (bb == null) return;
+        int ox = x - (bb[0] + bb[3]) / 2, oz = z - (bb[2] + bb[5]) / 2, oy = floorY - bb[1];
+        for (int y = bb[1]; y <= bb[4]; y++) for (int k = bb[2]; k <= bb[5]; k++) for (int i = bb[0]; i <= bb[3]; i++) {
+            String v = t.get(i, y, k);
+            if (v.equals(Structure.VOID) || v.equals(Structure.AIR)) continue;
+            int px = ox + i, py = oy + y, pz = oz + k;
+            if (garden(px, pz) && s.isAirOrVoid(px, py, pz) && !nearSpawn(px, pz)) s.set(px, py, pz, v);
+        }
+    }
+
+    void tree(String kind, double size, long seed, int x, int z) {
+        plant(SceneKit.tree(SceneKit.SPECIES.get(kind), size, seed).toStructure(), x, z);
+    }
+
+    /** The walking path's block: dirt path (basic), gravel (refined), polished andesite with stone-brick edges
+     *  (masterwork), with a few odd stones so it doesn't read as a stripe. */
+    String pathBlock(int x, int z, boolean edge) {
+        double h = BuildStyle.hash(x, 0, z, 484);
+        return switch (tier) {
+            case 1 -> h < 0.18 ? "minecraft:coarse_dirt" : "minecraft:dirt_path";
+            case 2 -> h < 0.2 ? "minecraft:andesite" : "minecraft:gravel";
+            default -> edge ? "minecraft:stone_bricks" : h < 0.15 ? "minecraft:andesite" : "minecraft:polished_andesite";
+        };
+    }
+
+    /** A stone lantern (toro): a stone post, the lantern, a stone cap. */
+    void toro(int x, int z) {
+        int g = floorY - 1;
+        gput(x, g + 1, z, "minecraft:stone_brick_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]");
+        gput(x, g + 2, z, "minecraft:lantern[hanging=false,waterlogged=false]");
+        gput(x, g + 3, z, "minecraft:stone_brick_slab[type=bottom,waterlogged=false]");
+    }
+
+    /** A bench of {@code len} stairs from (x, z) along +x ({@code alongX}) or +z, its sitter looking {@code look}. */
+    void bench(int x, int z, int len, boolean alongX, String look) {
+        String back = switch (look) { case "north" -> "south"; case "south" -> "north"; case "east" -> "west"; default -> "east"; };
+        for (int i = 0; i < len; i++)
+            gput(alongX ? x + i : x, floorY, alongX ? z : z + i,
+                    "minecraft:spruce_stairs[facing=" + back + ",half=bottom,shape=straight,waterlogged=false]");
+    }
+
+    /** A standing banner in the style's colour (white without a style; LM recolours it to a picked banner). */
+    void standingBanner(int x, int z, int rotation) {
+        gput(x, floorY, z, "minecraft:" + (style == null ? "white" : accent.get("colour")) + "_banner[rotation=" + rotation + "]");
+    }
+
+    /**
+     * The grounds round the hall. Always (the base): the path from the porch to the plot's south edge. The garden
+     * upgrade builds a designed outdoor space in the strips round the hall, each level adding to the last:
+     * <ol>
+     *   <li>a walking path all the way round the hall (joining the main path), stone lanterns along it and by the main
+     *       path, and a tree in each corner and at both ends of the side strips;</li>
+     *   <li>a pond in the east strip (stone rim, lily pads, rocks) with benches at both ends, a pavilion with benches
+     *       behind the hall (a path from the walk), and benches either side of the main path;</li>
+     *   <li>a sparring yard with wooden posts in the west strip, the dojo's banners (main path, the yard, the walk's
+     *       corners, the torii), cherry trees, bamboo, bushes and flowers everywhere there is grass, and a torii over
+     *       the main path.</li>
+     * </ol>
+     * Nothing is placed in the barrier band at the plot edge or round the Visit landing point.
+     */
     void grounds(int garden) {
         int px = (L.mainDoor[0] + L.mainDoor[1]) / 2;
         int zEnd = s.sz - fz - 1, zFrom = L.porch[1] + 1;
@@ -538,30 +827,127 @@ public final class DojoKit {
             fill(px - 2, g, z, px + 2, g, z, path);
             for (int side : new int[]{-3, 3}) if (BuildStyle.hash(px + side, 0, z, 68) < 0.45) put(px + side, g, z, path);
         }
-        for (int z = zFrom + 2; z <= zEnd - 1 && garden >= 1; z += 5)
-            for (int x : new int[]{px - 4, px + 4}) {
-                put(x, g + 1, z, "minecraft:stone_brick_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]");
-                put(x, g + 2, z, "minecraft:lantern[hanging=false,waterlogged=false]");
-                put(x, g + 3, z, "minecraft:stone_brick_slab[type=bottom,waterlogged=false]");
+        if (garden <= 0) return;
+        // plot coordinates from here: the foundation box and the walk round it (one grass row from the foundation)
+        int X0 = fx, X1 = fx + L.footW - 1, Z0 = fz, Z1 = fz + L.porch[1] + 2, PX = fx + px;
+        int wx0 = X0 - 4, wx1 = X1 + 4, wz0 = Z0 - 4, wz1 = Z1 + 4;        // the walk's outer corners
+        int lastX = s.sx - 1 - SHELL, lastZ = s.sz - 1 - SHELL;
+
+        // ---- level 1: the walk, stone lanterns, trees
+        for (int z = wz0; z <= wz1; z++)
+            for (int x = wx0; x <= wx1; x++) {
+                boolean onWalk = x <= wx0 + 2 || x >= wx1 - 2 || z <= wz0 + 2 || z >= wz1 - 2;
+                if (!onWalk || !garden(x, z)) continue;
+                boolean edge = x == wx0 || x == wx1 || z == wz0 || z == wz1
+                        || ((x == wx0 + 2 || x == wx1 - 2) && z > wz0 + 2 && z < wz1 - 2)
+                        || ((z == wz0 + 2 || z == wz1 - 2) && x > wx0 + 2 && x < wx1 - 2);
+                gput(x, g, z, pathBlock(x, z, edge));
             }
-        // trees in the four corners of the plot (refined: two kinds; masterwork: cherry)
-        if (garden >= 2) {
-            String[] kinds = garden >= 3 ? new String[]{"cherry", "cherry", "cherry", "cherry"} : new String[]{"cherry", "oak", "oak", "cherry"};
-            int[][] at = {{-fx + 7, -fz + 7}, {s.sx - fx - 8, -fz + 7}, {-fx + 7, s.sz - fz - 9}, {s.sx - fx - 8, s.sz - fz - 9}};
-            for (int i = 0; i < 4; i++) {
-                Structure t = SceneKit.tree(SceneKit.SPECIES.get(kinds[i]), 1.35, 680 + i + garden).toStructure();
-                int[] bb = t.bounds();
-                int tcx = (bb[0] + bb[3]) / 2, tcz = (bb[2] + bb[5]) / 2;
-                s.paste(t, fx + at[i][0] - tcx, g + 1 - bb[1], fz + at[i][1] - tcz, false);
+        for (int x = wx0 + 6; x <= wx1 - 6; x += 12) {                 // on the grass row between walk and hall
+            toro(x, Z0 - 1);
+            if (Math.abs(x - PX) > 4) toro(x, Z1 + 1);
+        }
+        for (int z = wz0 + 6; z <= wz1 - 6; z += 12) { toro(X0 - 1, z); toro(X1 + 1, z); }
+        for (int z = fz + zFrom + 2; z <= lastZ; z += 5) for (int x : new int[]{PX - 4, PX + 4}) toro(x, z);
+        String corner = garden >= 3 ? "cherry" : "oak";
+        int[][] corners = {{SHELL + 4, SHELL + 4}, {lastX - 4, SHELL + 4}, {SHELL + 4, lastZ - 3}, {lastX - 4, lastZ - 3}};
+        for (int i = 0; i < 4; i++) tree(corner, 1.2, 680 + i, corners[i][0], corners[i][1]);
+        int midW = (SHELL + wx0) / 2, midE = (wx1 + lastX) / 2;
+        for (int z : new int[]{Z0 + 8, Z1 - 10}) {
+            tree("birch", 0.9, 690 + z, midW, z);
+            tree("birch", 0.9, 691 + z, midE, z);
+        }
+        if (garden < 2) return;
+
+        // ---- level 2: the pond in the east strip, the pavilion behind the hall, benches
+        int pcx = midE, pcz = (Z0 + Z1) / 2;
+        double rx = (lastX - wx1 - 2) / 2.0, rz = (Z1 - Z0) / 2.0 - 12;
+        for (int z = pcz - (int) rz - 3; z <= pcz + (int) rz + 3; z++)
+            for (int x = wx1 + 1; x <= lastX; x++) {
+                double n = BuildStyle.noise(x * 0.3, 0, z * 0.3, 484) * 0.35;
+                double d = Math.hypot((x - pcx) / rx, (z - pcz) / rz) + n - 0.15;
+                if (d <= 1.0) {
+                    gput(x, g - 2, z, "minecraft:clay");
+                    gput(x, g - 1, z, "minecraft:water[level=0]");
+                    gput(x, g, z, "minecraft:water[level=0]");
+                    if (BuildStyle.hash(x, 5, z, 484) < 0.12) gput(x, g + 1, z, "minecraft:lily_pad");
+                } else if (d <= 1.3) {
+                    double h = BuildStyle.hash(x, 6, z, 484);
+                    gput(x, g, z, h < 0.4 ? "minecraft:mossy_cobblestone" : h < 0.7 ? "minecraft:stone" : "minecraft:andesite");
+                    if (h > 0.86) gput(x, g + 1, z, "minecraft:mossy_cobblestone");
+                }
             }
+        bench(pcx - 1, pcz - (int) rz - 5, 3, true, "south");
+        bench(pcx - 1, pcz + (int) rz + 5, 3, true, "north");
+        // the pavilion: a raised wooden floor, four posts, a slab roof, benches facing in, a lantern
+        int gz0 = SHELL + 1, gz1 = wz0 - 1, gx0 = PX - 3, gx1 = PX + 3;
+        for (int x = gx0; x <= gx1; x++) for (int z = gz0; z <= gz1; z++) gput(x, g, z, b("J"));
+        for (int x = PX - 1; x <= PX + 1; x++) for (int z = gz1 + 1; z < wz0 + 3; z++) gput(x, g, z, pathBlock(x, z, false));
+        for (int[] c : new int[][]{{gx0, gz0}, {gx1, gz0}, {gx0, gz1}, {gx1, gz1}})
+            for (int y = g + 1; y <= g + 3; y++) gput(c[0], y, c[1], b("P"));
+        for (int x = gx0 - 1; x <= gx1 + 1; x++) for (int z = gz0 - 1; z <= gz1 + 1; z++)
+            gput(x, g + 4, z, "minecraft:dark_oak_slab[type=" + (x == gx0 - 1 || x == gx1 + 1 || z == gz0 - 1 || z == gz1 + 1 ? "bottom" : "top") + ",waterlogged=false]");
+        gput(PX, g + 4, (gz0 + gz1) / 2, "minecraft:dark_oak_planks");
+        gput(PX, g + 3, (gz0 + gz1) / 2, b("L").replace("hanging=false", "hanging=true"));
+        bench(gx0 + 1, gz0 + 1, gz1 - gz0 - 1, false, "east");
+        bench(gx1 - 1, gz0 + 1, gz1 - gz0 - 1, false, "west");
+        // benches either side of the main path, facing it, clear of the landing point
+        bench(PX - 7, wz1 + 2, 3, false, "east");
+        bench(PX + 7, wz1 + 2, 3, false, "west");
+        if (garden < 3) return;
+
+        // ---- level 3: the sparring yard, banners, full planting, the torii
+        int yz0 = Z0 + 18, yz1 = Z1 - 22, yx0 = SHELL + 1, yx1 = wx0 - 1;
+        for (int z = yz0; z <= yz1; z++) for (int x = yx0; x <= yx1; x++) {
+            boolean border = x == yx0 || x == yx1 || z == yz0 || z == yz1;
+            gput(x, g, z, border ? "minecraft:stripped_spruce_wood[axis=y]"
+                    : BuildStyle.hash(x, 7, z, 484) < 0.3 ? "minecraft:packed_mud" : "minecraft:coarse_dirt");
+            for (int y = g + 1; y <= g + 12; y++) if (garden(x, z) && !s.isAirOrVoid(x, y, z) && s.get(x, y, z).contains("leaves")) s.set(x, y, z, Structure.AIR);
         }
-        if (garden >= 3) {
-            int z = zEnd - 4;
-            for (int x : new int[]{px - 4, px + 4}) fill(x, g + 1, z, x, g + 7, z, b("G"));
-            fill(px - 6, g + 8, z, px + 6, g + 8, z, "minecraft:polished_blackstone");
-            fill(px - 4, g + 6, z, px + 4, g + 6, z, b("G"));
-            put(px, g + 7, z, b("G"));
-        }
+        for (int z = yz0 + 3; z <= yz1 - 3; z += 5)
+            for (int x : new int[]{yx0 + 2, yx1 - 2}) {
+                for (int y = g + 1; y <= g + 3; y++) gput(x, y, z, "minecraft:stripped_spruce_log[axis=y]");
+                gput(x, g + 2, z - 1, "minecraft:spruce_fence[east=false,north=false,south=true,waterlogged=false,west=false]");
+                gput(x, g + 2, z + 1, "minecraft:spruce_fence[east=false,north=true,south=false,waterlogged=false,west=false]");
+                gput(x, g + 4, z, "minecraft:stripped_spruce_wood[axis=y]");
+            }
+        for (int z : new int[]{yz0 + 1, yz1 - 1}) gput((yx0 + yx1) / 2, g + 1, z, "minecraft:hay_block[axis=y]");
+        standingBanner(yx1, yz0, 12);
+        standingBanner(yx1, yz1, 12);
+        // the dojo's banners: by the main path, at the walk's corners, by the torii
+        int tz = lastZ - 1;
+        for (int x : new int[]{PX - 6, PX + 6}) { standingBanner(x, Z1 + 1, 0); standingBanner(x, tz, 0); }
+        standingBanner(wx0 - 1, wz0 - 1, 14);
+        standingBanner(wx1 + 1, wz0 - 1, 2);
+        standingBanner(wx0 - 1, wz1 + 1, 10);
+        standingBanner(wx1 + 1, wz1 + 1, 6);
+        // the torii over the main path
+        for (int x : new int[]{PX - 4, PX + 4}) for (int y = g + 1; y <= g + 7; y++) s.set(x, y, tz, b("G"));
+        for (int x = PX - 6; x <= PX + 6; x++) s.set(x, g + 8, tz, "minecraft:polished_blackstone");
+        for (int x = PX - 4; x <= PX + 4; x++) s.set(x, g + 6, tz, b("G"));
+        s.set(PX, g + 7, tz, b("G"));
+        // trees: cherries behind the hall and at the ends of the side strips, bamboo in the back corners
+        for (int x : new int[]{X0 + 10, X0 + 28, X1 - 28, X1 - 10}) tree("cherry", 1.0, 700 + x, x, (SHELL + wz0) / 2);
+        tree("cherry", 0.95, 711, midE, Z1 - 2);
+        tree("azalea", 1.0, 712, midW, Z1 - 2);
+        for (int[] c : new int[][]{{SHELL + 9, SHELL + 1}, {lastX - 10, SHELL + 1}})
+            for (int i = 0; i < 14; i++) {
+                int bx = c[0] + (int) (BuildStyle.hash(i, 1, c[0], 484) * 4), bz = c[1] + (int) (BuildStyle.hash(i, 2, c[0], 484) * 5);
+                int hgt = 4 + (int) (BuildStyle.hash(i, 3, c[0], 484) * 4);
+                if (!s.isAirOrVoid(bx, g + 1, bz)) continue;
+                for (int y = g + 1; y < g + 1 + hgt; y++) gput(bx, y, bz, "minecraft:bamboo[age=1,leaves=" + (y >= g + hgt - 1 ? "large" : y >= g + hgt - 2 ? "small" : "none") + ",stage=0]");
+            }
+        // bushes and flowers on the grass everywhere else
+        for (int z = SHELL; z <= lastZ; z++)
+            for (int x = SHELL; x <= lastX; x++) {
+                if (!garden(x, z) || nearSpawn(x, z) || !s.get(x, g, z).startsWith("minecraft:grass_block") || !s.isAirOrVoid(x, g + 1, z)) continue;
+                double h = BuildStyle.hash(x, 8, z, 484), n = BuildStyle.noise(x * 0.12, 0, z * 0.12, 485);
+                boolean inner = x == X0 - 1 || x == X1 + 1 || z == Z0 - 1 || z == Z1 + 1;
+                if (inner) {
+                    if (h < 0.5) gput(x, g + 1, z, h < 0.2 ? "minecraft:flowering_azalea" : "minecraft:azalea");
+                } else if (h < 0.28 * (0.6 + n)) gput(x, g + 1, z, "minecraft:grass");
+                else if (h < 0.28 * (0.6 + n) + 0.07) gput(x, g + 1, z, BuildKit.FLOWERS[(int) (BuildStyle.hash(x, 9, z, 484) * BuildKit.FLOWERS.length)]);
+            }
     }
 
     // ------------------------------------------------------------------ pictures
