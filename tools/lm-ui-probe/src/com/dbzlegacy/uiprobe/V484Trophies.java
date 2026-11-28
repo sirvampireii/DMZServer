@@ -217,8 +217,7 @@ public final class V484Trophies {
 
             hall(player, lvl, note);
         } catch (Throwable t) {
-            note.accept("V484 TROPHY ERROR: FAIL | " + t);
-            com.mojang.logging.LogUtils.getLogger().error("V484 trophies", t);
+            note.accept("V484 TROPHY ERROR: FAIL | " + t + " at " + java.util.Arrays.toString(java.util.Arrays.copyOf(t.getStackTrace(), Math.min(4, t.getStackTrace().length))));
         } finally {
             DojoPlacer.finishNow();
             for (DojoStore.Dojo d : new ArrayList<>(MADE)) {
