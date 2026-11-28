@@ -25,6 +25,9 @@ public final class DojoLayout {
     public static final String STRUCTURES = "data/legacymechanics/structures/dojo/";
 
     public int sx, sy, sz, floorY, ceilY, ringSize, planPx;
+    /** 4.8.4: the hall's shape version (1 before the mezzanine); part of every build signature, so a new shape
+     *  rebuilds each dojo once. */
+    public int hallVersion = 1;
     public int[] foundation, balcony, hall, planOrigin, planSize;
     public double[] spawn, spectate;
     public final List<int[]> rings = new ArrayList<>();
@@ -74,6 +77,7 @@ public final class DojoLayout {
             l.ceilY = o.get("ceilY").getAsInt();
             l.ringSize = o.get("ringSize").getAsInt();
             l.planPx = o.get("planPx").getAsInt();
+            l.hallVersion = o.has("hallVersion") ? o.get("hallVersion").getAsInt() : 1;
             l.foundation = ints(o.getAsJsonArray("foundation"));
             l.balcony = ints(o.getAsJsonArray("balcony"));
             l.hall = ints(o.getAsJsonArray("hall"));

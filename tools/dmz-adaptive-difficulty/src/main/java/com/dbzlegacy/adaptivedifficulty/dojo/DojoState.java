@@ -30,6 +30,14 @@ public final class DojoState {
      * changes the signature, so the next build check puts it on its plinth (no part is rebuilt for it).
      */
     public int trophies;
+    /** 4.8.4: the hall shape this plot is (or should be) built as: {@link DojoLayout#hallVersion}; a signature
+     *  without it was built as shape 1, so a dojo built before the mezzanine rebuilds once, whole. */
+    public int hall = currentHall();
+
+    static int currentHall() {
+        DojoLayout l = DojoLayout.get();
+        return l == null ? 1 : l.hallVersion;
+    }
 
     /** 4.8.2: the banner part of a dojo with no pick (and of every build made before 4.8.2). */
     public static final String NO_BANNER = "-";
@@ -101,7 +109,8 @@ public final class DojoState {
 
     public String signature() {
         return "v2|t=" + tier + "|s=" + style + "|a=" + arenas + "|" + training + "|" + meditation + "|" + trophy + "|"
-                + quarters + "|" + spectator + "|" + garden + (trophies == 0 ? "" : "|tr=" + trophies) + "|b=" + banner;
+                + quarters + "|" + spectator + "|" + garden + (trophies == 0 ? "" : "|tr=" + trophies) + "|b=" + banner
+                + "|h=" + hall;
     }
 
     /**
@@ -126,12 +135,16 @@ public final class DojoState {
             s.spectator = Integer.parseInt(p[8]);
             s.garden = Integer.parseInt(p[9]);
             s.banner = NO_BANNER;
-            // 4.8.4: the optional parts by name: "tr=" (trophies on display, only when there are some) then "b="
+            s.hall = 1;
+            // 4.8.4: the optional parts by name: "tr=" (trophies on display), "b=" (banner), "h=" (hall shape; none
+            // means built before the mezzanine)
             for (int i = 10; i < p.length; i++) {
                 if (p[i].startsWith("b=") && p[i].length() > 2) {
                     s.banner = p[i].substring(2);
                 } else if (p[i].startsWith("tr=")) {
                     s.trophies = Integer.parseInt(p[i].substring(3));
+                } else if (p[i].startsWith("h=")) {
+                    s.hall = Integer.parseInt(p[i].substring(2));
                 }
             }
             return s;

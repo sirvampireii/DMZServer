@@ -210,6 +210,7 @@ public final class UiProbe {
             V484Trophies.run(player, this::note);
             V484Shell.run(player, this::note);
             V484Rules.run(player, this::note);
+            V484Hall.run(player, this::note);
         } else if ("v484trophies".equals(set)) {
             // 4.8.4 A, F alone; with a real client (no -Duiprobe.norender) the trophy hall is screenshotted after.
             boolean shots = System.getProperty("uiprobe.norender") == null;
@@ -224,6 +225,10 @@ public final class UiProbe {
         } else if ("v484rules".equals(set)) {
             // 4.8.4 B, C, G, M alone: room boosts, ranked gate 5, board spar free heal and keep-in (some checks need ticks).
             V484Rules.run(player, this::note);
+        } else if ("v484hall".equals(set)) {
+            // 4.8.4 E, K alone: the mezzanine and the garden, read back from the placed blocks, then in-game shots.
+            V484Hall.run(player, this::note);
+            finalSteps = V484Hall.FINAL;
         } else {
             note("ONLY unknown check set " + set + ": FAIL");
         }
@@ -675,6 +680,8 @@ public final class UiProbe {
         V484Shell.run(player, this::note);
         // 4.8.4 B, C, G, M (also alone with -Duiprobe.only=v484rules or v484); its tick steps run before the shots.
         V484Rules.run(player, this::note);
+        // 4.8.4 E, K: the mezzanine and the garden (also alone with -Duiprobe.only=v484hall, with screenshots).
+        V484Hall.run(player, this::note);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
@@ -2543,6 +2550,10 @@ public final class UiProbe {
                     finalStep--;                    // waiting for a war phase: ask again in a second
                     finalWait = 20;
                 }
+                write("uiprobe-script.txt", scriptLog.toString(), false);
+            }
+            case "hall" -> {
+                V484Hall.step(player, st[1], this::note);
                 write("uiprobe-script.txt", scriptLog.toString(), false);
             }
             case "hud" -> hudFinal(st[1]);

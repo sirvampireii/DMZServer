@@ -43,7 +43,7 @@
       ],
       "y": 1,
       "floors": 2,
-      "floorH": 6,
+      "floorH": 8,
       "roof": "hip",
       "pitch": 0.6,
       "eaves": 4,
@@ -89,7 +89,7 @@
     }
   ],
   "dojo": {
-    "_comment": "Foundation coordinates: x / z from the north-west corner of parts[0] (the 89 x 73 foundation terrace). LM places rings, rooms and landing points from these; DojoKit (tools/fx) builds the interior from them. Room keys are LM's upgrade ids (DojoCatalog).",
+    "_comment": "Foundation coordinates: x / z from the north-west corner of parts[0] (the 89 x 73 foundation terrace). LM places rings, rooms and landing points from these; DojoKit (tools/fx) builds the interior from them. Room keys are LM's upgrade ids (DojoCatalog). LM 4.8.4: the hall body is two 8-layer storeys (16 high), so the rooms keep one storey and a mezzanine runs over them: 'mezzanine.z' is the walkway along the front of the south wing (north to south, its rail on the first row), 'mezzanine.side' the gallery up the east wall that joins the spectator balcony.",
     "hall": [
       3,
       3,
@@ -171,6 +171,16 @@
       44,
       5
     ],
-    "margin": 14
+    "margin": 14,
+    "mezzanine": {
+      "z": [
+        47,
+        49
+      ],
+      "side": [
+        83,
+        84
+      ]
+    }
   }
 }

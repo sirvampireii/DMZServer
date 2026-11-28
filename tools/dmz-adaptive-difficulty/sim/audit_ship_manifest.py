@@ -2229,6 +2229,53 @@ def main() -> int:
           and all(('"' + t + ' ') in r84_probe for t in ("MEDITATION", "TRAINING", "RANKED GATE", "FREE HEAL",
                                                          "KEEP-IN"))
           and '"v484rules".equals(set)' in r84_up and "V484Rules.run(player, this::note);" in r84_up)
+    print("\n--- § lm 4.8.4 E K (hall: mezzanine, garden) ---")
+    import json as _j484
+    r484 = MOD / "src/main/resources/data/legacymechanics"
+    i484 = _j484.loads((r484 / "dojo/index.json").read_text(encoding="utf-8"))
+    kit484 = read(MOD / "tools/fx/DojoKit.java")
+    w484 = read(SRC / "dojo/DojoWorld.java")
+    pl484 = read(SRC / "dojo/DojoPlacer.java")
+    st484 = read(SRC / "dojo/DojoState.java")
+    lay484 = read(SRC / "dojo/DojoLayout.java")
+    b484 = i484.get("boxes", {})
+    check("E: the hall is raised (ceiling 15+ layers over the floor, a taller plot) and the index says its shape (hallVersion 2)",
+          i484["ceilY"] - i484["floorY"] >= 15 and i484["size"][1] >= 54 and i484.get("hallVersion") == 2
+          and all('"floorH": 8' in read(MOD / ("tools/dojo/hall_t%d.json" % t)) for t in (1, 2, 3)))
+    check("E: each room's box is its ground floor up to the mezzanine floor, '<room>_upper' the space above; meditation stays ground floor",
+          all(r in b484 and r + "_upper" in b484 and b484[r][0][4] == i484["mezzanineY"]
+              and b484[r + "_upper"][0][1] == i484["mezzanineY"] + 1 for r in ("training_hall", "meditation", "trophy_hall", "quarters"))
+          and len(b484["meditation"]) == 1)
+    check("E: LM clears and rebuilds a room's upper box with it, and a new hall shape rebuilds every dojo once, whole",
+          'List<int[]> upper = l.boxes.get(part + "_upper");' in pl484 and "List<int[]> boxes = boxesOf(l, e.getKey());" in pl484
+          and "was.hall != now.hall" in pl484 and '"|h=" + hall' in st484
+          and 'l.hallVersion = o.has("hallVersion") ? o.get("hallVersion").getAsInt() : 1;' in lay484)
+    check("E: the trophy hall exports six plinth spots (kept air) for LM's trophies; the export lint checks them",
+          len(i484.get("trophyPlinths", [])) == 6 and len(i484.get("trophyPlaques", [])) == 6
+          and "plinth spot not air" in kit484 and '"trophyPlinths\\": ["' in kit484)
+    ids484 = {c["id"] for c in i484.get("checks", [])}
+    check("E: the mezzanine is built and checkable: walkway + stairs, east gallery to the balcony, training gallery, tea room, elite desks, double-height trophy hall with war banners, doors open",
+          {"walkway_floor", "walkway_stairs", "link_floor", "gallery_rail", "tea_shelves", "desk_1", "desk_2",
+           "trophy_banner", "trophy_open_high", "door_training_hall", "door_quarters"} <= ids484
+          and all(k in i484.get("views", {}) for k in ("walkway", "tea", "desks", "trophy", "gallery", "link")))
+    check("E: the text map shows both floors (upper: balcony, walkway, gallery, tea room, trophies open above, elite desks)",
+          'UPPER_FLOOR = "Upper floor (mezzanine):"' in w484 and 'GROUND_FLOOR = "Ground floor:"' in w484
+          and 'new Cell("Tea room", DojoCatalog.MEDITATION, 0)' in w484 and 'new Cell("Elite desks", DojoCatalog.QUARTERS, 0)' in w484
+          and "rows(out, UPPER, d, highlight, preview);" in w484)
+    g484 = r484 / "structures/dojo"
+    check("K: all 45 garden pieces re-exported (15 sets x garden_1-3) and in the index",
+          all((g484 / ("t%d_%s" % (t, st)) / ("garden_%d.nbt" % lv)).is_file()
+              and ("t%d_%s/garden_%d" % (t, st, lv)) in i484["pieces"]
+              for t in (1, 2, 3) for st in ("none", "ki", "melee", "strike", "evasion") for lv in (1, 2, 3)))
+    check("K: the garden adds by level: 1 walk + stone lanterns + trees, 2 pond + seating, 3 sparring posts + banners + planting",
+          all(c in ids484 for c in ("garden_lantern", "garden_walk", "garden_pond", "garden_bench", "garden_pavilion",
+                                    "garden_post", "garden_banner", "garden_torii"))
+          and {c["id"]: c["level"] for c in i484["checks"]}.get("garden_pond") == 2
+          and {c["id"]: c["level"] for c in i484["checks"]}.get("garden_post") == 3
+          and "if (garden < 2) return;" in kit484 and "if (garden < 3) return;" in kit484)
+    check("K: garden pieces stay in the garden boxes and off the barrier band; the Visit landing point stays clear (export lint)",
+          "static final int SHELL = 3;" in kit484 and "boolean nearSpawn(int x, int z)" in kit484
+          and "the Visit landing point is not clear" in kit484 and "cells outside its boxes" in kit484)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
@@ -2340,8 +2387,7 @@ def main() -> int:
           and "DojoService.identityChangeProblem(d, DojoCatalog.BANNER_CHANGE_COST)" in q_edit)
     # B: the built hall flies the picked banner.
     check("B: the build signature has a banner part; a banner change rebuilds the hall",
-          # 4.8.4: the optional parts (trophies, banner) are read by name, so a "tr=" part can sit before "b="
-          '"|b=" + banner;' in q_state and 'if (p[i].startsWith("b=") && p[i].length() > 2) {' in q_state
+          '"|b=" + banner' in q_state and 'if (p[i].startsWith("b=") && p[i].length() > 2) {' in q_state  # 4.8.4: "|h=" follows
           and "if (was != null && !was.banner.equals(now.banner)) {" in q_placer
           and "job.banner = DojoPlacer.design(d);" in q_world
           and "DojoWorld.ensureBuilt(p.m_20194_(), d);" in q_ds)
@@ -3138,7 +3184,7 @@ def main() -> int:
           and '"rings": [' in p68_index and '"spawn": [' in p68_index and '"balcony": [' in p68_index)
     check("a new dojo is the empty hall with one sparring mat; an upgrade rebuilds only its part (whole plot on a new tier or style)",
           'return "v2|t=" + tier + "|s=" + style + "|a=" + arenas' in p68_state
-          and "if (was == null || !was.key().equals(key)) {" in p68_place
+          and "if (was == null || !was.key().equals(key) || was.hall != now.hall) {" in p68_place  # 4.8.4: + hall shape
           and "steps.add(new Step(key + \"/base\", zero, boxes));" in p68_place
           and "Your hall starts with one ring; upgrades build into it." in p68_svc)  # 4.7.84 (X7): "ring"
     check("placed like DMZ's grounds: chunk tickets, a per-tick time budget, checks when the plot is done",

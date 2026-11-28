@@ -461,7 +461,7 @@ public final class DojoPlacer {
         if (was != null && !was.banner.equals(now.banner)) {
             was = null;                                 // 4.8.2: a new banner places the whole plot, like a new style
         }
-        if (was == null || !was.key().equals(key)) {
+        if (was == null || !was.key().equals(key) || was.hall != now.hall) {   // 4.8.4: a new hall shape places it all
             steps.add(new Step(key + "/base", zero, null));
             for (Map.Entry<String, Integer> e : want.entrySet()) {
                 addPiece(steps, l, key, e.getKey(), e.getValue());
@@ -472,7 +472,7 @@ public final class DojoPlacer {
         List<int[]> cleared = new ArrayList<>();
         for (Map.Entry<String, Integer> e : want.entrySet()) {
             if (!e.getValue().equals(had.get(e.getKey()))) {
-                List<int[]> boxes = l.boxes.get(e.getKey());
+                List<int[]> boxes = boxesOf(l, e.getKey());
                 steps.add(new Step(key + "/base", zero, boxes));
                 cleared.addAll(boxes);
             }
@@ -485,7 +485,7 @@ public final class DojoPlacer {
                 continue;
             }
             boolean touches = false;
-            for (int[] b : l.boxes.get(e.getKey())) {
+            for (int[] b : boxesOf(l, e.getKey())) {
                 for (int[] c : cleared) {
                     touches |= DojoLayout.meet(b, c);
                 }
@@ -495,6 +495,18 @@ public final class DojoPlacer {
             }
         }
         return steps;
+    }
+
+    /** 4.8.4: a part's boxes plus the space above a room ("&lt;room&gt;_upper": its loft, gallery or double height),
+     *  which is cleared and rebuilt with the room. */
+    static List<int[]> boxesOf(DojoLayout l, String part) {
+        List<int[]> upper = l.boxes.get(part + "_upper");
+        if (upper == null) {
+            return l.boxes.get(part);
+        }
+        List<int[]> all = new ArrayList<>(l.boxes.get(part));
+        all.addAll(upper);
+        return all;
     }
 
     private static void addPiece(List<Step> steps, DojoLayout l, String key, String part, int level) {
