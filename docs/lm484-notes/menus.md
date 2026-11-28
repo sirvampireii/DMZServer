@@ -206,3 +206,32 @@ and the live server (nothing was deployed). Other Dojo pages were not re-checked
 
 Dojo Home with the switcher is 260 px for the probe player. The trophies branch adds Home lines; recheck Home's
 height after the merge.
+
+### After the merge: Home and the trophy hall page in 300 px
+
+The combined run (`v484-all`) failed FIT: Dojo Home was 355-416 px with the trophies part's header and six lines plus
+the Hall % line and the N2 row, and `dojo_up:trophy_hall` was 327 px for a text client with the two-floor map.
+Fixes on `lm-484-menus`:
+
+- **Trophies page (`dojo_trophies`, registry item under Dojo Home).** It holds the full list from
+  `DojoTrophies.homeLines` (the header with the count, all six earned with the day or locked with the condition and
+  progress, and the build-the-trophy-hall hint). Home no longer prints those lines. Instead, Home's last row has
+  "Your dojos" on the left (only in 2+ dojos, the N2 place) and "Trophies - N of 6" on the right; this row is always
+  there. Back from the Trophies page follows the trail (to Dojo Home).
+- **Founding notice** is now one or two lines ("You founded X: one ring and 15 Dojo Points to start."), so the landing
+  Home with Your dojos fits. The old 4.7.84 audit check now looks for `": one ring"`.
+- **Maxed upgrade page, text clients:** nothing is left to build, so there is no star and no "Map: the starred part"
+  line, only the floor the part is on (`floorOf`: the upper floor for the balcony, else the ground floor).
+- **Audit and probes:**
+  - Audit: the trophies check "A: Trophies page (one tap from Dojo Home) lists all six..." requires the page and the
+    Home button, and no trophy lines in `openDojo`. The N2 count is 6 helper calls plus Home's inline cell.
+  - V484Trophies reads the list from `dojo_trophies` and checks the Home button count, 0 of 6 and 6 of 6. Its shot
+    script adds `trophies4-trophies-page`.
+  - V484Menus checks the Home last row and the Trophies page, and adds a screenshot of it. The switcher check allows
+    the Trophies cell on its row.
+- **Short title:** the mentor page has the short title "Masters". "Back to Masters & Disciples" (138 px) is wider than
+  a footer label (134 px), and the Trophies page reached from there read "Back to previous page".
+- **Result:** combined `-Duiprobe.only=v484` run on this branch (the integration merge plus these fixes):
+  `C:/Users/antho/DMZRig/results/v484-all-menus/v484/uiprobe-script.txt`, **151 PASS, 0 FAIL**. FIT passes over 95
+  pages. Screenshots are in the same folder (012 Home with "Your dojos" and "Trophies - 0 of 6", 016 the Trophies
+  page). The kit corpus has the `dojo_trophies` family and refreshed dojo pages from this run.

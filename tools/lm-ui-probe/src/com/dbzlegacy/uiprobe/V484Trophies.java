@@ -82,9 +82,14 @@ public final class V484Trophies {
             note.accept("V484 TROPHY a fresh dojo has no trophies and nothing on the plinths: " + pf(d.trophies.isEmpty()
                     && tagged(lvl, d) == 0 && DojoWorld.ready(d)) + " | " + d.builtSignature);
 
-            // ---- Dojo Home before: every trophy locked with its condition
-            String home = text(last(open(tm, "home")));
-            note.accept("V484 TROPHY Dojo Home lists all six locked with the condition: " + pf(home.contains("Trophies")
+            // ---- Dojo Home before: the Trophies button with the count; its page lists every trophy locked with its
+            // condition (4.8.4: the list moved off Home so Home fits 300 px)
+            String homePage = withButtons(last(open(tm, "home")));
+            note.accept("V484 TROPHY Dojo Home has Trophies - 0 of 6, one tap to the list: "
+                    + pf(homePage.contains("Trophies - 0 of 6") && homePage.contains("page:dojo_trophies")
+                    && !homePage.contains("First Blood")) + " | " + snip(homePage, "Trophies"));
+            String home = text(last(open(tm, "dojo_trophies")));
+            note.accept("V484 TROPHY the Trophies page lists all six locked with the condition: " + pf(home.contains("Trophies")
                     && home.contains("0 of 6 earned") && home.contains("First Blood - locked: win a war bout")
                     && home.contains("War Champion - locked: win a dojo war")
                     && home.contains("Flawless War - locked: win a war without losing a bout")
@@ -162,14 +167,15 @@ public final class V484Trophies {
             note.accept("V484 TROPHY display only: points, clout and TP untouched by the trophies: "
                     + pf(d.points == 0 && d.pointsEarnedTotal == 0) + " | points=" + d.points);
 
-            // ---- Dojo Home after
-            home = text(last(open(tm, "home")));
+            // ---- the Trophies page after
+            home = text(last(open(tm, "dojo_trophies")));
             String day = DojoTrophies.date(firstAt);
             boolean allEarned = home.contains("6 of 6 earned");
             for (Trophy t : Trophy.values()) {
                 allEarned &= home.contains(t.label + " - earned " + day);
             }
-            note.accept("V484 TROPHY Dojo Home shows all six earned with the day: " + pf(allEarned) + " | "
+            note.accept("V484 TROPHY the Trophies page shows all six earned with the day: " + pf(allEarned
+                    && withButtons(last(open(tm, "home"))).contains("Trophies - 6 of 6")) + " | "
                     + snip(home, "Trophies"));
 
             // ---- rebuild and a tier change: re-placed from the record, never doubled
@@ -338,6 +344,7 @@ public final class V484Trophies {
         {"v484", "tp"}, {"wait", "160"}, {"say", "uirecord trophies1-hall"}, {"wait", "40"},
         {"v484", "tp2"}, {"wait", "60"}, {"say", "uirecord trophies2-plaques"}, {"wait", "40"},
         {"open", "dojo", "home"}, {"wait", "60"}, {"say", "uirecord trophies3-dojo-home"}, {"wait", "20"},
+        {"open", "dojo", "dojo_trophies"}, {"wait", "60"}, {"say", "uirecord trophies4-trophies-page"}, {"wait", "20"},
         {"v484", "cleanup"}, {"wait", "20"}, {"say", "uiquit"},
     };
 
@@ -520,6 +527,11 @@ public final class V484Trophies {
             lines.append(p.linesJson());
         }
         return lines.toString().replaceAll("§.", "").replaceAll("\\s+", " ");
+    }
+
+    /** {@link #text} plus the buttons (ids and labels), for checks on a page's buttons. */
+    static String withButtons(GuiOpenPacket p) {
+        return p == null ? "" : (text(p) + " " + p.buttonsJson()).replaceAll("§.", "");
     }
 
     static String snip(String s, String from) {

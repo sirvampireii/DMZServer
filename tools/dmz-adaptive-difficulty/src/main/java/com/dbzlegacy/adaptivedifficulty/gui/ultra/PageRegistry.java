@@ -232,6 +232,8 @@ public final class PageRegistry {
         item("dojo", "dojo_promote_ask:**", "Make elite", "dojo|dojo_members");
         // 4.8.4 (N1): a disciple reopens their closed dojo from their master's dojo Home.
         item("dojo", "dojo_reopen_ask", "Reopen dojo", "dojo|home");
+        // 4.8.4: the six trophies, one tap from Home.
+        item("dojo", "dojo_trophies", "Trophies", "dojo|home");
         item("dojo", "dojo_elites", "Members", "dojo|home");
         item("dojo", "dojo_close", "Close dojo", "dojo|home");
         item("dojo", "dojo_roster", "Members", "dojo|home");
@@ -374,6 +376,8 @@ public final class PageRegistry {
         shortTitle("dojo", "dojo_list_wars:**", "War wins");
         shortTitle("spar", "board_post", "Post");
         shortTitle("dojo", "dojo_settings", "Settings");
+        // 4.8.4 (N4): "Back to Masters & Disciples" is wider than a footer label.
+        shortTitle("dojo", "mentor", "Masters");
         shortTitle("dojo", "dojo_members:**", "Members");
         shortTitle("dojo", "dojo_view:**", "Dojo");
         shortTitle("dojo", "dojo_style_pick", "Style");
