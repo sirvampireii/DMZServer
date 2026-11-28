@@ -233,6 +233,15 @@ public final class UiProbe {
         } else if ("v484menus".equals(set)) {
             // 4.8.4 (H, I, J, N) alone: maxed upgrade page, tap-a-name promote, banner with no item, dojo navigation.
             V484Menus.run(player, this::note, this::keepAll);
+        } else if ("v485".equals(set)) {
+            // 4.8.5: every V485 set together (no screenshots).
+            V485Hud.run(player, this::note);
+        } else if ("v485hud".equals(set)) {
+            // 4.8.5 E2, E3, E5, E6 alone; with a real client (no -Duiprobe.norender) the toasts and chip are shot.
+            V485Hud.run(player, this::note);
+            if (System.getProperty("uiprobe.norender") == null) {
+                finalSteps = V485Hud.FINAL;
+            }
         } else {
             note("ONLY unknown check set " + set + ": FAIL");
         }
@@ -703,6 +712,8 @@ public final class UiProbe {
         V484Hall.run(player, this::note);
         // 4.8.4 (H, I, J): maxed upgrade page, tap-a-name promote, banner with no item (also -Duiprobe.only=v484menus).
         V484Menus.run(player, this::note, this::keepAll);
+        // 4.8.5 E2, E3, E5, E6: dojo HUD toasts and spar chip lines (also -Duiprobe.only=v485hud or v485).
+        V485Hud.run(player, this::note);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
@@ -2585,6 +2596,10 @@ public final class UiProbe {
                 write("uiprobe-script.txt", scriptLog.toString(), false);
             }
             case "hud" -> hudFinal(st[1]);
+            case "hud485" -> {
+                V485Hud.step(player, st[1], this::note);
+                write("uiprobe-script.txt", scriptLog.toString(), false);
+            }
             case "guidereset" -> {
                 guideReset();
                 note("FINAL guide reset done=" + guideDone());
@@ -4413,6 +4428,12 @@ public final class UiProbe {
         String layout = rest.contains(" ") ? rest.substring(rest.indexOf(' ') + 1) : "";
         if (got.equals("-")) {
             got = "";
+        }
+        if (tag.startsWith("v485")) {
+            // 4.8.5: the dojo HUD shots are scored by their own part.
+            V485Hud.clientReport(tag, got, layout, this::note);
+            write("uiprobe-script.txt", scriptLog.toString(), false);
+            return;
         }
         if (!layout.isEmpty()) {
             note("HUD LAYOUT " + tag + " on screen, no overlaps, Momentum above the action bar: "
