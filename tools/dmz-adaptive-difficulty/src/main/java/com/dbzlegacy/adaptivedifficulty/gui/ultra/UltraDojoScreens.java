@@ -834,12 +834,17 @@ public final class UltraDojoScreens {
         int rings = DojoService.arenas(d);
         stats.add(UltraStyle.labelValue("Members", (1 + DojoService.disciples(d).size()) + " of "
                 + (1 + DojoCatalog.disciplesAllowed(DojoService.tier(d, DojoCatalog.CAPACITY)))) + UltraStyle.LABEL
-                + " - " + UltraStyle.labelValue("Hall", DojoCatalog.lookName(DojoCatalog.lookTier(DojoCatalog.ARENA,
-                rings)) + ", " + rings(rings)));
+                + " - " + UltraStyle.labelValue("Rings", rings + " of " + DojoCatalog.MAX_ARENAS));
+        // 4.8.4 (Part F): the hall's look follows the share of every upgrade tier owned, with the next threshold.
+        stats.add(UltraStyle.labelValue("Hall", hallPercentLine(d)));
         stats.add(master && noBanner
                 ? UltraStyle.labelValue("Banner", DojoFounding.bannerText(d) + ", first pick free")
                 : UltraStyle.labelValue("Banner", DojoFounding.bannerText(d)));
         hallPlan(spec, player, d, stats);
+        // 4.8.4 (Part A): the six trophies, earned (with the day) or locked (with what earns it).
+        for (String l : com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.homeLines(d)) {
+            spec.line(l);
+        }
         spec.buttonsAfterLines();
         // 4.7.85: two rows of three.
         if (canJoinWar) {
@@ -1045,8 +1050,20 @@ public final class UltraDojoScreens {
     /** The hall as it is now, in words: its look and its rings. */
     static String hallLine(Dojo d) {
         int rings = DojoService.arenas(d);
-        return DojoCatalog.lookName(DojoCatalog.lookTier(DojoCatalog.ARENA, rings)) + ", " + rings + " of "
+        return DojoCatalog.lookName(com.dbzlegacy.adaptivedifficulty.dojo.DojoState.of(d).tier) + ", " + rings + " of "
                 + DojoCatalog.MAX_ARENAS + " rings";
+    }
+
+    /**
+     * 4.8.4: the hall's look, the share of all upgrade tiers the dojo owns, and the share the next look needs
+     * ("refined, 41% of upgrades - masterwork at 67%").
+     */
+    static String hallPercentLine(Dojo d) {
+        com.dbzlegacy.adaptivedifficulty.dojo.DojoState s = com.dbzlegacy.adaptivedifficulty.dojo.DojoState.of(d);
+        int pct = s.percent();
+        int next = DojoCatalog.nextHallPercent(pct);
+        return DojoCatalog.lookName(s.tier) + ", " + pct + "% of upgrades - "
+                + (next < 0 ? "the top look" : DojoCatalog.lookName(s.tier + 1) + " at " + next + "%");
     }
 
     /**
@@ -1089,16 +1106,18 @@ public final class UltraDojoScreens {
         List<String> card = new ArrayList<>();
         card.add(UltraStyle.header(DojoCatalog.upgradeName(up)));
         String refit = null;
+        // 4.8.4 (Part F): the hall's look follows the share of all upgrade tiers owned, so any purchase can refit it.
+        com.dbzlegacy.adaptivedifficulty.dojo.DojoState hallNow = com.dbzlegacy.adaptivedifficulty.dojo.DojoState.of(d);
+        int hallAfter = maxed ? hallNow.tier : hallNow.next(up).tier;
+        if (hallAfter > hallNow.tier) {
+            refit = UltraStyle.LABEL + "This upgrade refits the whole hall in the " + DojoCatalog.lookName(hallAfter)
+                    + " look.";
+        }
         if (DojoCatalog.ARENA.equals(up)) {
-            card.add(UltraStyle.labelValue("Now", rings(t) + ", " + DojoCatalog.lookName(DojoCatalog.lookTier(up, t))
-                    + " hall"));
+            card.add(UltraStyle.labelValue("Now", rings(t) + ", " + DojoCatalog.lookName(hallNow.tier) + " hall"));
             if (!maxed) {
-                card.add(UltraStyle.labelValue("After", rings(t + 1) + ", "
-                        + DojoCatalog.lookName(DojoCatalog.lookTier(up, t + 1)) + " hall"));
-                if (DojoCatalog.lookTier(up, t + 1) > DojoCatalog.lookTier(up, t)) {
-                    refit = UltraStyle.LABEL + "This ring refits the whole hall in the "
-                            + DojoCatalog.lookName(DojoCatalog.lookTier(up, t + 1)) + " look.";
-                }
+                card.add(UltraStyle.labelValue("After", rings(t + 1) + ", " + DojoCatalog.lookName(hallAfter)
+                        + " hall"));
             }
         } else if (DojoCatalog.CAPACITY.equals(up)) {
             card.add(UltraStyle.labelValue("Now", DojoCatalog.disciplesAllowed(t) + " disciples"));

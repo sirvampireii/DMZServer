@@ -2050,6 +2050,61 @@ def main() -> int:
     check("mods.toml loads LM on both sides", p58_toml.count('side = "BOTH"') >= 2
           and 'modId = "kaipath"' not in p58_toml
           and "LmNativeSelfTest.run();" in p58_bridge)
+    print("\n--- § lm 4.8.4 A F ---")
+    q84_tr = read(SRC / "dojo/DojoTrophies.java")
+    q84_store = read(SRC / "dojo/DojoStore.java")
+    q84_lay = read(SRC / "dojo/DojoLayout.java")
+    q84_state = read(SRC / "dojo/DojoState.java")
+    q84_cat = read(SRC / "dojo/DojoCatalog.java")
+    q84_world = read(SRC / "dojo/DojoWorld.java")
+    q84_war = read(SRC / "dojo/DojoWar.java")
+    q84_board = read(SRC / "dojo/BoardSpar.java")
+    q84_svc = read(SRC / "dojo/DojoService.java")
+    q84_ui = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    q84_probe_dir = ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe"
+    q84_probe = (q84_probe_dir / "UiProbe.java").read_text(encoding="utf-8")
+    # A: six display-only trophies on the dojo record, awarded once, placed by code after every build
+    check("A: six trophies (First Blood, War Champion, Flawless War, Spar Host 100, Ranked Force 100, Season Champion)",
+          all(t in q84_tr for t in ('FIRST_BLOOD("first_blood"', 'WAR_CHAMPION("war_champion"',
+                                    'FLAWLESS_WAR("flawless_war"', 'SPAR_HOST("spar_host"',
+                                    'RANKED_FORCE("ranked_force"', 'SEASON_CHAMPION("season_champion"'))
+          and "SPAR_HOST_SPARS = 100;" in q84_tr and "RANKED_FORCE_WINS = 100;" in q84_tr)
+    check("A: trophies live on the dojo record (id, when, which dojo); a dojo-level ranked-win counter",
+          "public List<Trophy> trophies = new ArrayList<>();" in q84_store and "public int memberRankedWins;" in q84_store
+          and all(f in q84_store for f in ('public String id = "";', "public long at;", 'public String dojo = "";',
+                                           'public String dojoName = "";')))
+    check("A: awarded once (re-earning does nothing); display only (no points, clout, TP or prestige)",
+          "if (d == null || t == null || has(d, t)) {" in q84_tr
+          and not any(x in q84_tr for x in ("DojoService.earn(", "DojoService.clout(", "awardTp", "Prestige",
+                                            "points +=", ".points ")))
+    check("A: unlock hooks: bout win, war end (loser score 0 = flawless), hosted spars, ranked win, season top",
+          "DojoTrophies.onWarBoutWon(server, wdojo);" in q84_war
+          and "DojoTrophies.onWarWon(server, win, w.winnerDojo.equals(w.fromDojo) ? w.toScore : w.fromScore);" in q84_war
+          and "DojoTrophies.onHosted(null, host);" in q84_board and "DojoTrophies.onRankedWin(null, wd);" in q84_board
+          and "DojoTrophies.onSeasonTop(null, all.get(0));" in q84_svc
+          and q84_svc.index("DojoTrophies.onSeasonTop(null, all.get(0));")
+          < q84_svc.index("d.cloutHistory.put(String.valueOf(endedSeason), d.clout);"))
+    check("A: placed by code after every build (plinth, item display with a fixed UUID, waxed plaque), not structures",
+          "DojoTrophies.place(level, cur);" in q84_world and 'UUID.nameUUIDFromBytes(("lm-trophy|"' in q84_tr
+          and "is_waxed:1b" in q84_tr and "Blocks.f_50160_" in q84_tr and "minecraft:item_display" in q84_tr
+          and "s.trophies = DojoTrophies.mask(d);" in q84_state and '"|tr=" + trophies' in q84_state)
+    check("A: plinth spots from index.json trophyPlinths, with a fallback from the trophy hall box",
+          'o.has("trophyPlinths")' in q84_lay and 'fallbackPlinths(l.boxes.get("trophy_hall"), l.floorY)' in q84_lay
+          and "public java.util.List<int[]> trophyPlinths" in q84_lay)
+    check("A: Dojo Home lists all six, earned with the day or locked with the condition",
+          "DojoTrophies.homeLines(d)" in q84_ui and '" - locked: "' in q84_tr and '" - earned "' in q84_tr)
+    # F: hall tier by upgrade share
+    check("F: hall tier from the share of all upgrade tiers (denominator from the catalog), 34 / 66 splits",
+          "HALL_REFINED_PCT = 34;" in q84_cat and "HALL_MASTERWORK_ABOVE_PCT = 66;" in q84_cat
+          and "n += maxTier(id);" in q84_cat
+          and "lookTier(DojoCatalog.ARENA" not in q84_state and "lookTier(DojoCatalog.ARENA" not in q84_ui)
+    check("F: recomputed from stored upgrades every time (buy, reopen, first load) before the signature compare",
+          q84_state.count("s.tier = s.hallTier();") == 2 and "DojoState now = DojoState.of(d);" in q84_world)
+    check("F: Dojo Home Hall line shows the share and the next threshold",
+          'labelValue("Hall", hallPercentLine(d))' in q84_ui and '"% of upgrades - "' in q84_ui)
+    check("probe: V484 trophies checks wired (full run, -Duiprobe.only=v484 and v484trophies)",
+          (q84_probe_dir / "V484Trophies.java").is_file() and q84_probe.count("V484Trophies.run(player, this::note);") >= 2
+          and '"v484trophies".equals(set)' in q84_probe)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
@@ -2161,7 +2216,8 @@ def main() -> int:
           and "DojoService.identityChangeProblem(d, DojoCatalog.BANNER_CHANGE_COST)" in q_edit)
     # B: the built hall flies the picked banner.
     check("B: the build signature has a banner part; a banner change rebuilds the hall",
-          '"|b=" + banner;' in q_state and 's.banner = p.length > 10 && p[10].startsWith("b=")' in q_state
+          # 4.8.4: the optional parts (trophies, banner) are read by name, so a "tr=" part can sit before "b="
+          '"|b=" + banner;' in q_state and 'if (p[i].startsWith("b=") && p[i].length() > 2) {' in q_state
           and "if (was != null && !was.banner.equals(now.banner)) {" in q_placer
           and "job.banner = DojoPlacer.design(d);" in q_world
           and "DojoWorld.ensureBuilt(p.m_20194_(), d);" in q_ds)
@@ -2945,9 +3001,10 @@ def main() -> int:
     p68_hub = read(SRC / "gui/ultra/UltraHubScreens.java")
     p68_index = read(res / "dojo/index.json")
     structs = res / "structures/dojo"
-    check("one ring to start, up to 6; the hall's look follows the rings; upgrades with basic / refined / masterwork looks",
+    # 4.8.4 (Part F): the hall's look follows the share of all upgrade tiers owned, not the rings.
+    check("one ring to start, up to 6; the hall's look follows the upgrade share (4.8.4); basic / refined / masterwork looks",
           "MAX_ARENAS = 6;" in p68_cat and "d.upgrades.put(DojoCatalog.ARENA, 1);" in p68_svc
-          and "s.tier = DojoCatalog.lookTier(DojoCatalog.ARENA, s.arenas);" in p68_state
+          and "s.tier = s.hallTier();" in p68_state
           and "static String[] palette(int look)" not in p68_build)
     check("one Japanese hall from the mod-toolkit: a base and 24 pieces per hall tier and style, and the plot index",
           all((structs / ("t%d_%s" % (t, st)) / "base.nbt").is_file() for t in (1, 2, 3)

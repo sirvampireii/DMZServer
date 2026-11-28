@@ -548,6 +548,7 @@ public final class DojoWar {
         }
         Dojo wdojo = DojoService.byMaster(wd);
         DojoService.earn(wdojo, DojoCatalog.Earn.WAR_BOUT);
+        DojoTrophies.onWarBoutWon(server, wdojo);               // 4.8.4: First Blood
         DojoService.clout(wdojo, "warbout", DojoCatalog.CLOUT_WAR_BOUT, 0);
         for (UUID u : new UUID[] {r.x, r.y}) {
             DojoStore.PlayerRecord rec = store().player(u.toString(), name(r, u));
@@ -592,6 +593,8 @@ public final class DojoWar {
         Dojo lose = DojoService.byMaster(w.winnerDojo.equals(w.fromDojo) ? w.toDojo : w.fromDojo);
         if (win != null) {
             win.warWins++;
+            // 4.8.4: War Champion; Flawless War when the losing side won no bout
+            DojoTrophies.onWarWon(server, win, w.winnerDojo.equals(w.fromDojo) ? w.toScore : w.fromScore);
             DojoService.earn(win, DojoCatalog.Earn.WAR_WIN);
             DojoService.clout(win, "warwin", DojoCatalog.CLOUT_WAR_WIN, 0);
         }

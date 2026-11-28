@@ -205,6 +205,16 @@ public final class UiProbe {
         if ("v483".equals(set)) {
             // 4.8.3: the /lm admin subtrees (dojo; spar and rival; saga, skillcheck, goals, difficulty tier).
             v483Admin();
+        } else if ("v484".equals(set)) {
+            // 4.8.4 A, F: dojo trophies and the hall tier by upgrade share.
+            V484Trophies.run(player, this::note);
+        } else if ("v484trophies".equals(set)) {
+            // 4.8.4 A, F alone; with a real client (no -Duiprobe.norender) the trophy hall is screenshotted after.
+            boolean shots = System.getProperty("uiprobe.norender") == null;
+            V484Trophies.run(player, this::note, shots);
+            if (shots) {
+                finalScript = V484Trophies.SHOTS;
+            }
         } else {
             note("ONLY unknown check set " + set + ": FAIL");
         }
@@ -650,6 +660,8 @@ public final class UiProbe {
         v88Commands();
         // 4.8.3: the /lm admin subtrees (also alone with -Duiprobe.only=v483).
         v483Admin();
+        // 4.8.4 A, F: dojo trophies and the hall tier by upgrade share (also with -Duiprobe.only=v484trophies).
+        V484Trophies.run(player, this::note);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
@@ -1886,6 +1898,8 @@ public final class UiProbe {
     }
 
     private boolean finalPhase;
+    /** 4.8.4: the final phase's steps: {@link #FINAL}, or a short set's own (only-mode screenshots). */
+    private String[][] finalScript = FINAL;
     private int finalStep;
     private int finalWait;
 
@@ -2477,12 +2491,12 @@ public final class UiProbe {
             finalWait--;
             return;
         }
-        if (finalStep >= FINAL.length) {
+        if (finalStep >= finalScript.length) {
             write("uiprobe-script.txt", scriptLog.toString(), false);
             player = null;
             return;
         }
-        String[] st = FINAL[finalStep++];
+        String[] st = finalScript[finalStep++];
         switch (st[0]) {
             case "wait" -> finalWait = Integer.parseInt(st[1]);
             case "trialcheck" -> {
@@ -2503,6 +2517,7 @@ public final class UiProbe {
             case "custom" -> customFinal(st[1]);
             case "part" -> partFinal(st[1]);
             case "dojo" -> dojoFinal(st[1]);
+            case "v484" -> V484Trophies.finalStep(player, st[1], this::note);
             case "hud" -> hudFinal(st[1]);
             case "guidereset" -> {
                 guideReset();

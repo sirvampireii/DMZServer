@@ -102,6 +102,24 @@ public final class DojoStore {
          * dojo starts with its free rename available. The free rename skips the cost and the cooldown and starts none.
          */
         public boolean freeRenameUsed;
+        /**
+         * 4.8.4: ranked board spars won by this dojo's members while in it, counted once per win on the ranked-win
+         * path (the Ranked Force trophy reads it; never a sum over members' records).
+         */
+        public int memberRankedWins;
+        /**
+         * 4.8.4: the trophies this dojo earned (display only: no stat, TP or prestige effect), each once. Kept on a
+         * close and reopen (the record stays); gone with a disband (the record is deleted).
+         */
+        public List<Trophy> trophies = new ArrayList<>();
+    }
+
+    /** 4.8.4: one earned trophy: which ({@link DojoTrophies.Trophy} id), when, and the dojo that earned it. */
+    public static final class Trophy {
+        public String id = "";
+        public long at;
+        public String dojo = "";
+        public String dojoName = "";
     }
 
     /** One player's dojo-side record. */
@@ -257,6 +275,9 @@ public final class DojoStore {
         }
         if (d.bonus == null) {
             d.bonus = "";
+        }
+        if (d.trophies == null) {
+            d.trophies = new ArrayList<>();
         }
         d.upgrades.putIfAbsent(DojoCatalog.ARENA, 1);
         if (d.upgrades.get(DojoCatalog.ARENA) < 1) {

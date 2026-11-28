@@ -675,6 +675,9 @@ public final class DojoService {
     public static void onSeasonAdvanced(int endedSeason, int newSeason) {
         List<Dojo> all = new ArrayList<>(store().dojos.values());
         all.sort(Comparator.comparingInt((Dojo d) -> -d.clout));
+        if (!all.isEmpty()) {
+            DojoTrophies.onSeasonTop(null, all.get(0));         // 4.8.4: Season Champion, before the clout is archived
+        }
         for (Dojo d : all) {
             d.cloutHistory.put(String.valueOf(endedSeason), d.clout);
             d.clout = 0;

@@ -4,10 +4,10 @@ import com.dbzlegacy.adaptivedifficulty.dojo.DojoStore.Dojo;
 import java.util.Locale;
 
 /**
- * LM 4.7.68: what a dojo's plot looks like, the way DojoKit (the mod-toolkit export) builds it: the hall tier (it
- * follows the rings: 1-2 basic, 3-4 refined, 5-6 masterwork), the style ("none" until the master picks one), the
- * number of rings, and the level of each room. Stored as a signature on the dojo once it is built, so a purchase
- * rebuilds only what changed.
+ * LM 4.7.68: what a dojo's plot looks like, the way DojoKit (the mod-toolkit export) builds it: the hall tier (4.8.4:
+ * from the share of every upgrade tier the dojo owns, {@link DojoCatalog#hallTier}: under 34% basic, 34-66% refined,
+ * above masterwork), the style ("none" until the master picks one), the number of rings, and the level of each room.
+ * Stored as a signature on the dojo once it is built, so a purchase rebuilds only what changed.
  */
 public final class DojoState {
     public int tier = 1;
@@ -20,6 +20,16 @@ public final class DojoState {
      * stale and rebuilds it.
      */
     public String banner = NO_BANNER;
+    /**
+     * 4.8.4: disciple capacity level (0..5). Not drawn and not in the signature (the hall tier it feeds is), but it
+     * counts toward the hall tier's share of upgrade tiers.
+     */
+    public int capacity;
+    /**
+     * 4.8.4: the trophies the hall shows, one bit per {@link DojoTrophies.Trophy} (ordinal). A newly earned trophy
+     * changes the signature, so the next build check puts it on its plinth (no part is rebuilt for it).
+     */
+    public int trophies;
 
     /** 4.8.2: the banner part of a dojo with no pick (and of every build made before 4.8.2). */
     public static final String NO_BANNER = "-";
@@ -28,7 +38,6 @@ public final class DojoState {
     public static DojoState of(Dojo d) {
         DojoState s = new DojoState();
         s.arenas = Math.max(1, Math.min(DojoCatalog.MAX_ARENAS, DojoService.arenas(d)));
-        s.tier = DojoCatalog.lookTier(DojoCatalog.ARENA, s.arenas);
         DojoCatalog.Style st = d == null ? null : DojoCatalog.Style.of(d.style);
         s.style = st == null ? "none" : st.name().toLowerCase(Locale.ROOT);
         s.training = level(d, DojoCatalog.TRAINING);
@@ -38,7 +47,25 @@ public final class DojoState {
         s.spectator = level(d, DojoCatalog.SPECTATOR);
         s.garden = level(d, DojoCatalog.GARDEN);
         s.banner = bannerKey(d);
+        s.capacity = Math.max(0, Math.min(DojoCatalog.MAX_CAPACITY_LEVEL, DojoService.tier(d, DojoCatalog.CAPACITY)));
+        s.trophies = DojoTrophies.mask(d);
+        s.tier = s.hallTier();                          // 4.8.4: recomputed from the stored upgrades every time
         return s;
+    }
+
+    /** 4.8.4: every upgrade tier this state owns (rings, room tiers, capacity steps). */
+    public int ownedTiers() {
+        return arenas + training + meditation + trophy + quarters + spectator + garden + capacity;
+    }
+
+    /** 4.8.4: {@link #ownedTiers()} as a whole percentage of every upgrade tier in the catalog. */
+    public int percent() {
+        return DojoCatalog.hallPercent(ownedTiers());
+    }
+
+    /** 4.8.4: the hall tier this state's upgrades earn (basic 1, refined 2, masterwork 3). */
+    public int hallTier() {
+        return DojoCatalog.hallTier(percent());
     }
 
     /**
@@ -74,7 +101,7 @@ public final class DojoState {
 
     public String signature() {
         return "v2|t=" + tier + "|s=" + style + "|a=" + arenas + "|" + training + "|" + meditation + "|" + trophy + "|"
-                + quarters + "|" + spectator + "|" + garden + "|b=" + banner;
+                + quarters + "|" + spectator + "|" + garden + (trophies == 0 ? "" : "|tr=" + trophies) + "|b=" + banner;
     }
 
     /**
@@ -98,7 +125,15 @@ public final class DojoState {
             s.quarters = Integer.parseInt(p[7]);
             s.spectator = Integer.parseInt(p[8]);
             s.garden = Integer.parseInt(p[9]);
-            s.banner = p.length > 10 && p[10].startsWith("b=") && p[10].length() > 2 ? p[10].substring(2) : NO_BANNER;
+            s.banner = NO_BANNER;
+            // 4.8.4: the optional parts by name: "tr=" (trophies on display, only when there are some) then "b="
+            for (int i = 10; i < p.length; i++) {
+                if (p[i].startsWith("b=") && p[i].length() > 2) {
+                    s.banner = p[i].substring(2);
+                } else if (p[i].startsWith("tr=")) {
+                    s.trophies = Integer.parseInt(p[i].substring(3));
+                }
+            }
             return s;
         } catch (RuntimeException e) {
             return null;
@@ -122,18 +157,21 @@ public final class DojoState {
             case DojoCatalog.QUARTERS -> quarters;
             case DojoCatalog.SPECTATOR -> spectator;
             case DojoCatalog.GARDEN -> garden;
+            case DojoCatalog.CAPACITY -> capacity;
             default -> 0;
         };
     }
 
-    /** This state with one more level of {@code upgrade} (the hall tier follows the rings). */
+    /**
+     * This state with one more level of {@code upgrade}. 4.8.4: the hall tier is recomputed from the share of upgrade
+     * tiers owned after it, so any purchase that crosses 34% or 66% refits the hall.
+     */
     public DojoState next(String upgrade) {
         DojoState s = parse(signature());
+        s.capacity = capacity;
         switch (upgrade) {
-            case DojoCatalog.ARENA -> {
-                s.arenas = Math.min(DojoCatalog.MAX_ARENAS, arenas + 1);
-                s.tier = DojoCatalog.lookTier(DojoCatalog.ARENA, s.arenas);
-            }
+            case DojoCatalog.ARENA -> s.arenas = Math.min(DojoCatalog.MAX_ARENAS, arenas + 1);
+            case DojoCatalog.CAPACITY -> s.capacity = Math.min(DojoCatalog.MAX_CAPACITY_LEVEL, capacity + 1);
             case DojoCatalog.TRAINING -> s.training = Math.min(3, training + 1);
             case DojoCatalog.MEDITATION -> s.meditation = Math.min(3, meditation + 1);
             case DojoCatalog.TROPHY -> s.trophy = Math.min(3, trophy + 1);
@@ -142,6 +180,7 @@ public final class DojoState {
             case DojoCatalog.GARDEN -> s.garden = Math.min(3, garden + 1);
             default -> { }
         }
+        s.tier = s.hallTier();
         return s;
     }
 

@@ -426,6 +426,9 @@ public final class DojoWorld {
                 }
             }
             afterBuild(level, plot, master);
+            if (cur != null && cur.plot == plot) {
+                DojoTrophies.place(level, cur);         // 4.8.4: earned trophies on their plinths after every build
+            }
         });
         job.banner = DojoPlacer.design(d);              // 4.8.2: the hall's banner spots fly the picked banner
         DojoPlacer.submit(job);
