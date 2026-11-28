@@ -84,7 +84,7 @@ public final class V484Trophies {
 
             // ---- Dojo Home before: the Trophies button with the count; its page lists every trophy locked with its
             // condition (4.8.4: the list moved off Home so Home fits 300 px)
-            String homePage = text(last(open(tm, "home")));
+            String homePage = withButtons(last(open(tm, "home")));
             note.accept("V484 TROPHY Dojo Home has Trophies - 0 of 6, one tap to the list: "
                     + pf(homePage.contains("Trophies - 0 of 6") && homePage.contains("page:dojo_trophies")
                     && !homePage.contains("First Blood")) + " | " + snip(homePage, "Trophies"));
@@ -175,7 +175,7 @@ public final class V484Trophies {
                 allEarned &= home.contains(t.label + " - earned " + day);
             }
             note.accept("V484 TROPHY the Trophies page shows all six earned with the day: " + pf(allEarned
-                    && text(last(open(tm, "home"))).contains("Trophies - 6 of 6")) + " | "
+                    && withButtons(last(open(tm, "home"))).contains("Trophies - 6 of 6")) + " | "
                     + snip(home, "Trophies"));
 
             // ---- rebuild and a tier change: re-placed from the record, never doubled
@@ -527,6 +527,11 @@ public final class V484Trophies {
             lines.append(p.linesJson());
         }
         return lines.toString().replaceAll("§.", "").replaceAll("\\s+", " ");
+    }
+
+    /** {@link #text} plus the buttons (ids and labels), for checks on a page's buttons. */
+    static String withButtons(GuiOpenPacket p) {
+        return p == null ? "" : (text(p) + " " + p.buttonsJson()).replaceAll("§.", "");
     }
 
     static String snip(String s, String from) {
