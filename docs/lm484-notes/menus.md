@@ -229,3 +229,9 @@ Fixes on `lm-484-menus`:
     script adds `trophies4-trophies-page`.
   - V484Menus checks the Home last row and the Trophies page, and adds a screenshot of it. The switcher check allows
     the Trophies cell on its row.
+- **Short title:** the mentor page has the short title "Masters". "Back to Masters & Disciples" (138 px) is wider than
+  a footer label (134 px), and the Trophies page reached from there read "Back to previous page".
+- **Result:** combined `-Duiprobe.only=v484` run on this branch (the integration merge plus these fixes):
+  `C:/Users/antho/DMZRig/results/v484-all-menus/v484/uiprobe-script.txt`, **151 PASS, 0 FAIL**. FIT passes over 95
+  pages. Screenshots are in the same folder (012 Home with "Your dojos" and "Trophies - 0 of 6", 016 the Trophies
+  page). The kit corpus has the `dojo_trophies` family and refreshed dojo pages from this run.
