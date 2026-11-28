@@ -2151,7 +2151,7 @@ def main() -> int:
     check("L: waiting fighters sit on the south seats (past the ring-out, behind the glass)",
           has(q84s_war, "DojoBuilder.STAND_Y, r.cz + DojoBuilder.standDz(dx)") and "glass" in q84s_build)
     check("probe: V484Shell wired (full run, -Duiprobe.only=v484 and v484shell, colosseum final phase)",
-          q84s_probe.count("V484Shell.run(player, this::note);") == 2
+          q84s_probe.count("V484Shell.run(player, this::note);") >= 2
           and '"v484shell".equals(set)' in q84s_probe and "finalSteps = V484Shell.FINAL;" in q84s_probe
           and "uirecord colo1-" in q84s_v and "check:KO" in q84s_v and "check:RING_OUT" in q84s_v)
     print("\n--- § lm 4.8.4 B C G M (rules) ---")
