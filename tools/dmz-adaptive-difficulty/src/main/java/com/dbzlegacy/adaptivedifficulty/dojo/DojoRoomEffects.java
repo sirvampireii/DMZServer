@@ -53,6 +53,8 @@ public final class DojoRoomEffects {
 
     /** The exact instances this class added, per player (identity: only these are ever taken back). */
     static final Map<UUID, MobEffectInstance> OWN_TP = new ConcurrentHashMap<>();
+    /** 4.8.5 fix: the meditation room's MASTERY_GAIN instance per player, read by the BOOST pill only (never removed). */
+    static final Map<UUID, MobEffectInstance> OWN_MASTERY = new ConcurrentHashMap<>();
 
     // ------------------------------------------------------------------ pure rules (self-tested)
 
@@ -147,10 +149,39 @@ public final class DojoRoomEffects {
     }
 
     /**
-     * 4.8.5 (E1): the room boosts {@code p} gets where they stand now, by the same rules {@link #apply} uses (so the
-     * pill and the effect never disagree; stepping out of the room or off the plot makes it NONE).
+     * 4.8.5 fix (E1): the room effect is really on the player: {@link #apply} would put it on now (no such effect, or
+     * a weaker one), or the effect they carry is the very instance the room put on. An equal or stronger bought boost
+     * is never the room's own, so it shows no room line.
+     */
+    public static boolean landed(Integer currentAmp, boolean currentIsRoomOwn, int amp) {
+        return currentIsRoomOwn || shouldApply(currentAmp, amp);
+    }
+
+    private static boolean landed(ServerPlayer p, MobEffect effect, int amp, Map<UUID, MobEffectInstance> own) {
+        if (effect == null) {
+            return false;
+        }
+        MobEffectInstance cur = p.m_21124_(effect);
+        MobEffectInstance mine = own.get(p.m_20148_());
+        return landed(cur == null ? null : cur.m_19564_(), cur != null && cur == mine, amp);
+    }
+
+    /**
+     * 4.8.5 (E1): the room boosts that are on {@code p} where they stand now: the room rules {@link #apply} uses, and
+     * (fix) only where the room effect is really on them, so the pill never claims a boost a bought one blocked.
+     * Stepping out of the room or off the plot makes it NONE on the next pulse.
      */
     public static Active active(ServerPlayer p) {
+        Active rule = ruleActive(p);
+        if (!rule.any()) {
+            return rule;
+        }
+        return new Active(rule.meditation() && landed(p, MainEffects.MASTERY_GAIN.get(), MEDITATION_AMP, OWN_MASTERY),
+                rule.training() && landed(p, MainEffects.TP_GAIN.get(), TRAINING_AMP, OWN_TP));
+    }
+
+    /** The room rules alone (member, plot, room box, tier, not in a bout): what {@link #apply} tries to give. */
+    public static Active ruleActive(ServerPlayer p) {
         Dojo d = ownPlotDojo(p);
         if (d == null) {
             return Active.NONE;
@@ -250,10 +281,11 @@ public final class DojoRoomEffects {
             return;
         }
         boolean bout = fighting(p.m_20148_());
-        Active a = active(p);
+        Active a = ruleActive(p);
         MobEffect mastery = MainEffects.MASTERY_GAIN.get();
         if (a.meditation()) {
-            refresh(p, mastery, MEDITATION_AMP, null);
+            // OWN_MASTERY only tells the BOOST pill which instance is the room's; it is never taken back.
+            refresh(p, mastery, MEDITATION_AMP, OWN_MASTERY);
         }
         MobEffect tp = MainEffects.TP_GAIN.get();
         if (a.training()) {
@@ -280,6 +312,7 @@ public final class DojoRoomEffects {
     public static void forget(UUID id) {
         if (id != null) {
             OWN_TP.remove(id);
+            OWN_MASTERY.remove(id);
         }
     }
 
@@ -311,6 +344,15 @@ public final class DojoRoomEffects {
         if (!hudLines(new Active(true, true)).equals(List.of(HUD_MEDITATION, HUD_TRAINING))
                 || !hudLines(Active.NONE).isEmpty() || !hudLines(new Active(false, true)).equals(List.of(HUD_TRAINING))) {
             bad.add("room boost pill: meditation and training hall lines only while each applies");
+        }
+        // 4.8.5 fix: the line only where the room effect is really on the player (a bought equal-or-stronger boost
+        // blocks it; the room's own instance keeps it).
+        if (!landed(null, false, MEDITATION_AMP) || !landed(0, false, MEDITATION_AMP)
+                || landed(MEDITATION_AMP, false, MEDITATION_AMP) || landed(3, false, MEDITATION_AMP)
+                || !landed(MEDITATION_AMP, true, MEDITATION_AMP)
+                || landed(TRAINING_AMP, false, TRAINING_AMP) || !landed(1, false, TRAINING_AMP)
+                || !landed(TRAINING_AMP, true, TRAINING_AMP)) {
+            bad.add("room boost pill: no room line when an equal or stronger bought boost blocked the room effect");
         }
         return bad;
     }

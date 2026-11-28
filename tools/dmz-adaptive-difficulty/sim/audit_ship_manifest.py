@@ -2195,7 +2195,9 @@ def main() -> int:
           and "scale(mark.attacker(), entity, mark.factor(), effectMultiplier(entity), value)" in r84_mom
           and 'MainEffects.MASTERY_GAIN.get(), "mastery_gain")' in r84_mom
           and "Momentum" not in r84_fx.split("public final class DojoRoomEffects", 1)[1]
-          and "takeBack(p, mastery" not in r84_fx and "OWN_MASTERY" not in r84_fx
+          # 4.8.5 fix: OWN_MASTERY only tells the BOOST pill which instance is the room's; never taken back.
+          and "takeBack(p, mastery" not in r84_fx and "takeBack(p, MainEffects.MASTERY_GAIN" not in r84_fx
+          and "OWN_MASTERY)" not in r84_fx.split("private static boolean takeBack", 1)[1].split("public static void pulse", 1)[0]
           # 4.8.5 (E1): Momentum names the room only in the BOOST pill pulse, never in the hit scale.
           and "DojoRoomEffects" not in r84_mom.replace(
               "com.dbzlegacy.adaptivedifficulty.dojo.DojoRoomEffects.hudLines(player)", "")
@@ -2499,6 +2501,13 @@ def main() -> int:
           and 'HUD_TRAINING = "Training hall 2x TP";' in f85_fx
           and "public static Active active(ServerPlayer p) {" in f85_fx
           and "LmHud.hide(player, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.BOOST);" in f85_mom)
+    check("E1 fix: a room line only where the room effect really landed (an equal or stronger bought boost blocks it)",
+          "return currentIsRoomOwn || shouldApply(currentAmp, amp);" in f85_fx
+          and "rule.meditation() && landed(p, MainEffects.MASTERY_GAIN.get(), MEDITATION_AMP, OWN_MASTERY)" in f85_fx
+          and "rule.training() && landed(p, MainEffects.TP_GAIN.get(), TRAINING_AMP, OWN_TP)" in f85_fx
+          and "Active a = ruleActive(p);" in f85_fx
+          and "refresh(p, mastery, MEDITATION_AMP, OWN_MASTERY);" in f85_fx
+          and '"BOOSTFIX ' in f85_probe and f85_probe.count('line("BOOSTFIX ') == 7)
     check("E4: FIGHT pill line \"Friendly Fist saves left: N\" per fighter in a guarded board bout; none when FF is off",
           '"Friendly Fist saves left: " + left' in f85_board and '"No Friendly Fist saves left"' in f85_board
           and "String saves = com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.savesLine(player);" in f85_ss

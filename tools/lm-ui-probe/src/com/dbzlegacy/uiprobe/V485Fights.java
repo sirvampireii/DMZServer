@@ -406,6 +406,81 @@ public final class V485Fights {
                 + theirs.plot + " hud=" + LmHud.active(player));
     }
 
+    // ---- 4.8.5 fix (E1): the room line only where the room effect really landed (a bought boost can block it)
+
+    /** A bought boost as the global boosts put it on: a long effect at {@code amp} that the room did not add. */
+    private static MobEffectInstance bought(ServerPlayer p, MobEffect e, int amp) {
+        MobEffectInstance i = new MobEffectInstance(e, 20 * 600, amp, false, true, true);
+        p.m_21195_(e);
+        p.m_7292_(i);
+        return i;
+    }
+
+    private static boolean has(java.util.List<String> lines, String l) {
+        return lines.contains(l);
+    }
+
+    /** The disciple stands in the master's meditation room on the maxed plot (both room rules hold). */
+    private static void boostVsBought(MobEffect mg, MobEffect tg) {
+        // No bought boost: both lines, and they stay on the next pulse (the room's own instance keeps them).
+        clearFx(pupil);
+        DojoRoomEffects.apply(pupil);
+        DojoRoomEffects.apply(pupil);
+        java.util.List<String> none = DojoRoomEffects.hudLines(pupil);
+        line("BOOSTFIX no bought boost: the meditation and training hall lines show, and stay on the next pulse",
+                has(none, DojoRoomEffects.HUD_MEDITATION) && has(none, DojoRoomEffects.HUD_TRAINING)
+                        && Integer.valueOf(1).equals(amp(pupil, mg)) && Integer.valueOf(3).equals(amp(pupil, tg)),
+                none + " " + fx(pupil));
+        // Mastery: a bought 2x (amp 3, stronger) and a bought 1.5x (amp 1, equal) both block the meditation line.
+        clearFx(pupil);
+        MobEffectInstance m2 = bought(pupil, mg, 3);
+        DojoRoomEffects.apply(pupil);
+        java.util.List<String> l = DojoRoomEffects.hudLines(pupil);
+        line("BOOSTFIX bought 2x mastery in the meditation room: no meditation line, the bought effect stays",
+                !has(l, DojoRoomEffects.HUD_MEDITATION) && pupil.m_21124_(mg) == m2, l + " " + fx(pupil));
+        // The pill is the global (bought) lines then the room lines (Momentum.boostLines). With bought 2x mastery and
+        // bought 2x TP on, in the meditation room of a maxed plot, it is exactly the bought lines: no room line.
+        clearFx(pupil);
+        bought(pupil, mg, 3);
+        bought(pupil, tg, 3);
+        DojoRoomEffects.apply(pupil);
+        java.util.List<String> boughtLines = java.util.List.of("TP boost 2x 9:59", "Mastery boost 2x 9:59");
+        java.util.List<String> pill = com.dbzlegacy.adaptivedifficulty.progression.Momentum.boostLines(boughtLines,
+                DojoRoomEffects.hudLines(pupil));
+        line("BOOSTFIX the pill with bought 2x mastery and 2x TP in the meditation room shows only the bought lines",
+                pill.equals(boughtLines), pill + " " + fx(pupil));
+        clearFx(pupil);
+        MobEffectInstance m15 = bought(pupil, mg, 1);
+        DojoRoomEffects.apply(pupil);
+        l = DojoRoomEffects.hudLines(pupil);
+        line("BOOSTFIX bought 1.5x mastery (equal to the room's): no meditation line, the bought effect stays",
+                !has(l, DojoRoomEffects.HUD_MEDITATION) && pupil.m_21124_(mg) == m15, l + " " + fx(pupil));
+        // TP on the maxed plot: a bought 2x (amp 3, equal) and a stronger one (amp 5) block the training hall line;
+        // a weaker bought 1.5x (amp 1) is replaced by the room's 2x and the line shows.
+        clearFx(pupil);
+        MobEffectInstance t2 = bought(pupil, tg, 3);
+        DojoRoomEffects.apply(pupil);
+        l = DojoRoomEffects.hudLines(pupil);
+        line("BOOSTFIX bought 2x TP (equal to the hall's): no training hall line, the bought effect stays",
+                !has(l, DojoRoomEffects.HUD_TRAINING) && pupil.m_21124_(tg) == t2, l + " " + fx(pupil));
+        clearFx(pupil);
+        MobEffectInstance t3 = bought(pupil, tg, 5);
+        DojoRoomEffects.apply(pupil);
+        l = DojoRoomEffects.hudLines(pupil);
+        line("BOOSTFIX a stronger TP boost (amp 5): no training hall line, the boost stays",
+                !has(l, DojoRoomEffects.HUD_TRAINING) && pupil.m_21124_(tg) == t3, l + " " + fx(pupil));
+        clearFx(pupil);
+        bought(pupil, tg, 1);
+        DojoRoomEffects.apply(pupil);
+        DojoRoomEffects.apply(pupil);
+        l = DojoRoomEffects.hudLines(pupil);
+        line("BOOSTFIX a weaker bought 1.5x TP: the hall's 2x lands and its line shows (and stays)",
+                has(l, DojoRoomEffects.HUD_TRAINING) && Integer.valueOf(3).equals(amp(pupil, tg)), l + " " + fx(pupil));
+        // The pill never disagrees with the effect: whenever a room line shows, the effect at the room's level is on.
+        clearFx(pupil);
+        DojoRoomEffects.apply(pupil);
+    }
+
     // ---- A4 + E1: room boosts for members on the plot underfoot; the BOOST pill lines
 
     private static void rooms() {
@@ -421,6 +496,7 @@ public final class V485Fights {
                 Integer.valueOf(DojoRoomEffects.MEDITATION_AMP).equals(amp(pupil, mg)) && a.meditation(), fx(pupil));
         line("ROOMS a disciple on the master's plot with the hall maxed gets 2x TP (TP_GAIN amp 3)",
                 Integer.valueOf(DojoRoomEffects.TRAINING_AMP).equals(amp(pupil, tg)) && a.training(), fx(pupil));
+        boostVsBought(mg, tg);
         // A member who runs a dojo of their own too (the case the 4.8.4 lookup missed): the plot decides.
         SparStore s = SparStore.get();
         s.bond(mate.m_20148_()).mentorUuid = player.m_20148_().toString();

@@ -31,7 +31,11 @@ branch directly.
   training floor; a different hall shell per tier (low plain roof, unchanged, steep roof with a hip-roofed porch); a
   floor outline and rope for unbuilt rooms; style corner posts outside each ring's 12-block ring-out half; a small pond
   and benches in the level 1 garden. All structure pieces and upgrade pictures re-exported.
-- **E1.** BOOST pill: "Meditation ×1.5 mastery", "Training hall 2x TP" while they apply.
+- **E1.** BOOST pill: "Meditation ×1.5 mastery", "Training hall 2x TP" only while the room effect is really on the
+  player. Follow-up fix (audit finding 1): an equal or stronger bought boost blocks the room effect, and now also its
+  line. A line shows when the room would put its effect on now, or when the effect the player carries is the very
+  instance the room put on (so the line does not flicker off on the next pulse). The meditation instance is
+  remembered for this only; it is never taken back.
 - **E2.** Trophy toast (WAR) to the online members, with the trophy hall built or not wording.
 - **E3.** SPAR chip "Ranked in N more spars" during an unranked board bout while still gated.
 - **E4.** FIGHT pill "Friendly Fist saves left: N" per fighter in a guarded board bout; "No Friendly Fist saves left"
@@ -65,10 +69,21 @@ Per the owner's rule, only the changed flows and the edited pages (the Dojo upgr
 
 - build.sh: every audit passes.
 - Each part with a real client: fights 37/0, hud 37/0, design 23/0 (screenshots in `docs/lm485-rig/<part>/`).
-- Combined (`-Duiprobe.only=v485`, no client rendering): **85 PASS / 0 FAIL** (`docs/lm485-rig/all/uiprobe-script.txt`).
+- E1 fix (`v485fights`, `docs/lm485-rig/fights-fix/`): 42/0, including seven BOOSTFIX cases: no bought boost (both
+  lines, kept on the next pulse); bought 2x and bought 1.5x mastery (no meditation line, the bought effect kept); bought
+  2x TP and a stronger TP effect (no training hall line); a weaker bought 1.5x TP (the hall's 2x lands, line shows);
+  the composed pill with bought 2x mastery and 2x TP is exactly the bought lines.
+- Combined (`-Duiprobe.only=v485`, no client rendering): **92 PASS / 0 FAIL** after the fix (85/0 before it)
+  (`docs/lm485-rig/all/uiprobe-script.txt`).
   The only checks it lacks are the client-drawing and screenshot ones, which run in the solo runs above.
 - Not verified: a lethal mob hit live, the Time Chamber, a full-length live board bout, Dojo Points toasts from a real
   war (exercised through the helper).
+
+## Jar
+
+`LegacyMechanics-4.8.5.jar` sha256 `5619d2aefc193bad466cef1dbc16ff2a52e55da0f234facb09516e7102f5dcd5`. Version 4.8.5
+in `AdaptiveDifficultyMod.VERSION`, `mods.toml` (in the jar), `MANIFEST.MF` `Implementation-Version` (in the jar) and
+`plugin.yml`.
 
 ## Deploy
 
