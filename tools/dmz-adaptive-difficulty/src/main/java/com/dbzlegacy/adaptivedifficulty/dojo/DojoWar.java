@@ -550,7 +550,7 @@ public final class DojoWar {
             r.rec.toScore++;
         }
         Dojo wdojo = DojoService.byMaster(wd);
-        DojoService.earn(wdojo, DojoCatalog.Earn.WAR_BOUT);
+        DojoService.earn(wdojo, DojoCatalog.Earn.WAR_BOUT, "war bout win", winner);
         DojoTrophies.onWarBoutWon(server, wdojo);               // 4.8.4: First Blood
         DojoService.clout(wdojo, "warbout", DojoCatalog.CLOUT_WAR_BOUT, 0);
         for (UUID u : new UUID[] {r.x, r.y}) {
@@ -558,7 +558,7 @@ public final class DojoWar {
             Dojo d = DojoService.byMaster(r.dojoOf.getOrDefault(u, ""));
             if (!rec.firstWarFightPaid && d != null && !DojoService.isMaster(u, d)) {
                 rec.firstWarFightPaid = true;
-                DojoService.earn(d, DojoCatalog.Earn.MILESTONE);
+                DojoService.earn(d, DojoCatalog.Earn.MILESTONE, "a disciple's first war bout", u);
             }
         }
         store().markDirty();
@@ -598,7 +598,7 @@ public final class DojoWar {
             win.warWins++;
             // 4.8.4: War Champion; Flawless War when the losing side won no bout
             DojoTrophies.onWarWon(server, win, w.winnerDojo.equals(w.fromDojo) ? w.toScore : w.fromScore);
-            DojoService.earn(win, DojoCatalog.Earn.WAR_WIN);
+            DojoService.earn(win, DojoCatalog.Earn.WAR_WIN, "war win", r.seeds.toArray(new UUID[0]));
             DojoService.clout(win, "warwin", DojoCatalog.CLOUT_WAR_WIN, 0);
         }
         if (lose != null) {

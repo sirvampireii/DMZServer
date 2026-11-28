@@ -2355,6 +2355,58 @@ def main() -> int:
           not q84m_tb and 'p("dojo", "mentor", "Masters & Disciples", "dojo|home", "master apprentice");' in q84m_reg,
           ", ".join(f.name for f in q84m_tb))
     check("N: probe V484Menus navigation checks", 'line(note, "NAV"' in q84m_vt and "static void navigation(" in q84m_vt)
+    print("\n--- § lm 4.8.5 E2 E3 E5 E6 (dojo HUD) ---")
+    q85h_tr = read(SRC / "dojo/DojoTrophies.java")
+    q85h_svc = read(SRC / "dojo/DojoService.java")
+    q85h_board = read(SRC / "dojo/BoardSpar.java")
+    q85h_war = read(SRC / "dojo/DojoWar.java")
+    q85h_sys = read(SRC / "sparring/SparringSystem.java")
+    q85h_rt = read(SRC / "sparring/SparPlayerRuntime.java")
+    q85h_award = q85h_tr.split("public static boolean award(", 1)[-1].split("static DojoStore.Trophy record(", 1)[0]
+    q85h_probe_dir = ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe"
+    q85h_probe = (q85h_probe_dir / "UiProbe.java").read_text(encoding="utf-8")
+    q85h_vp = q85h_probe_dir / "V485Hud.java"
+    q85h_vt = q85h_vp.read_text(encoding="utf-8") if q85h_vp.exists() else ""
+    check("E2: trophy toast: award() sends the chat line through toastOrChat on the dojo toast (WAR), both wordings, "
+          "to the online master and disciples; it opens Dojo > Trophies",
+          "LmHud.toastOrChat(p, line," in q85h_award and "LmHud.WAR," in q85h_award
+          and "LmChat.send(p, line)" not in q85h_award and "TROPHIES_ACTION" in q85h_award
+          and 'TROPHIES_ACTION = "go:dojo|dojo_trophies";' in q85h_tr
+          and "It now stands in your trophy hall." in q85h_award and "Build the trophy hall to put it on display." in q85h_award
+          and "members.add(0, d.masterUuid);" in q85h_award)
+    q85h_earn = q85h_svc.split("public static int earn(Dojo d, DojoCatalog.Earn earn, String reason, UUID... earners)", 1)[-1][:400]
+    check("E5: earn(d, kind, reason, earners) toasts the grant after the daily cap; a 0 grant shows nothing",
+          "int grant = earn(d, earn);" in q85h_earn and "if (grant > 0) {" in q85h_earn
+          and "pointsNotice(d, grant, reason, earners);" in q85h_earn
+          and "LmHud.COINS, lines," in q85h_svc and "LmHud.ACCENT_CURRENCY" in q85h_svc
+          and '" Dojo Point" + (grant == 1 ? "" : "s")' in q85h_svc)
+    check("E5: who sees it: the dojo's master plus the earning members of that dojo, online; close grants add up",
+          "public static List<ServerPlayer> pointsViewers(Dojo d, UUID... earners)" in q85h_svc
+          and "members.contains(u.toString())" in q85h_svc and "POINTS_MERGE_MS = 1_500L;" in q85h_svc)
+    check("E5: every earn() call site names its reason (host, training, milestone; war bout, milestone, war win)",
+          'DojoService.earn(host, DojoCatalog.Earn.HOST, "hosted a spar", b.a, b.b);' in q85h_board
+          and 'DojoService.earn(d, DojoCatalog.Earn.TRAINING, "training with a disciple", b.a, b.b);' in q85h_board
+          and 'DojoService.earn(wd, DojoCatalog.Earn.MILESTONE, "a disciple\'s first ranked win", winner);' in q85h_board
+          and 'DojoService.earn(wdojo, DojoCatalog.Earn.WAR_BOUT, "war bout win", winner);' in q85h_war
+          and 'DojoService.earn(d, DojoCatalog.Earn.MILESTONE, "a disciple\'s first war bout", u);' in q85h_war
+          and 'DojoService.earn(win, DojoCatalog.Earn.WAR_WIN, "war win", r.seeds.toArray(new UUID[0]));' in q85h_war
+          and not re.search(r"DojoService\.earn\(\w+, DojoCatalog\.Earn\.\w+\);", q85h_board + q85h_war))
+    check("E3: unranked board bout: the spar chip reads 'Ranked in N more spars' only while still gated",
+          "rt.rankedGateLeft = ranked ? 0 : rankedGateLeft(p.m_20148_());" in q85h_sys
+          and "if (rt.active && !rt.boardRanked && rt.rankedGateLeft > 0 && lines.size() < max) {" in q85h_sys
+          and '"Ranked in " + left + " more spar" + (left == 1 ? "" : "s")' in q85h_sys
+          and "DojoCatalog.RANKED_GATE" in q85h_sys.split("public static int rankedGateLeft(", 1)[-1][:300])
+    check("E6: mentor spar: a persistent spar chip line for the whole session (both sides), the 6 s tip kept",
+          "rt.bondLine = bondLine(p, other, ranked);" in q85h_sys and "lines.add(rt.bondLine);" in q85h_sys
+          and "isSparringWithOwnMentor(other, p)" in q85h_sys and "training your apprentice" in q85h_sys
+          and 'tipA = UltraStyle.AQUA + "Mentor spar "' in q85h_sys
+          and 'bondLine = "";' in q85h_rt and "rankedGateLeft = 0;" in q85h_rt)
+    check("E: no new HUD element id and no client change (SPAR, COINS, WAR reused)",
+          "ELEMENTS = List.of(UNDERDOG, INSTINCT, TP, PENALTY, MOMENTUM, FIGHT, SPAR,\n            POTENTIAL, COINS, ELITE, "
+          "BOOST, WAR);" in read(SRC / "gui/ultra/LmHud.java"))
+    check("E: probe V485Hud wired under v485 and v485hud",
+          "V485Hud.run(" in q85h_probe and '"v485hud".equals(set)' in q85h_probe
+          and all(k in q85h_vt for k in ('"TROPHY', '"POINTS', '"GATE', '"MENTOR')))
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")

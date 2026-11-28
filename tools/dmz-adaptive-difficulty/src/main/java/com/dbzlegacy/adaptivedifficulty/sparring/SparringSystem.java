@@ -599,7 +599,39 @@ public final class SparringSystem {
             rt.boardRanked = ranked;
             rt.boardCredit = false;
             rt.boardPotential = !ranked && (p == a ? potentialA : potentialB);
+            ServerPlayer other = p == a ? b : a;
+            rt.bondLine = bondLine(p, other, ranked);
+            rt.rankedGateLeft = ranked ? 0 : rankedGateLeft(p.m_20148_());
+            // The start card's chip went out before these were known: send the chip with them now.
+            sparHud(p, other.m_7755_().getString(), rt, System.currentTimeMillis());
         }
+    }
+
+    /**
+     * 4.8.5 (E6): the persistent mentor-bond chip line, or "" when the two are not mentor and apprentice. The apprentice
+     * reads the bonus (+18% TP on a ranked spar, which pays TP; a friendly spar pays none); the mentor reads who it is.
+     */
+    public static String bondLine(ServerPlayer p, ServerPlayer other, boolean ranked) {
+        if (isSparringWithOwnMentor(p, other)) {
+            return UltraStyle.AQUA + "Mentor spar " + UltraStyle.DIM + (ranked
+                    ? "· +" + Math.round(SparCombat.MENTOR_SPAR_BONUS_PCT * 100) + "% TP"
+                    : "· training with your mentor");
+        }
+        if (isSparringWithOwnMentor(other, p)) {
+            return UltraStyle.AQUA + "Mentor spar " + UltraStyle.DIM + "· training your apprentice";
+        }
+        return "";
+    }
+
+    /** 4.8.5 (E3): counted friendly spars {@code id} still needs for ranked (0 once past the gate). */
+    public static int rankedGateLeft(java.util.UUID id) {
+        return Math.max(0, com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE
+                - com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.unranked(id));
+    }
+
+    /** 4.8.5 (E3): the chip line, "Ranked in N more spars". */
+    public static String rankedGateText(int left) {
+        return "Ranked in " + left + " more spar" + (left == 1 ? "" : "s");
     }
 
     private static void startSession(ServerPlayer a, ServerPlayer b) {
@@ -1222,6 +1254,14 @@ public final class SparringSystem {
         if (rt.graceUntil > now) {
             long left = Math.max(1L, (rt.graceUntil - now + 999L) / 1000L);
             lines.add(UltraStyle.YELLOW + "Recover within " + left + "s " + UltraStyle.DIM + "— " + rt.graceReason);
+        }
+        // 4.8.5 (E6, E3): lines that stay for the whole session, after the moment-to-moment ones (the chip holds 4).
+        int max = com.dbzlegacy.adaptivedifficulty.net.gui.NativeHudPacket.MAX_LINES;
+        if (rt.bondLine != null && !rt.bondLine.isEmpty() && lines.size() < max) {
+            lines.add(rt.bondLine);
+        }
+        if (rt.active && !rt.boardRanked && rt.rankedGateLeft > 0 && lines.size() < max) {
+            lines.add(UltraStyle.LABEL + rankedGateText(rt.rankedGateLeft));
         }
         return lines;
     }

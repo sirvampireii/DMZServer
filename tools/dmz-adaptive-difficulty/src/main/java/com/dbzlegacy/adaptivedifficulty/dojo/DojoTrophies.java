@@ -118,6 +118,9 @@ public final class DojoTrophies {
         return Integer.bitCount(mask(d));
     }
 
+    /** 4.8.5: the trophy toast opens Dojo &gt; Trophies. */
+    public static final String TROPHIES_ACTION = "go:dojo|dojo_trophies";
+
     /**
      * Give {@code d} trophy {@code t} if it has not got it: the record (now, this dojo), a line to members online, and
      * a build check so it goes up in the trophy hall. Re-earning a trophy later does nothing. True when it was new.
@@ -143,7 +146,11 @@ public final class DojoTrophies {
                 try {
                     ServerPlayer p = server.m_6846_().m_11259_(UUID.fromString(u));
                     if (p != null) {
-                        LmChat.send(p, line);
+                        // 4.8.5 (E2): a HUD player reads the same words as a dojo toast that opens the Trophies page.
+                        com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.toastOrChat(p, line,
+                                com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.WAR,
+                                com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.accentOf("dojo"), TROPHIES_ACTION,
+                                com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.WAR_TOAST_MS);
                     }
                 } catch (IllegalArgumentException ignored) {
                     // not a UUID: skip

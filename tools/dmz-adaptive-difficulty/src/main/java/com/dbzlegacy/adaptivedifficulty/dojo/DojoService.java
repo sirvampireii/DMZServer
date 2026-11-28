@@ -624,6 +624,95 @@ public final class DojoService {
         return grant;
     }
 
+    /**
+     * LM 4.8.5 (E5): {@link #earn} plus the Dojo Points toast. When the grant (after the daily cap) is above zero, the
+     * dojo's master and every member of {@code d} in {@code earners} who is online sees "+N Dojo Points - why" (a
+     * coins toast on the HUD, the same line in chat with the HUD off). A grant of 0 shows nothing. Returns the grant.
+     */
+    public static int earn(Dojo d, DojoCatalog.Earn earn, String reason, UUID... earners) {
+        int grant = earn(d, earn);
+        if (grant > 0) {
+            pointsNotice(d, grant, reason, earners);
+        }
+        return grant;
+    }
+
+    /** 4.8.5: points toasts that land this close together on one player add up into one toast. */
+    public static final long POINTS_MERGE_MS = 1_500L;
+
+    private record PointsToast(long at, int total, List<String> reasons) {}
+
+    private static final Map<UUID, PointsToast> POINTS_TOAST = new ConcurrentHashMap<>();
+
+    /** 4.8.5: who sees a Dojo Points grant: the master and the members of {@code d} among {@code earners}, online. */
+    public static List<ServerPlayer> pointsViewers(Dojo d, UUID... earners) {
+        List<ServerPlayer> out = new ArrayList<>();
+        MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (d == null || server == null) {
+            return out;
+        }
+        List<UUID> ids = new ArrayList<>();
+        try {
+            ids.add(UUID.fromString(d.masterUuid));
+        } catch (IllegalArgumentException ignored) {
+            // not a UUID: no master to tell
+        }
+        List<String> members = disciples(d);
+        for (UUID u : earners == null ? new UUID[0] : earners) {
+            if (u != null && !ids.contains(u) && members.contains(u.toString())) {
+                ids.add(u);
+            }
+        }
+        for (UUID u : ids) {
+            ServerPlayer p = server.m_6846_().m_11259_(u);
+            if (p != null) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /** 4.8.5: the line for one grant, e.g. "+25 Dojo Points - war win". */
+    public static String pointsLine(int grant, String reason) {
+        return "+" + grant + " Dojo Point" + (grant == 1 ? "" : "s")
+                + (reason == null || reason.isEmpty() ? "" : " — " + reason);
+    }
+
+    /** The same words in colour: the amount in gold, the reason in the label ink. */
+    static String pointsInk(int grant, String reason) {
+        String plain = pointsLine(grant, reason);
+        int cut = plain.indexOf(" — ");
+        String head = cut < 0 ? plain : plain.substring(0, cut);
+        String tail = cut < 0 ? "" : plain.substring(cut);
+        return com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraStyle.YELLOW + head
+                + com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraStyle.LABEL + tail;
+    }
+
+    static void pointsNotice(Dojo d, int grant, String reason, UUID... earners) {
+        long now = System.currentTimeMillis();
+        for (ServerPlayer p : pointsViewers(d, earners)) {
+            PointsToast was = POINTS_TOAST.get(p.m_20148_());
+            List<String> reasons = new ArrayList<>();
+            int total = grant;
+            if (was != null && now - was.at() < POINTS_MERGE_MS) {
+                reasons.addAll(was.reasons());
+                total += was.total();
+            }
+            if (reason != null && !reason.isEmpty() && !reasons.contains(reason)) {
+                reasons.add(reason);
+            }
+            POINTS_TOAST.put(p.m_20148_(), new PointsToast(now, total, reasons));
+            List<String> lines = com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.wrap(pointsInk(total,
+                    String.join(", ", reasons)), 40);
+            com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.toastOrChat(p,
+                    com.dbzlegacy.adaptivedifficulty.util.LmChat.ok("Dojo", pointsInk(grant, reason)),
+                    com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.COINS, lines,
+                    com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.ACCENT_CURRENCY, "go:dojo|home",
+                    com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.WAR_TOAST_MS);
+        }
+        POINTS_TOAST.entrySet().removeIf(e -> now - e.getValue().at() > 60_000L);
+    }
+
     /** Add clout from {@code source}, up to {@code dailyCap} a day (0 for no cap). */
     public static int clout(Dojo d, String source, int amount, int dailyCap) {
         if (d == null || amount <= 0) {
