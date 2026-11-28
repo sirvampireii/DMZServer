@@ -114,4 +114,95 @@
 
 ### Probe results
 
-RESULTS_PLACEHOLDER
+Rig: `-Duiprobe.only=v484menus` with screenshots, on the jar built from this branch's last code commit. Results:
+`C:/Users/antho/DMZRig/results/v484-menus/v484menus/uiprobe-script.txt`, **52 PASS, 0 FAIL**. The FIT check
+confirms that all 92 pages these checks opened are within the 300 px budget, measured as picture clients (the probe's
+stand-ins get the probe player's LM client features).
+
+Screenshots (picture client, GUI 2/3/4): `C:/Users/antho/DMZRig/results/v484-menus/v484menus/ui-NNN-1080p-gs*.png`.
+- 000 founding step 3
+- 001 founding editor
+- 002 maxed trophy hall (close-up alone)
+- 003 maxed rings
+- 004 meditation, tier 1 of 3 (Now/After/Where)
+- 005 maxed capacity
+- 006 Members (name + View)
+- 007 promote ask (3-day rule)
+- 008 promote ask
+- 009 Members with two elites
+- 010 promote ask (two elites)
+- 011 banner pick page
+- 012 Home in two dojos (Your dojos row, Pick a banner keeps its cell)
+- 013 Your dojos
+- 014 Members (Recruit row, 4 a page, Your dojos)
+- 015 Masters & Disciples
+- 016 a disciple's Home (Found your own dojo)
+
+Only-set runs with screenshots now skip the crawl's final phase (`UiProbe.finalTick`). It expects spar and war state
+that only the full crawl makes, and it printed "DOJO final ... FAIL" lines.
+
+Probe lines:
+
+    V484 BANNER founding step 3 with an empty inventory offers Design a banner here and the default: PASS
+    V484 BANNER founding step 3 has no carry-a-banner copy and no Check again: PASS
+    V484 BANNER the editor opens while founding (no dojo yet) with a free Use this banner: PASS
+    V484 BANNER founding design: base + 6 layers, a 7th refused: PASS
+    V484 BANNER Use this banner goes to the founding confirm with the design (no item read): PASS
+    V484 BANNER founded dojo record carries the designed banner; nothing was ever held or taken: PASS
+    V484 BANNER the founded hall flies the designed banner on every spot: PASS
+    V484 BANNER Dojo Home shows the designed banner: PASS
+    V484 MAXED the probe player's client takes pictures: PASS
+    V484 MAXED a maxed room shows its max-tier close-up alone, not the hall map: PASS
+    V484 MAXED six rings: the ring close-up in the hall's look, alone: PASS
+    V484 MAXED a track with tiers left keeps Now / After / Where: PASS
+    V484 MAXED maxed capacity is unchanged: no picture, no map, Fully built: PASS
+    V484 MAXED a text client keeps the map on the maxed page: PASS
+    V484 PROMOTE a disciple's name asks to make them an elite; View opens their page: PASS
+    V484 PROMOTE no Make elite side button and no promote action on the list: PASS
+    V484 PROMOTE the 3-day rule shows on the page before the click, confirm dim: PASS
+    V484 PROMOTE a refused promote stays on the page with the reason inline: PASS
+    V484 PROMOTE the confirm page says what an elite can do and asks first: PASS
+    V484 PROMOTE confirming makes them an elite and returns to Members with the result: PASS
+    V484 PROMOTE an elite's row: name opens their page, Step down stays: PASS
+    V484 PROMOTE with two elites the page says so and the confirm is dim: PASS
+    V484 PROMOTE a third elite is refused: PASS
+    V484 PROMOTE only the master promotes (page and action): PASS
+    V484 PROMOTE View opens the member page; its own Make elite stays: PASS
+    V484 PROMOTE an elite's member page keeps war rights: PASS
+    V484 PROMOTE Step down still works: PASS
+    V484 PROMOTE a full Members page (4 rows and the pager) keeps name + View rows: PASS
+    V484 BANNER pick page with an empty inventory: Design a banner here, no carry copy, no Check again: PASS
+    V484 BANNER editor Save from the pick page writes base + 6 layers, first banner free: PASS
+    V484 BANNER the hall flies the saved banner on every spot: PASS
+    V484 BANNER the dojo record's banner icon is the editor design: PASS
+    V484 BANNER a carried banner is still offered as a copy below the editor: PASS
+    V484 BANNER founding step 3 lists at most 2 carried banners under the editor and the default: PASS
+    V484 NAV a disciple's Home offers Found your own dojo: PASS
+    V484 NAV founding as a disciple works: 1 ring and the grant, the bond stays: PASS
+    V484 NAV after founding they land on their own dojo's Home: PASS
+    V484 NAV Your dojos lists both (Master and Disciple): PASS
+    V484 NAV owning an open dojo still refuses a second founding: PASS
+    V484 NAV no Found your own dojo once they own one: PASS
+    V484 NAV Your dojos sits in the same place on Home, Upgrades, an upgrade, Members, a member, Wars, Settings: PASS
+    V484 NAV a master with no style yet keeps Pick a style and still sees Your dojos: PASS
+    V484 NAV View switches the dojo the pages show and act on: PASS
+    V484 NAV View back to their own dojo: PASS
+    V484 NAV a closed own dojo: founding refused with the reopen reason, Home offers reopen: PASS
+    V484 NAV the reopen page warns before the click: PASS
+    V484 NAV reopen opens it again and shows it: PASS
+    V484 NAV Members (master) has Recruit disciples: PASS
+    V484 NAV it opens the Recruit page with the unchanged invite flow: PASS
+    V484 NAV a disciple's Members has no Recruit disciples: PASS
+    V484 NAV Masters & Disciples on Home, Members and its own page; page:mentor resolves: PASS
+    V484 FIT every edited page these checks opened fits the 300 px height budget: PASS
+
+Ultra GUI kit: `tools/ultra-gui-kit/test/fixtures/lm-specs.jsonl` now carries these dojo families from this run:
+`dojo_up`, `dojo_members`, `dojo_promote_ask`, `dojo_banner`, `found_banner`, `dojo_banner_edit`, `home`,
+`dojo_mine`, `mentor`. Three older recorded families (hub main, pick_mentor, pending) had "Training bonds" in their
+copy; it is renamed in place to match LM's wire. LmCorpusTest was not run here (it needs the KaiPath overlay build).
+
+Not verified: anything beyond the probe's block check for the in-world banner (all 59 banner spots flew the design),
+and the live server (nothing was deployed). Other Dojo pages were not re-checked (owner rule).
+
+Dojo Home with the switcher is 260 px for the probe player. The trophies branch adds Home lines; recheck Home's
+height after the merge.
