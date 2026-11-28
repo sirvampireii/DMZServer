@@ -2497,6 +2497,12 @@ public final class UiProbe {
             finalWait--;
             return;
         }
+        if (finalStep == 0 && System.getProperty("uiprobe.only") != null) {
+            // 4.8.4: an only-set run made no crawl state for the final phase (spars, wars): quit after its own shots.
+            finalStep = FINAL.length;
+            say("uiquit");
+            return;
+        }
         if (finalStep >= FINAL.length) {
             write("uiprobe-script.txt", scriptLog.toString(), false);
             player = null;
