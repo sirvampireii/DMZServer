@@ -53,9 +53,9 @@ public final class DojoCatalog {
     /** What an upgrade builds, in one menu line (4.7.85: each fits one 57-character body line). */
     public static String upgradeWhat(String id) {
         return switch (id == null ? "" : id) {
-            case TRAINING -> "A room with training dummies and drill posts.";
+            case TRAINING -> "Drills and dummies. Maxed: 2x TP in your dojo, not spars.";
             case ARENA -> "One more ring, so more board spars can run at once.";
-            case MEDITATION -> "A quiet room with tatami and a stone garden (decoration).";
+            case MEDITATION -> "A quiet room. Members standing in it gain 1.5x mastery.";
             case TROPHY -> "A trophy room with pedestals for your hall (decoration).";
             case QUARTERS -> "The master's own room in the hall (decoration).";
             case SPECTATOR -> "A balcony over the rings. Lets players watch your spars.";
@@ -310,7 +310,8 @@ public final class DojoCatalog {
     public static final int[] CLOUT_PLACEMENT = {30, 20, 10};
 
     // ------------------------------------------------------------------ board, ranked gate, wagers, anti-farm
-    public static final int RANKED_GATE = 30;
+    /** 4.8.4: friendly board spars a player needs before ranked unlocks (was 30). Every copy reads this. */
+    public static final int RANKED_GATE = 5;
     /** A board spar counts only after this long with both fighters landing damage. */
     public static final long MIN_FIGHT_MS = 60_000L;
     public static final double MIN_FIGHT_DAMAGE = 10.0;
