@@ -376,6 +376,8 @@ public final class PageRegistry {
         shortTitle("dojo", "dojo_list_wars:**", "War wins");
         shortTitle("spar", "board_post", "Post");
         shortTitle("dojo", "dojo_settings", "Settings");
+        // 4.8.4 (N4): "Back to Masters & Disciples" is wider than a footer label.
+        shortTitle("dojo", "mentor", "Masters");
         shortTitle("dojo", "dojo_members:**", "Members");
         shortTitle("dojo", "dojo_view:**", "Dojo");
         shortTitle("dojo", "dojo_style_pick", "Style");
