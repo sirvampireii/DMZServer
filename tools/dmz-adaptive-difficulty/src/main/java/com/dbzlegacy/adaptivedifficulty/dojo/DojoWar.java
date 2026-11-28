@@ -271,7 +271,7 @@ public final class DojoWar {
         w.status = "RUNNING";
         w.startedAt = System.currentTimeMillis();
         store().markDirty();
-        DojoBuilder.warRing(level, o);
+        DojoBuilder.warRing(level, o, DojoService.byMaster(w.fromDojo), DojoService.byMaster(w.toDojo)); // 4.8.4 colosseum
         RUNS.put(w.id, r);
         // 4.7.84 (DJ-6): the chat line says where to join; the Wars tab shows the sign-up card with the countdown.
         String msg = "War! " + w.fromName + " vs " + w.toName + " (" + w.format.toLowerCase() + "). Sign-up is open for "
@@ -370,6 +370,9 @@ public final class DojoWar {
                 if (now < r.signupUntil) {
                     signupHud(server, r);
                     return;
+                }
+                if (!DojoBuilder.ringReady(DojoWorld.ringOrigin(r.ring))) {
+                    return;                             // 4.8.4: the colosseum is still going up (seconds at most)
                 }
                 signupHudHide(server, r);
                 r.signed.removeIf(u -> server.m_6846_().m_11259_(u) == null);
@@ -548,6 +551,7 @@ public final class DojoWar {
         }
         Dojo wdojo = DojoService.byMaster(wd);
         DojoService.earn(wdojo, DojoCatalog.Earn.WAR_BOUT);
+        DojoTrophies.onWarBoutWon(server, wdojo);               // 4.8.4: First Blood
         DojoService.clout(wdojo, "warbout", DojoCatalog.CLOUT_WAR_BOUT, 0);
         for (UUID u : new UUID[] {r.x, r.y}) {
             DojoStore.PlayerRecord rec = store().player(u.toString(), name(r, u));
@@ -592,6 +596,8 @@ public final class DojoWar {
         Dojo lose = DojoService.byMaster(w.winnerDojo.equals(w.fromDojo) ? w.toDojo : w.fromDojo);
         if (win != null) {
             win.warWins++;
+            // 4.8.4: War Champion; Flawless War when the losing side won no bout
+            DojoTrophies.onWarWon(server, win, w.winnerDojo.equals(w.fromDojo) ? w.toScore : w.fromScore);
             DojoService.earn(win, DojoCatalog.Earn.WAR_WIN);
             DojoService.clout(win, "warwin", DojoCatalog.CLOUT_WAR_WIN, 0);
         }
@@ -689,9 +695,10 @@ public final class DojoWar {
         FIGHTER.values().removeIf(id -> id.equals(r.rec.id));
     }
 
+    /** 4.8.4: waiting fighters sit in the colosseum's south seats, past the ring-out, behind the glass front. */
     static void toStands(ServerPlayer p, Run r, ServerLevel level) {
-        double x = r.cx - 15 + RNG.nextInt(30);
-        DojoWorld.teleport(p, level, x, DojoWorld.FLOOR_Y + 5, r.cz + 26, 180.0f);
+        int dx = (RNG.nextBoolean() ? 1 : -1) * (4 + RNG.nextInt(12));
+        DojoWorld.teleport(p, level, r.cx + dx, DojoBuilder.STAND_Y, r.cz + DojoBuilder.standDz(dx), 180.0f);
     }
 
     /**

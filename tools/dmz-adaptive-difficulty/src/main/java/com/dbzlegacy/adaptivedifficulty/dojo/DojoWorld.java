@@ -409,6 +409,7 @@ public final class DojoWorld {
                 d.builtSignature = sig;                 // 4.8.2: a pre-4.8.2 build with no banner pick is already right
                 DojoStore.get().markDirty();
             }
+            DojoShell.heal(server, d);                  // 4.8.4 (D): a hall built before the shell gets it once
             return;
         }
         DojoState was = DojoState.parse(pending != null ? pending : d.builtSignature);
@@ -426,8 +427,12 @@ public final class DojoWorld {
                 }
             }
             afterBuild(level, plot, master);
+            if (cur != null && cur.plot == plot) {
+                DojoTrophies.place(level, cur);         // 4.8.4: earned trophies on their plinths after every build
+            }
         });
         job.banner = DojoPlacer.design(d);              // 4.8.2: the hall's banner spots fly the picked banner
+        job.code.add(DojoShell.work());                 // 4.8.4 (D): the barrier shell, after every build and rebuild
         DojoPlacer.submit(job);
     }
 
@@ -593,9 +598,17 @@ public final class DojoWorld {
     /** One cell of the text map: the label and the upgrade (with ring number) it shows. */
     record Cell(String label, String upgrade, int arena) {}
 
-    /** The hall from north to south: the balcony, two rows of rings, the south wing, the grounds. */
+    /** 4.8.4: the upper floor (the mezzanine) from north to south: the balcony and the walkway joining it, then what
+     *  each room has over it: the training hall's gallery, the tea room, the trophy hall open to the roof (double
+     *  height), the elite desks. A cell with no upgrade is part of every hall. */
+    static final List<List<Cell>> UPPER = List.of(
+            List.of(new Cell("Balcony", DojoCatalog.SPECTATOR, 0), new Cell("Walkway", null, 0)),
+            List.of(new Cell("Gallery", DojoCatalog.TRAINING, 0), new Cell("Tea room", DojoCatalog.MEDITATION, 0),
+                    new Cell("Trophies, open above", DojoCatalog.TROPHY, 0),
+                    new Cell("Elite desks", DojoCatalog.QUARTERS, 0)));
+
+    /** The ground floor from north to south: two rows of rings, the south wing, the grounds. */
     static final List<List<Cell>> MAP = List.of(
-            List.of(new Cell("Balcony", DojoCatalog.SPECTATOR, 0)),
             List.of(new Cell("Ring 1", DojoCatalog.ARENA, 1), new Cell("Ring 2", DojoCatalog.ARENA, 2),
                     new Cell("Ring 3", DojoCatalog.ARENA, 3)),
             List.of(new Cell("Ring 4", DojoCatalog.ARENA, 4), new Cell("Ring 5", DojoCatalog.ARENA, 5),
@@ -604,20 +617,35 @@ public final class DojoWorld {
                     new Cell("Trophies", DojoCatalog.TROPHY, 0), new Cell("Quarters", DojoCatalog.QUARTERS, 0)),
             List.of(new Cell("Garden", DojoCatalog.GARDEN, 0)));
 
+    /** 4.8.4: the two floor headings of the text map. */
+    public static final String UPPER_FLOOR = "Upper floor (mezzanine):";
+    public static final String GROUND_FLOOR = "Ground floor:";
+
     /**
-     * The hall as body lines, north at the top: built parts in the value ink, empty spaces dim, and the part
-     * {@code highlight} (after its next level when {@code preview}) marked with stars in the confirm ink. LM clients
-     * that draw pictures show the floor plan instead.
+     * The hall as body lines, both floors (4.8.4), north at the top: built parts in the value ink, empty spaces dim, and
+     * the part {@code highlight} (after its next level when {@code preview}) marked with stars in the confirm ink on
+     * every floor it shows on. LM clients that draw pictures show the floor plan instead.
      */
     public static List<String> mapLines(Dojo d, String highlight, boolean preview) {
         List<String> out = new ArrayList<>();
+        out.add(com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraStyle.LABEL + UPPER_FLOOR);
+        rows(out, UPPER, d, highlight, preview);
+        out.add(com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraStyle.LABEL + GROUND_FLOOR);
+        rows(out, MAP, d, highlight, preview);
+        return out;
+    }
+
+    private static void rows(List<String> out, List<List<Cell>> map, Dojo d, String highlight, boolean preview) {
         int arenas = DojoService.arenas(d);
-        for (List<Cell> row : MAP) {
+        for (List<Cell> row : map) {
             StringBuilder sb = new StringBuilder();
             for (Cell c : row) {
                 boolean built;
                 boolean hl;
-                if (DojoCatalog.ARENA.equals(c.upgrade())) {
+                if (c.upgrade() == null) {
+                    built = true;
+                    hl = false;
+                } else if (DojoCatalog.ARENA.equals(c.upgrade())) {
                     built = c.arena() <= arenas;
                     hl = preview && DojoCatalog.ARENA.equals(highlight) && c.arena() == arenas + 1;
                 } else {
@@ -632,6 +660,5 @@ public final class DojoWorld {
             }
             out.add(sb.toString().stripTrailing());
         }
-        return out;
     }
 }

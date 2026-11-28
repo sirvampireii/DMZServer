@@ -372,11 +372,12 @@ public final class SparringSystem {
         }
         float hp = victim.m_21223_();
         // 4.7.68: a board bout is non-lethal for both fighters: a lethal blow is a KO that ends the bout.
+        // 4.8.4 (M1): unless it is the fighter's one free Friendly Fist heal this bout.
         if (com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.isBoutPair(victim, attacker)) {
             if (amount < hp) {
                 return amount;
             }
-            com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.queueKnockout(victim, attacker);
+            boardKnockdown(victim, attacker, true);
             return Math.max(0.0f, hp - 1.0f);
         }
         if (amount < hp || !friendlyFistGuards(victim, attacker)) {
@@ -395,7 +396,7 @@ public final class SparringSystem {
     public static boolean catchLethalSparDeath(ServerPlayer victim, ServerPlayer attacker) {
         if (com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.isBoutPair(victim, attacker)) {
             victim.m_21153_(1.0f);
-            com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.queueKnockout(victim, attacker);
+            boardKnockdown(victim, attacker, true);
             return true;
         }
         if (!friendlyFistGuards(victim, attacker)) {
@@ -404,6 +405,28 @@ public final class SparringSystem {
         victim.m_21153_(1.0f);
         healAfterHit(victim, attacker);
         return true;
+    }
+
+    /**
+     * 4.8.4 (M1): a knockdown in a board bout (all three KO call sites). The fighter's first one this bout, while
+     * Friendly Fist guards the pair, heals; another lethal hit in that same tick is held at 1 HP; otherwise it is the
+     * KO, as before. {@code afterHit} heals once the current hit has applied (the damage and death events).
+     */
+    private static void boardKnockdown(ServerPlayer victim, ServerPlayer attacker, boolean afterHit) {
+        com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.Knockdown k = com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar
+                .knockdown(victim, friendlyFistGuards(victim, attacker));
+        if (k == com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.Knockdown.KO) {
+            com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.queueKnockout(victim, attacker);
+        } else if (k == com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.Knockdown.HEAL) {
+            if (afterHit) {
+                healAfterHit(victim, attacker);
+            } else {
+                SparPlayerRuntime vRt = RUNTIME.get(victim.m_20148_());
+                if (vRt != null) {
+                    friendlyFistHeal(victim, attacker, vRt);
+                }
+            }
+        }
     }
 
     /** Heal once the current hit has finished applying (a queued task, not inside the damage event). */
@@ -445,9 +468,10 @@ public final class SparringSystem {
             if (!kd && !lethal) {
                 return;
             }
-            // 4.7.68: in a board bout a knockdown is the KO that ends it (no heal-and-continue).
+            // 4.7.68: in a board bout a knockdown is the KO that ends it. 4.8.4 (M1): the first one per fighter per
+            // bout heals instead (Friendly Fist guards the pair), the next is the KO.
             if (com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.isBoutPair(victim, attacker)) {
-                com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.queueKnockout(victim, attacker);
+                boardKnockdown(victim, attacker, false);
                 return;
             }
             friendlyFistHeal(victim, attacker, vRt);
@@ -1480,7 +1504,7 @@ public final class SparringSystem {
         SparStore.MentorBond bond = SparStore.get().bond(player.m_20148_());
         SparStore.LeaderboardEntry lb = SparStore.get().leaderboard.get(player.m_20148_().toString());
         // 4.7.84: four lines (was nine), so Your spar stats and its three fight buttons fit in 300 px. The apprentice
-        // count drops the fixed "/8": the real cap is the dojo's capacity, shown on Training bonds.
+        // count drops the fixed "/8": the real cap is the dojo's capacity, shown on Masters & Disciples.
         int apps = bond.apprenticeCount();
         lines.add(UltraStyle.LABEL + "Mentor " + UltraStyle.VALUE
                 + (bond.mentorName == null || bond.mentorName.isBlank() ? "none" : bond.mentorName)
@@ -1855,9 +1879,9 @@ public final class SparringSystem {
         return UltraStyle.GREEN + "Invite sent to " + UltraStyle.VALUE + target.m_7755_().getString() + UltraStyle.GREEN + ".";
     }
 
-    /** 4.7.87: Training bonds &gt; Bond invites, where Accept and Decline live. */
+    /** 4.7.87: Masters & Disciples &gt; Bond invites, where Accept and Decline live. */
     public static final String BOND_INVITES_ACTION = "go:dojo|pending";
-    /** 4.7.87: Training bonds. */
+    /** 4.7.87: Masters & Disciples. */
     public static final String BONDS_ACTION = "go:dojo|mentor";
 
     /**
@@ -1867,16 +1891,16 @@ public final class SparringSystem {
     public static void inviteNotice(ServerPlayer target, String fromName, String role) {
         String head = LmChat.note("Mentor", UltraStyle.VALUE + fromName + " " + UltraStyle.YELLOW + "wants you as their "
                 + role + ".");
-        String tip = LmChat.tip("/lm spar", "- Training bonds - Bond invites to Accept or Decline");
+        String tip = LmChat.tip("/lm spar", "- Masters & Disciples - Bond invites to Accept or Decline");
         List<String> lines = new ArrayList<>(com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.chatLines(head));
-        lines.add(UltraStyle.LABEL + "Training bonds - Bond invites to Accept or Decline");
+        lines.add(UltraStyle.LABEL + "Masters & Disciples - Bond invites to Accept or Decline");
         com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.toastOrChat(target, head + "\n" + tip,
                 com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.WAR, lines,
                 com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.accentOf("dojo"), BOND_INVITES_ACTION,
                 com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.WAR_REQUEST_MS);
     }
 
-    /** 4.7.87: a bond reply (accepted, denied, cancelled): chat, or a dojo toast that opens Training bonds. */
+    /** 4.7.87: a bond reply (accepted, denied, cancelled): chat, or a dojo toast that opens Masters & Disciples. */
     static void bondNotice(ServerPlayer p, String chat) {
         com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.toastOrChat(p, chat,
                 com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.WAR,
@@ -2196,7 +2220,7 @@ public final class SparringSystem {
         } else {
             return UltraStyle.YELLOW + "Pick which apprentice to release (" + UltraStyle.VALUE
                     + bond.apprenticeNamesSummary()
-                    + UltraStyle.YELLOW + ").\n" + UltraStyle.DIM + "In the menu: Training bonds, then Release apprentice.";
+                    + UltraStyle.YELLOW + ").\n" + UltraStyle.DIM + "In the menu: Masters & Disciples, then Release apprentice.";
         }
         clearBond(appUuid, player.m_20148_().toString(), true);
         return UltraStyle.LABEL + "Released apprentice " + UltraStyle.VALUE + name + UltraStyle.LABEL + ". 12-hour cooldown started.";

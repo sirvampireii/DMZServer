@@ -642,10 +642,10 @@ public final class SparChestGui implements Listener {
      */
     private Inventory mentor(Player viewer, Player subject) {
         Holder holder = new Holder("mentor");
-        Inventory inv = Bukkit.createInventory(holder, 45, invTitle(viewer, subject, "&8Training bonds"));
+        Inventory inv = Bukkit.createInventory(holder, 45, invTitle(viewer, subject, "&8Masters & Disciples"));
         holder.bind(inv);
         frame(inv, 45);
-        put(holder, inv, 4, item(Material.EMERALD, "&b&lTraining bonds",
+        put(holder, inv, 4, item(Material.EMERALD, "&b&lMasters & Disciples",
                 prependBlank(toAmp(ForgeBridge.sparLines(subject, "mentor")))));
         put(holder, inv, 19, pageBtn(viewer, "spar.mentor.invite", Material.LIME_DYE, "&aRecruit apprentice…",
                 "&7Pick a player to join your dojo"), SlotAction.page("pick_apprentice"));

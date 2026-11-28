@@ -2050,6 +2050,311 @@ def main() -> int:
     check("mods.toml loads LM on both sides", p58_toml.count('side = "BOTH"') >= 2
           and 'modId = "kaipath"' not in p58_toml
           and "LmNativeSelfTest.run();" in p58_bridge)
+    print("\n--- § lm 4.8.4 A F ---")
+    q84_tr = read(SRC / "dojo/DojoTrophies.java")
+    q84_store = read(SRC / "dojo/DojoStore.java")
+    q84_lay = read(SRC / "dojo/DojoLayout.java")
+    q84_state = read(SRC / "dojo/DojoState.java")
+    q84_cat = read(SRC / "dojo/DojoCatalog.java")
+    q84_world = read(SRC / "dojo/DojoWorld.java")
+    q84_war = read(SRC / "dojo/DojoWar.java")
+    q84_board = read(SRC / "dojo/BoardSpar.java")
+    q84_svc = read(SRC / "dojo/DojoService.java")
+    q84_ui = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    q84_probe_dir = ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe"
+    q84_probe = (q84_probe_dir / "UiProbe.java").read_text(encoding="utf-8")
+    # A: six display-only trophies on the dojo record, awarded once, placed by code after every build
+    check("A: six trophies (First Blood, War Champion, Flawless War, Spar Host 100, Ranked Force 100, Season Champion)",
+          all(t in q84_tr for t in ('FIRST_BLOOD("first_blood"', 'WAR_CHAMPION("war_champion"',
+                                    'FLAWLESS_WAR("flawless_war"', 'SPAR_HOST("spar_host"',
+                                    'RANKED_FORCE("ranked_force"', 'SEASON_CHAMPION("season_champion"'))
+          and "SPAR_HOST_SPARS = 100;" in q84_tr and "RANKED_FORCE_WINS = 100;" in q84_tr)
+    check("A: trophies live on the dojo record (id, when, which dojo); a dojo-level ranked-win counter",
+          "public List<Trophy> trophies = new ArrayList<>();" in q84_store and "public int memberRankedWins;" in q84_store
+          and all(f in q84_store for f in ('public String id = "";', "public long at;", 'public String dojo = "";',
+                                           'public String dojoName = "";')))
+    check("A: awarded once (re-earning does nothing); display only (no points, clout, TP or prestige)",
+          "if (d == null || t == null || has(d, t)) {" in q84_tr
+          and not any(x in q84_tr for x in ("DojoService.earn(", "DojoService.clout(", "awardTp", "Prestige",
+                                            "points +=", ".points ")))
+    check("A: unlock hooks: bout win, war end (loser score 0 = flawless), hosted spars, ranked win, season top",
+          "DojoTrophies.onWarBoutWon(server, wdojo);" in q84_war
+          and "DojoTrophies.onWarWon(server, win, w.winnerDojo.equals(w.fromDojo) ? w.toScore : w.fromScore);" in q84_war
+          and "DojoTrophies.onHosted(null, host);" in q84_board and "DojoTrophies.onRankedWin(null, wd);" in q84_board
+          and "DojoTrophies.onSeasonTop(null, all.get(0));" in q84_svc
+          and q84_svc.index("DojoTrophies.onSeasonTop(null, all.get(0));")
+          < q84_svc.index("d.cloutHistory.put(String.valueOf(endedSeason), d.clout);"))
+    check("A: placed by code after every build (plinth, item display with a fixed UUID, waxed plaque), not structures",
+          "DojoTrophies.place(level, cur);" in q84_world and 'UUID.nameUUIDFromBytes(("lm-trophy|"' in q84_tr
+          and "is_waxed:1b" in q84_tr and "Blocks.f_50160_" in q84_tr and "minecraft:item_display" in q84_tr
+          and "s.trophies = DojoTrophies.mask(d);" in q84_state and '"|tr=" + trophies' in q84_state)
+    check("A: plinth spots from index.json trophyPlinths, with a fallback from the trophy hall box",
+          'o.has("trophyPlinths")' in q84_lay and 'fallbackPlinths(l.boxes.get("trophy_hall"), l.floorY)' in q84_lay
+          and "public java.util.List<int[]> trophyPlinths" in q84_lay)
+    # 4.8.4 (menus): the list is on its own Trophies page; Home has "Trophies - N of 6" (Home fits 300 px).
+    check("A: Trophies page (one tap from Dojo Home) lists all six, earned with the day or locked with the condition",
+          "DojoTrophies.homeLines(d)" in q84_ui.split("static void openTrophies(", 1)[-1][:900]
+          and 'static final String PAGE_TROPHIES = "dojo_trophies";' in q84_ui
+          and '"page:" + PAGE_TROPHIES, "Trophies - "' in q84_ui
+          and "DojoTrophies.homeLines(d)" not in q84_ui.split("static void openDojo(", 1)[1].split("static void openTrophies(", 1)[0]
+          and '" - locked: "' in q84_tr and '" - earned "' in q84_tr)
+    # F: hall tier by upgrade share
+    check("F: hall tier from the share of all upgrade tiers (denominator from the catalog), 34 / 66 splits",
+          "HALL_REFINED_PCT = 34;" in q84_cat and "HALL_MASTERWORK_ABOVE_PCT = 66;" in q84_cat
+          and "n += maxTier(id);" in q84_cat
+          and "lookTier(DojoCatalog.ARENA" not in q84_state and "lookTier(DojoCatalog.ARENA" not in q84_ui)
+    check("F: recomputed from stored upgrades every time (buy, reopen, first load) before the signature compare",
+          q84_state.count("s.tier = s.hallTier();") == 2 and "DojoState now = DojoState.of(d);" in q84_world)
+    check("F: Dojo Home Hall line shows the share and the next threshold",
+          'labelValue("Hall", hallPercentLine(d))' in q84_ui and '"% of upgrades - "' in q84_ui)
+    check("probe: V484 trophies checks wired (full run, -Duiprobe.only=v484 and v484trophies)",
+          (q84_probe_dir / "V484Trophies.java").is_file() and q84_probe.count("V484Trophies.run(player, this::note);") >= 2
+          and '"v484trophies".equals(set)' in q84_probe)
+    print("\n--- § lm 4.8.4 D L (barrier shell, war colosseum) ---")
+    q84s_shell = read(SRC / "dojo/DojoShell.java")
+    q84s_world = read(SRC / "dojo/DojoWorld.java")
+    q84s_placer = read(SRC / "dojo/DojoPlacer.java")
+    q84s_build = read(SRC / "dojo/DojoBuilder.java")
+    q84s_war = read(SRC / "dojo/DojoWar.java")
+    q84s_cat = read(SRC / "dojo/DojoCatalog.java")
+    q84s_st = read(SRC / "gui/ultra/UltraScreenSelfTest.java")
+    q84s_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    q84s_v = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V484Shell.java")
+    check("D: shell is 3 layers on the sides and top of the plot box, sized from the layout (no fixed numbers)",
+          has(q84s_shell, "public static final int LAYERS = 3;",
+              "return x < LAYERS || x >= l.sx - LAYERS || z < LAYERS || z >= l.sz - LAYERS || y >= l.sy - LAYERS;")
+          and "l.sx * l.sy * l.sz" in q84s_shell)
+    check("D: shell goes only into air and leaves the landing points (spawn, balcony) free",
+          has(q84s_shell, "if (j.level.m_8055_(pos).m_60795_()) {", "inShell(l, x, y, z) && !nearLanding(l, x, y, z)",
+              "new double[][] {l.spawn, l.spectate}"))
+    check("D: every build and rebuild places the shell after the structures; up-to-date halls heal once",
+          has(q84s_world, "job.code.add(DojoShell.work());", "DojoShell.heal(server, d);")
+          and ordered(q84s_world, "job.code.add(DojoShell.work());", "DojoPlacer.submit(job);")
+          and has(q84s_placer, "if (!j.code.get(0).work(j, end, pos)) {")
+          and ordered(q84s_placer, "j.code.remove(0);", "finish(j);"))
+    check("D: the shell is inside the box a disband clears (clearPlot clears l.sx/sy/sz)",
+          has(q84s_placer, "job.clearSize = new int[] {l.sx, l.sy, l.sz};") and "submitClear(" in q84s_world)
+    check("D: shell self-test runs at boot with the dojo placement test",
+          has(q84s_st, "DojoShell.selfTest();", 'shell.startsWith("OK")'))
+    check("L: ring-out unchanged (60 blocks, FLOOR_Y - 10 depth), fighters still in at cx -/+ 8",
+          "RING_OUT_BLOCKS = 60.0;" in q84s_cat
+          and has(q84s_war, "p.m_20186_() < DojoWorld.FLOOR_Y - 10",
+                  "> DojoCatalog.RING_OUT_BLOCKS;", "r.cx - 8, DojoWorld.FLOOR_Y + 1, r.cz, -90.0f",
+                  "r.cx + 8, DojoWorld.FLOOR_Y + 1, r.cz, 90.0f"))
+    check("L: colosseum keeps the 81x81 floor and stone ring; pit below ring-out depth; seats start past the ring-out",
+          has(q84s_build, "PLATFORM_HALF = 40;", "RING_HALF = 15;", "PIT_DEPTH = 12;", "PODIUM_IN = 62.5;",
+              "TIERS = 8;")
+          and "red_concrete" in q84s_build and "smooth_stone" in q84s_build)
+    check("L: tiered seats, arched gates with iron bars, colonnade, both dojos' war banners",
+          all(t in q84s_build for t in ("tierAt(", "gateOpen(", "iron_bars", "quartz_pillar", "_wall_banner",
+                                         "DojoPlacer.design(from), DojoPlacer.design(to)", "DojoPlacer.putBanner(")))
+    check("L: the colosseum is a budgeted job queued first; sign-up waits for it; accept passes both dojos",
+          has(q84s_build, "DojoPlacer.submitNext(job);", "System.nanoTime() >= end")
+          and has(q84s_war, "DojoBuilder.warRing(level, o, DojoService.byMaster(w.fromDojo), DojoService.byMaster(w.toDojo));",
+                  "if (!DojoBuilder.ringReady(DojoWorld.ringOrigin(r.ring))) {")
+          and "submitNext(" in q84s_placer)
+    check("L: waiting fighters sit on the south seats (past the ring-out, behind the glass)",
+          has(q84s_war, "DojoBuilder.STAND_Y, r.cz + DojoBuilder.standDz(dx)") and "glass" in q84s_build)
+    check("probe: V484Shell wired (full run, -Duiprobe.only=v484 and v484shell, colosseum final phase)",
+          q84s_probe.count("V484Shell.run(player, this::note);") >= 2
+          and '"v484shell".equals(set)' in q84s_probe and "finalSteps = V484Shell.FINAL;" in q84s_probe
+          and "uirecord colo1-" in q84s_v and "check:KO" in q84s_v and "check:RING_OUT" in q84s_v)
+    print("\n--- § lm 4.8.4 B C G M (rules) ---")
+    r84_fx = read(SRC / "dojo/DojoRoomEffects.java")
+    r84_ev = read(SRC / "event/DifficultyEvents.java")
+    r84_board = read(SRC / "dojo/BoardSpar.java")
+    r84_ss = read(SRC / "sparring/SparringSystem.java")
+    r84_cat = read(SRC / "dojo/DojoCatalog.java")
+    r84_ui = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    r84_mom = read(SRC / "progression/Momentum.java")
+    r84_mix = read(SRC / "mixin/PotionEffectHelperHitTakenMasteryMixin.java")
+    r84_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V484Rules.java")
+    r84_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    # B + C: potion effects from one class, driven by the server pulse after the bought boosts refresh.
+    check("B/C: room boosts are DMZ potion effects (MASTERY_GAIN amp 1 = 1.5x, TP_GAIN amp 3 = 2x), short and refreshed",
+          "MEDITATION_AMP = 1;" in r84_fx and "TRAINING_AMP = 3;" in r84_fx and "DURATION_TICKS = 60;" in r84_fx
+          and "MainEffects.MASTERY_GAIN.get()" in r84_fx and "MainEffects.TP_GAIN.get()" in r84_fx
+          and "new MobEffectInstance(effect, DURATION_TICKS, amp, false, true, true)" in r84_fx)
+    check("B/C: driven from the server tick after ProgressionSystem (global boosts), not AdaptiveDifficultyMod",
+          'safePulse("dojo-rooms", () -> com.dbzlegacy.adaptivedifficulty.dojo.DojoRoomEffects.pulse(server, tick));'
+          in r84_ev and r84_ev.index('safePulse("progression"') < r84_ev.index('safePulse("dojo-rooms"')
+          and "DojoRoomEffects" not in read(SRC / "AdaptiveDifficultyMod.java"))
+    check("B/C: apply only over a weaker effect; never removes what it did not add (identity take-back only)",
+          "return current == null || current < amp;" in r84_fx
+          and "if (p.m_21124_(effect) == mine) {" in r84_fx and r84_fx.count("p.m_21195_(effect);") == 2)
+    check("B: members, own dojo, inside the meditation box, room built (tier 1+)",
+          "return member && ownPlot && inRoom && meditationTier >= 1;" in r84_fx
+          and "l.boxes.get(DojoCatalog.MEDITATION)" in r84_fx
+          and "return DojoWorld.plotIndexAt(p.m_20183_()) == d.plot ? d : null;" in r84_fx)
+    # 4.8.4 owner revision: the room never steps aside; Momentum's hit scale takes the max with the effect.
+    check("B: never both with Momentum: the hit-mastery scale is base x max(MASTERY_GAIN effect, Momentum); the room "
+          "effect is never withheld or removed; banking, cap and which hits count are unchanged",
+          "return factor > e ? value / e * factor : value;" in r84_mom
+          and "scale(mark.attacker(), entity, mark.factor(), effectMultiplier(entity), value)" in r84_mom
+          and 'MainEffects.MASTERY_GAIN.get(), "mastery_gain")' in r84_mom
+          and "Momentum" not in r84_fx.split("public final class DojoRoomEffects", 1)[1]
+          and "takeBack(p, mastery" not in r84_fx and "OWN_MASTERY" not in r84_fx
+          and "DojoRoomEffects" not in r84_mom and "Momentum.scale(entity, scaled);" in r84_mix
+          and "if (attacker != null && remainingMillis(attacker) > 0L) {" in r84_mom
+          and "long next = Math.min(Math.max(0L, maxBank) * 1000L, left + Math.max(0L, perKill) * 1000L);" in r84_mom)
+    check("C: maxed training hall, own plot, not in a board bout or war, not under the death TP penalty",
+          "return member && ownPlot && trainingTier >= TRAINING_MAX_TIER && !inBout && !deathPenalty;" in r84_fx
+          and "TRAINING_MAX_TIER = DojoCatalog.MAX_ROOM_TIER;" in r84_fx
+          and "return BoardSpar.inBout(id) || DojoWar.fighting(id);" in r84_fx
+          and "DeathTpPenalty.active(p)" in r84_fx)
+    check("C: a bout start takes back only the room's own TP_GAIN (no doubled spar payout from a leftover)",
+          "DojoRoomEffects.boutStarted(poster);" in r84_board and "DojoRoomEffects.boutStarted(acceptor);" in r84_board)
+    check("B/C: upgrade lines say what the rooms do (57 characters at most)",
+          '"A quiet room. Members standing in it gain 1.5x mastery."' in r84_cat
+          and '"Drills and dummies. Maxed: 2x TP in your dojo, not spars."' in r84_cat)
+    # G: ranked gate 5, copy reads the constant.
+    check("G: ranked gate is 5 and every gate line reads the constant (no 30 left in the copy)",
+          "public static final int RANKED_GATE = 5;" in r84_cat
+          and r84_board.count("DojoCatalog.RANKED_GATE") >= 5 and r84_ui.count("DojoCatalog.RANKED_GATE") >= 4
+          and "after 30" not in r84_board and "after 30" not in r84_ui and "30 friendly" not in r84_board
+          and "30 friendly" not in r84_ui and '(toGo == 1 ? " more spar" : " more spars")' in r84_ui)
+    # M1: one free Friendly Fist heal per fighter per bout, latched on the bout, all three KO call sites.
+    check("M1: per-bout per-fighter latch; first knockdown heals with Friendly Fist on, the next is the KO",
+          "public final Map<UUID, Integer> freeHeal = new ConcurrentHashMap<>();" in r84_board
+          and "knockdownRule(guarded, b.freeHeal.get(victim.m_20148_()), now)" in r84_board
+          and "b.freeHeal.put(victim.m_20148_(), now);" in r84_board)
+    check("M1: all three KO call sites go through the latch (cap, death backstop, knockdown recovery)",
+          r84_ss.count("boardKnockdown(victim, attacker, ") == 3
+          and ".knockdown(victim, friendlyFistGuards(victim, attacker));" in r84_ss
+          and "BoardSpar.queueKnockout(victim, attacker);" in r84_ss)
+    # M2: board keep-in; world, floor and plot exits still end the bout; wars untouched.
+    check("M2: stepping past the ring edge puts the fighter back in the middle; leaving the world, the floor or the "
+          "plot still ends it",
+          "keepIn(p, b);" in r84_board and 'end(b, id.equals(b.a) ? b.b : b.a, "RING_OUT");' in r84_board
+          and "DojoWorld.plotIndexAt(p.m_20183_()) != host.plot" in r84_board
+          and 'KEEP_IN = "Stay in the ring: you were put back in the middle.";' in r84_board
+          and "RING_OUT_BLOCKS = 60.0;" in r84_cat)
+    check("probe V484Rules covers B, C, G, M1, M2 and runs under v484rules and v484",
+          'note.accept("V484 " + what' in r84_probe
+          and all(('"' + t + ' ') in r84_probe for t in ("MEDITATION", "TRAINING", "RANKED GATE", "FREE HEAL",
+                                                         "KEEP-IN"))
+          and '"v484rules".equals(set)' in r84_up and "V484Rules.run(player, this::note);" in r84_up)
+    print("\n--- § lm 4.8.4 E K (hall: mezzanine, garden) ---")
+    import json as _j484
+    r484 = MOD / "src/main/resources/data/legacymechanics"
+    i484 = _j484.loads((r484 / "dojo/index.json").read_text(encoding="utf-8"))
+    kit484 = read(MOD / "tools/fx/DojoKit.java")
+    w484 = read(SRC / "dojo/DojoWorld.java")
+    pl484 = read(SRC / "dojo/DojoPlacer.java")
+    st484 = read(SRC / "dojo/DojoState.java")
+    lay484 = read(SRC / "dojo/DojoLayout.java")
+    b484 = i484.get("boxes", {})
+    check("E: the hall is raised (ceiling 15+ layers over the floor, a taller plot) and the index says its shape (hallVersion 2)",
+          i484["ceilY"] - i484["floorY"] >= 15 and i484["size"][1] >= 54 and i484.get("hallVersion") == 2
+          and all('"floorH": 8' in read(MOD / ("tools/dojo/hall_t%d.json" % t)) for t in (1, 2, 3)))
+    check("E: each room's box is its ground floor up to the mezzanine floor, '<room>_upper' the space above; meditation stays ground floor",
+          all(r in b484 and r + "_upper" in b484 and b484[r][0][4] == i484["mezzanineY"]
+              and b484[r + "_upper"][0][1] == i484["mezzanineY"] + 1 for r in ("training_hall", "meditation", "trophy_hall", "quarters"))
+          and len(b484["meditation"]) == 1)
+    check("E: LM clears and rebuilds a room's upper box with it, and a new hall shape rebuilds every dojo once, whole",
+          'List<int[]> upper = l.boxes.get(part + "_upper");' in pl484 and "List<int[]> boxes = boxesOf(l, e.getKey());" in pl484
+          and "was.hall != now.hall" in pl484 and '"|h=" + hall' in st484
+          and 'l.hallVersion = o.has("hallVersion") ? o.get("hallVersion").getAsInt() : 1;' in lay484)
+    check("E: the trophy hall exports six plinth spots (kept air) for LM's trophies; the export lint checks them",
+          len(i484.get("trophyPlinths", [])) == 6 and len(i484.get("trophyPlaques", [])) == 6
+          and "plinth spot not air" in kit484 and '"trophyPlinths\\": ["' in kit484)
+    ids484 = {c["id"] for c in i484.get("checks", [])}
+    check("E: the mezzanine is built and checkable: walkway + stairs, east gallery to the balcony, training gallery, tea room, elite desks, double-height trophy hall with war banners, doors open",
+          {"walkway_floor", "walkway_stairs", "link_floor", "gallery_rail", "tea_shelves", "desk_1", "desk_2",
+           "trophy_banner", "trophy_open_high", "door_training_hall", "door_quarters"} <= ids484
+          and all(k in i484.get("views", {}) for k in ("walkway", "tea", "desks", "trophy", "gallery", "link")))
+    check("E: the text map shows both floors (upper: balcony, walkway, gallery, tea room, trophies open above, elite desks)",
+          'UPPER_FLOOR = "Upper floor (mezzanine):"' in w484 and 'GROUND_FLOOR = "Ground floor:"' in w484
+          and 'new Cell("Tea room", DojoCatalog.MEDITATION, 0)' in w484 and 'new Cell("Elite desks", DojoCatalog.QUARTERS, 0)' in w484
+          and "rows(out, UPPER, d, highlight, preview);" in w484)
+    g484 = r484 / "structures/dojo"
+    check("K: all 45 garden pieces re-exported (15 sets x garden_1-3) and in the index",
+          all((g484 / ("t%d_%s" % (t, st)) / ("garden_%d.nbt" % lv)).is_file()
+              and ("t%d_%s/garden_%d" % (t, st, lv)) in i484["pieces"]
+              for t in (1, 2, 3) for st in ("none", "ki", "melee", "strike", "evasion") for lv in (1, 2, 3)))
+    check("K: the garden adds by level: 1 walk + stone lanterns + trees, 2 pond + seating, 3 sparring posts + banners + planting",
+          all(c in ids484 for c in ("garden_lantern", "garden_walk", "garden_pond", "garden_bench", "garden_pavilion",
+                                    "garden_post", "garden_banner", "garden_torii"))
+          and {c["id"]: c["level"] for c in i484["checks"]}.get("garden_pond") == 2
+          and {c["id"]: c["level"] for c in i484["checks"]}.get("garden_post") == 3
+          and "if (garden < 2) return;" in kit484 and "if (garden < 3) return;" in kit484)
+    check("K: garden pieces stay in the garden boxes and off the barrier band; the Visit landing point stays clear (export lint)",
+          "static final int SHELL = 3;" in kit484 and "boolean nearSpawn(int x, int z)" in kit484
+          and "the Visit landing point is not clear" in kit484 and "cells outside its boxes" in kit484)
+    print("\n--- § lm 4.8.4 H I J ---")
+    q84m_ui = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    q84m_pic = read(SRC / "dojo/DojoPictures.java")
+    q84m_svc = read(SRC / "dojo/DojoService.java")
+    q84m_reg = read(SRC / "gui/ultra/PageRegistry.java")
+    q84m_found = read(SRC / "gui/ultra/DojoFounding.java")
+    q84m_ed = read(SRC / "gui/ultra/DojoBannerEditor.java")
+    q84m_probe = (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java").read_text(encoding="utf-8")
+    q84m_v = ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V484Menus.java"
+    q84m_vt = q84m_v.read_text(encoding="utf-8") if q84m_v.exists() else ""
+    q84m_up = q84m_ui.split("static void openUpgrade(", 1)[1].split("static void openStyle(", 1)[0]
+    # H: a maxed track's page shows its part alone (picture clients); tiers left keep the map; capacity unchanged.
+    check("H: maxed upgrade page shows the single max-tier close-up, not the hall map (picture clients)",
+          "public static JsonArray maxed(DojoState s, String upgrade)" in q84m_pic
+          and 'whole(closeUp(part, level, s.style, s.tier), "Fully built")' in q84m_pic
+          and "DojoCatalog.CAPACITY.equals(upgrade)" in q84m_pic.split("public static JsonArray maxed(", 1)[1][:400]
+          and "maxed ? com.dbzlegacy.adaptivedifficulty.dojo.DojoPictures.maxed(" in q84m_up
+          and "pics = maxed ||" not in q84m_up
+          and "DojoWorld.mapLines(d, up, !maxed)" in q84m_up and "LmNativeNetwork.takesPictures(player)" in q84m_up)
+    # I: the name asks to promote (confirm page, rules inline); View opens the member page; no side promote button.
+    q84m_mem = q84m_ui.split("static void openMembers(", 1)[1].split("static void openPromoteAsk(", 1)[0]
+    check("I: Members row: name -> promote ask, View -> member page, no Make elite side button, Step down kept",
+          '"page:" + PAGE_PROMOTE_ASK + u' in q84m_mem and '"page:" + PAGE_MEMBER + u, "View"' in q84m_mem
+          and "do:dojo_promote:" not in q84m_mem and "Make elite" not in q84m_mem
+          and '"do:dojo_demote:" + u, UltraStyle.danger("Step down")' in q84m_mem
+          and 'PAGE_PROMOTE_ASK = "dojo_promote_ask:"' in q84m_ui
+          and 'item("dojo", "dojo_promote_ask:**", "Make elite", "dojo|dojo_members");' in q84m_reg)
+    check("I: promote confirm shows the rule inline before the click; promote's rules unchanged (promoteProblem)",
+          "static void openPromoteAsk(" in q84m_ui and "DojoService.promoteProblem(player, u)" in q84m_ui
+          and "UltraStyle.dangerLine(why)" in q84m_ui and '"Yes, make elite"' in q84m_ui
+          and "case ACT_PROMOTE_LIST ->" in q84m_ui
+          and "public static String promoteProblem(ServerPlayer master, String targetUuid)" in q84m_svc
+          and has(q84m_svc.split("public static String promoteProblem(", 1)[1].split("public static String demote(", 1)[0],
+                  '"Only the master names elites."', '"Your dojo already has two elites. Step one down first."',
+                  "DojoCatalog.ELITE_MIN_MS", "d.elites.size() >= DojoCatalog.MAX_ELITES")
+          and 'spec.buttonLeft("do:dojo_promote:" + u, "Make elite"' in q84m_ui)
+    # J: the editor is the way to pick a banner; no inventory gate; save never re-reads the inventory.
+    check("J: banner pick page and founding step 3: editor first, no carry gate or Check again copy",
+          "Check again" not in q84m_found and "Craft any banner" not in q84m_found
+          and "You carry no banner" not in q84m_found and q84m_found.count("No banner item needed.") >= 2
+          and 'spec.buttonWide("page:" + DojoBannerEditor.PAGE_EDIT' in q84m_found.split("static void openBanner(", 1)[1]
+          and "You can also copy a banner you carry. It stays yours." in q84m_found
+          and "static void useDesign(ServerPlayer p, String base, List<String> layers)" in q84m_found)
+    q84m_save = q84m_ed.split("case ACT_SAVE ->", 1)[1].split("default ->", 1)[0]
+    check("J: editor works while founding and its Save never reads the inventory or takes an item",
+          "static boolean founding(ServerPlayer p)" in q84m_ed and "DojoFounding.useDesign(p, e.base(), e.layers())" in q84m_save
+          and "DojoService.setBanner(p, e.base(), new ArrayList<>(e.layers()))" in q84m_save
+          and "bannerAt" not in q84m_ed and "banners(" not in q84m_ed and "m_41774_" not in q84m_ed
+          and "shrink" not in q84m_ed and '"Use this banner (free)"' in q84m_ed)
+    check("H I J: probe V484Menus wired (only=v484menus and the full crawl)",
+          q84m_probe.count("V484Menus.run(player, this::note, this::keepAll);") >= 2
+          and '"v484menus".equals(set)' in q84m_probe
+          and all(t in q84m_vt for t in ('line(note, "MAXED"', 'line(note, "PROMOTE"', 'line(note, "BANNER"')))
+    # N: dojo navigation (owner addition): disciple founding, the switcher, Recruit, Masters & Disciples.
+    q84m_fp = q84m_svc.split("public static String foundProblem(", 1)[1].split("public static String found(", 1)[0]
+    check("N1: only an owned open dojo bars founding; the mentor-bond bar is gone; a disciple's Home offers it",
+          "if (mine != null && mine.open)" in q84m_fp and "dojoOf(" not in q84m_fp and "MentorBond" not in q84m_fp
+          and '"You\'re already in a dojo."' in q84m_fp and "Reopen it on Dojo Home" in q84m_fp
+          and 'UltraStyle.confirm("Found your own dojo")' in q84m_ui and "DojoService.Role.DISCIPLE" in q84m_ui
+          and "static void openReopenAsk(" in q84m_ui
+          and "DojoService.view(id, own.masterUuid);" in q84m_found
+          and 'item("dojo", "dojo_reopen_ask", "Reopen dojo", "dojo|home");' in q84m_reg)
+    check("N2: Your dojos in one fixed row above the footer on every Dojo page; picks keep their own cell",
+          "static void yourDojosRow(UltraScreenSpec spec, ServerPlayer player)" in q84m_ui
+          and q84m_ui.count("yourDojosRow(spec, player);") == 6
+          and 'spec.buttonLeft("page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL);' in q84m_ui
+          and 'col3(spec, 2, "page:" + PAGE_MINE' not in q84m_ui and 'col3(spec, 1, "page:" + PAGE_MINE' not in q84m_ui)
+    check("N3: Recruit disciples on Members (master) opens the Recruit page",
+          'col3(spec, 0, "page:pick_apprentice", UltraStyle.confirm("Recruit disciples")' in q84m_ui)
+    q84m_tb = [f for f in (SRC.rglob("*.java")) if "Training bonds" in read(f)]
+    check("N4: no Training bonds left in LM player copy; Masters & Disciples on the mentor route",
+          not q84m_tb and 'p("dojo", "mentor", "Masters & Disciples", "dojo|home", "master apprentice");' in q84m_reg,
+          ", ".join(f.name for f in q84m_tb))
+    check("N: probe V484Menus navigation checks", 'line(note, "NAV"' in q84m_vt and "static void navigation(" in q84m_vt)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
@@ -2161,7 +2466,7 @@ def main() -> int:
           and "DojoService.identityChangeProblem(d, DojoCatalog.BANNER_CHANGE_COST)" in q_edit)
     # B: the built hall flies the picked banner.
     check("B: the build signature has a banner part; a banner change rebuilds the hall",
-          '"|b=" + banner;' in q_state and 's.banner = p.length > 10 && p[10].startsWith("b=")' in q_state
+          '"|b=" + banner' in q_state and 'if (p[i].startsWith("b=") && p[i].length() > 2) {' in q_state  # 4.8.4: "|h=" follows
           and "if (was != null && !was.banner.equals(now.banner)) {" in q_placer
           and "job.banner = DojoPlacer.design(d);" in q_world
           and "DojoWorld.ensureBuilt(p.m_20194_(), d);" in q_ds)
@@ -2650,7 +2955,8 @@ def main() -> int:
           and 'p("dojo", "home", "Dojo", "hub|main", "my dojo");' in p78_reg and 'p("spar", "dojo"' not in p78_reg)
     check("D: founding asks name, style and banner; banner copied, never consumed; shown on Dojo Home",
           has(p78_found, "PAGE_NAME = \"found\"", "ACT_STYLE", "ACT_BANNER", "ACT_CONFIRM",
-              "Craft any banner (6 wool and a stick; add patterns at a loom if you like),")
+              # 4.8.4 (J): no banner item needed (the editor); the old "Craft any banner" copy is gone.
+              "No banner item needed.")
           and "shrink" not in p78_found and "m_41774_" not in p78_found
           and "public static String found(ServerPlayer p, String name, String styleId, String bannerBase, List<String> patterns)" in p78_svc
           # 4.7.84 (DJ-1): Dojo Home folds the banner into its stats card ("Banner" + DojoFounding.bannerText).
@@ -2911,8 +3217,9 @@ def main() -> int:
           '" Lv " + lvl' in p68_ui and '", Friendly Fist "' not in p68_ui and "always one body line" in p68_ui
           and "Math.abs(level(poster) - level(viewer)) > post.range()" in p68_board
           and "LEVEL_RANGES = {0, 25, 50, 100};" in p68_cat)
-    check("ranked gate: 30 friendly spars, the count shown, ranked dim until then",
-          "RANKED_GATE = 30;" in p68_cat and '" friendly spars: " + unranked + " done, "' in p68_ui
+    # 4.8.4 (G): the gate dropped from 30 to 5; the copy still reads the constant.
+    check("ranked gate: 5 friendly spars (30 before 4.8.4), the count shown, ranked dim until then",
+          "RANKED_GATE = 5;" in p68_cat and '" friendly spars: " + unranked + " done, "' in p68_ui
           and 'spec.lockedButton("Kind - Friendly");' in p68_ui and "return unranked(id) >= DojoCatalog.RANKED_GATE;" in p68_board)
     check("friendly pays nothing; ranked pays spar TP and alone feeds the leaderboard, streak and season RP",
           "if (!rt.boardRanked) {\n            return 0;\n        }" in p68_combat
@@ -2945,9 +3252,10 @@ def main() -> int:
     p68_hub = read(SRC / "gui/ultra/UltraHubScreens.java")
     p68_index = read(res / "dojo/index.json")
     structs = res / "structures/dojo"
-    check("one ring to start, up to 6; the hall's look follows the rings; upgrades with basic / refined / masterwork looks",
+    # 4.8.4 (Part F): the hall's look follows the share of all upgrade tiers owned, not the rings.
+    check("one ring to start, up to 6; the hall's look follows the upgrade share (4.8.4); basic / refined / masterwork looks",
           "MAX_ARENAS = 6;" in p68_cat and "d.upgrades.put(DojoCatalog.ARENA, 1);" in p68_svc
-          and "s.tier = DojoCatalog.lookTier(DojoCatalog.ARENA, s.arenas);" in p68_state
+          and "s.tier = s.hallTier();" in p68_state
           and "static String[] palette(int look)" not in p68_build)
     check("one Japanese hall from the mod-toolkit: a base and 24 pieces per hall tier and style, and the plot index",
           all((structs / ("t%d_%s" % (t, st)) / "base.nbt").is_file() for t in (1, 2, 3)
@@ -2956,9 +3264,9 @@ def main() -> int:
           and '"rings": [' in p68_index and '"spawn": [' in p68_index and '"balcony": [' in p68_index)
     check("a new dojo is the empty hall with one sparring mat; an upgrade rebuilds only its part (whole plot on a new tier or style)",
           'return "v2|t=" + tier + "|s=" + style + "|a=" + arenas' in p68_state
-          and "if (was == null || !was.key().equals(key)) {" in p68_place
+          and "if (was == null || !was.key().equals(key) || was.hall != now.hall) {" in p68_place  # 4.8.4: + hall shape
           and "steps.add(new Step(key + \"/base\", zero, boxes));" in p68_place
-          and "Your hall starts with one ring; upgrades build into it." in p68_svc)  # 4.7.84 (X7): "ring"
+          and '": one ring"' in p68_svc)  # 4.7.84 (X7): "ring"; 4.8.4: the short founding notice
     check("placed like DMZ's grounds: chunk tickets, a per-tick time budget, checks when the plot is done",
           "TICK_BUDGET_NANOS = 6_000_000L;" in p68_place and "cache.m_8387_(TICKET, c, 0, c);" in p68_place
           and "cache.m_8438_(TICKET, c, 0, c);" in p68_place and "static void afterBuild(ServerLevel level, int plot, String master)" in p68_world

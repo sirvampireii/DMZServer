@@ -205,11 +205,49 @@ public final class UiProbe {
         if ("v483".equals(set)) {
             // 4.8.3: the /lm admin subtrees (dojo; spar and rival; saga, skillcheck, goals, difficulty tier).
             v483Admin();
+        } else if ("v484".equals(set)) {
+            // 4.8.4: every V484 set together (no screenshots).
+            V484Trophies.run(player, this::note);
+            V484Shell.run(player, this::note);
+            V484Rules.run(player, this::note);
+            V484Hall.run(player, this::note);
+            V484Menus.run(player, this::note, this::keepAll);
+        } else if ("v484trophies".equals(set)) {
+            // 4.8.4 A, F alone; with a real client (no -Duiprobe.norender) the trophy hall is screenshotted after.
+            boolean shots = System.getProperty("uiprobe.norender") == null;
+            V484Trophies.run(player, this::note, shots);
+            if (shots) {
+                finalSteps = V484Trophies.SHOTS;
+            }
+        } else if ("v484shell".equals(set)) {
+            // 4.8.4 D + L alone; with a client (no norender) the colosseum shots and a KO and a ring-out war in it.
+            V484Shell.run(player, this::note);
+            finalSteps = V484Shell.FINAL;
+        } else if ("v484rules".equals(set)) {
+            // 4.8.4 B, C, G, M alone: room boosts, ranked gate 5, board spar free heal and keep-in (some checks need ticks).
+            V484Rules.run(player, this::note);
+        } else if ("v484hall".equals(set)) {
+            // 4.8.4 E, K alone: the mezzanine and the garden, read back from the placed blocks, then in-game shots.
+            V484Hall.run(player, this::note);
+            finalSteps = V484Hall.FINAL;
+        } else if ("v484menus".equals(set)) {
+            // 4.8.4 (H, I, J, N) alone: maxed upgrade page, tap-a-name promote, banner with no item, dojo navigation.
+            V484Menus.run(player, this::note, this::keepAll);
         } else {
             note("ONLY unknown check set " + set + ": FAIL");
         }
         write("uiprobe-script.txt", scriptLog.toString(), false);
-        write("uiprobe-packets.jsonl", "", false);
+        // 4.8.4: the pages a set kept (screenshots, the Ultra GUI kit corpus); empty when it kept none.
+        write("uiprobe-packets.jsonl", packetsJsonl(), false);
+    }
+
+    /** 4.8.4: pages a part's probe captured itself, kept like {@link #keep} (screenshots and the packet file). */
+    private void keepAll(String tag, List<GuiOpenPacket> got) {
+        for (GuiOpenPacket p : got) {
+            packets.add(p);
+            origin.add("script " + tag);
+            note("PACKET " + tag + " -> " + p.screenId() + "|" + p.pageId() + " buttons=" + labels(p));
+        }
     }
 
     private void crawlInner() {
@@ -280,6 +318,12 @@ public final class UiProbe {
         // 4.7.84 (X5): after the crawl every player page has been seen once; none may be over the height budget.
         v84Budget("after the navigation crawl");
         skinPass();
+        write("uiprobe-packets.jsonl", packetsJsonl(), false);
+        LOG.info("uiprobe crawled {} packets with {} dispatches", packets.size(), dispatched);
+    }
+
+    /** Every kept packet, one JSON object a line (uiprobe-packets.jsonl). */
+    private String packetsJsonl() {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < packets.size(); i++) {
             GuiOpenPacket p = packets.get(i);
@@ -299,8 +343,7 @@ public final class UiProbe {
             o.add("inputs", JsonParser.parseString(p.inputsJson() == null || p.inputsJson().isBlank() ? "[]" : p.inputsJson()));
             sb.append(o).append('\n');
         }
-        write("uiprobe-packets.jsonl", sb.toString(), false);
-        LOG.info("uiprobe crawled {} packets with {} dispatches", packets.size(), dispatched);
+        return sb.toString();
     }
 
 
@@ -650,6 +693,16 @@ public final class UiProbe {
         v88Commands();
         // 4.8.3: the /lm admin subtrees (also alone with -Duiprobe.only=v483).
         v483Admin();
+        // 4.8.4 A, F: dojo trophies and the hall tier by upgrade share (also with -Duiprobe.only=v484trophies).
+        V484Trophies.run(player, this::note);
+        // 4.8.4 D + L: the barrier shell and the war colosseum (also alone with -Duiprobe.only=v484shell).
+        V484Shell.run(player, this::note);
+        // 4.8.4 B, C, G, M (also alone with -Duiprobe.only=v484rules or v484); its tick steps run before the shots.
+        V484Rules.run(player, this::note);
+        // 4.8.4 E, K: the mezzanine and the garden (also alone with -Duiprobe.only=v484hall, with screenshots).
+        V484Hall.run(player, this::note);
+        // 4.8.4 (H, I, J): maxed upgrade page, tap-a-name promote, banner with no item (also -Duiprobe.only=v484menus).
+        V484Menus.run(player, this::note, this::keepAll);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
@@ -1097,15 +1150,16 @@ public final class UiProbe {
             store.player(dMate.m_20148_().toString(), "Sparmate").unrankedSpars = 0;
             // 4.7.84 (SP-2, SP-3): the board says the count; the kind toggle lives on Post a spar, dim "Kind - Friendly".
             for (GuiOpenPacket p : keep("dojo board gate", () -> UltraGui.open(player, "spar", "sparboard"))) {
-                note("DOJO RANKED GATE: 0 of 30 shown on the board: " + pf(has(p, "30 friendly spars: 0 done, 30 to go")));
+                note("DOJO RANKED GATE: 0 of " + com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE + " shown on the board: " + pf(has(p, com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE
+                        + " friendly spars: 0 done, " + com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE + " to go")));
             }
             for (GuiOpenPacket p : keep("dojo post gate", () -> UltraGui.open(player, "spar", "board_post"))) {
                 note("DOJO RANKED GATE: ranked dim on Post a spar: " + pf(labels(p).contains("Kind - Friendly")
                         && p.buttonsJson().contains("nav:none")) + " | " + labels(p));
             }
             for (GuiOpenPacket p : hubClick("dojo ranked locked", "spar", "do:board_mode", "sparboard")) {
-                note("DOJO RANKED GATE: switching to ranked before 30 says how many are left: "
-                        + pf(has(p, "Ranked unlocks after 30 friendly spars")));
+                note("DOJO RANKED GATE: switching to ranked before the gate says how many are left: "
+                        + pf(has(p, "Ranked unlocks after " + com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE + " friendly spars")));
             }
 
             // ---- plain PvP is not a spar
@@ -1181,8 +1235,8 @@ public final class UiProbe {
                     player.m_20148_()).lines().toString().contains("friendly spars pay nothing")));
 
             // ---- wagers: coins (KO pays the winner both) and points (forfeit refunds both)
-            store.player(me, "").unrankedSpars = 30;
-            store.player(dMate.m_20148_().toString(), "Sparmate").unrankedSpars = 30;
+            store.player(me, "").unrankedSpars = com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE;
+            store.player(dMate.m_20148_().toString(), "Sparmate").unrankedSpars = com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE;
             com.dbzlegacy.adaptivedifficulty.currency.AncientCoinEconomy.grantExact(player,
                     com.dbzlegacy.adaptivedifficulty.currency.AncientCoinEconomy.CoinKind.NETHERITE, 5);
             long strip = com.dbzlegacy.adaptivedifficulty.currency.AncientCoinEconomy.balance(dMate);
@@ -1362,8 +1416,8 @@ public final class UiProbe {
                     {"ranked, both opted in", true, "POTENTIAL", "POTENTIAL", false}};
             String pu1 = "";
             for (Object[] sc : scenarios) {
-                store.player(me, "").unrankedSpars = 30;
-                store.player(dMate.m_20148_().toString(), "Sparmate").unrankedSpars = 30;
+                store.player(me, "").unrankedSpars = com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE;
+                store.player(dMate.m_20148_().toString(), "Sparmate").unrankedSpars = com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE;
                 com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.setDraft(player.m_20148_(), (Boolean) sc[1], 0);
                 while (com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.draft(player.m_20148_()).want().name()
                         .equals(sc[2]) == false) {
@@ -1886,6 +1940,8 @@ public final class UiProbe {
     }
 
     private boolean finalPhase;
+    /** 4.8.4: the final-phase steps (a -Duiprobe.only set may bring its own). */
+    private String[][] finalSteps = FINAL;
     private int finalStep;
     private int finalWait;
 
@@ -2477,12 +2533,19 @@ public final class UiProbe {
             finalWait--;
             return;
         }
-        if (finalStep >= FINAL.length) {
+        if (finalStep == 0 && finalSteps == FINAL && System.getProperty("uiprobe.only") != null) {
+            // 4.8.4: an only-set run with no final script of its own made no crawl state for the final phase
+            // (spars, wars): quit after its own shots.
+            finalStep = FINAL.length;
+            say("uiquit");
+            return;
+        }
+        if (finalStep >= finalSteps.length) {
             write("uiprobe-script.txt", scriptLog.toString(), false);
             player = null;
             return;
         }
-        String[] st = FINAL[finalStep++];
+        String[] st = finalSteps[finalStep++];
         switch (st[0]) {
             case "wait" -> finalWait = Integer.parseInt(st[1]);
             case "trialcheck" -> {
@@ -2503,6 +2566,24 @@ public final class UiProbe {
             case "custom" -> customFinal(st[1]);
             case "part" -> partFinal(st[1]);
             case "dojo" -> dojoFinal(st[1]);
+            case "v484" -> V484Trophies.finalStep(player, st[1], this::note);
+            case "shell" -> {
+                if (V484Shell.finalStep(player, st[1], this::note, f -> {
+                    backing().add(f);
+                    byUuid().put(f.m_20148_(), f);
+                }, f -> {
+                    backing().remove(f);
+                    byUuid().remove(f.m_20148_());
+                })) {
+                    finalStep--;                    // waiting for a war phase: ask again in a second
+                    finalWait = 20;
+                }
+                write("uiprobe-script.txt", scriptLog.toString(), false);
+            }
+            case "hall" -> {
+                V484Hall.step(player, st[1], this::note);
+                write("uiprobe-script.txt", scriptLog.toString(), false);
+            }
             case "hud" -> hudFinal(st[1]);
             case "guidereset" -> {
                 guideReset();
@@ -3008,8 +3089,10 @@ public final class UiProbe {
         List<GuiOpenPacket> st2 = UltraScreenSpec.captureSends(() ->
                 com.dbzlegacy.adaptivedifficulty.gui.ultra.DojoFounding.handle(f, "dojo_found_style", "KI", new JsonObject()));
         // 4.7.84 (pick d): no banner is fine; the step offers a default banner to found with now.
-        boolean noBanner = !st2.isEmpty() && "found_banner".equals(st2.get(0).pageId()) && has(st2.get(0), "You carry no banner")
-                && labels(st2.get(0)).contains("Use a default banner for now") && !labels(st2.get(0)).contains("Use:");
+        // 4.8.4 (J): no banner item needed: the editor and the default, no "You carry no banner" line.
+        boolean noBanner = !st2.isEmpty() && "found_banner".equals(st2.get(0).pageId()) && has(st2.get(0), "No banner item needed")
+                && !has(st2.get(0), "You carry no banner") && labels(st2.get(0)).contains("Design a banner here")
+                && labels(st2.get(0)).contains("Use a default banner for now") && !labels(st2.get(0)).contains("Copy:");
         note("V78 founding without a banner offers the default banner: " + pf(noBanner));
         var bannerItem = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
                 new net.minecraft.resources.ResourceLocation("minecraft", "red_banner"));
@@ -4626,6 +4709,10 @@ public final class UiProbe {
                 crawl();
             }
             advance = true;
+            return;
+        }
+        // 4.8.4: V484Rules checks that need real ticks; the script file is written again when they finish.
+        if (V484Rules.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         if (System.getProperty("uiprobe.norender") != null) {

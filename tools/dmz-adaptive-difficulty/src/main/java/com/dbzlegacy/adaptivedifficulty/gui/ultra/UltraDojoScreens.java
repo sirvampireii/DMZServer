@@ -56,6 +56,14 @@ public final class UltraDojoScreens {
     static final String PAGE_SETTINGS = "dojo_settings";
     static final String PAGE_MEMBERS = "dojo_members";
     static final String PAGE_MEMBER = "dojo_member:";
+    /** 4.8.4 (I): tapping a disciple's name on Members asks to make them an elite. */
+    static final String PAGE_PROMOTE_ASK = "dojo_promote_ask:";
+    /** 4.8.4 (N1): a disciple whose own dojo is closed reopens it from here (what it costs, then the confirm). */
+    static final String PAGE_REOPEN_ASK = "dojo_reopen_ask";
+    /** 4.8.4: the dojo's six trophies (Part A), one tap from Home. */
+    static final String PAGE_TROPHIES = "dojo_trophies";
+    /** 4.8.4 (I): the confirm on that page; success goes back to Members, a refusal stays on the page. */
+    static final String ACT_PROMOTE_LIST = "dojo_promote_list";
     static final String PAGE_VIEW = "dojo_view:";
     static final String PAGE_JOIN_ASK = "dojo_join_ask:";
     static final String PAGE_STYLE_PICK = "dojo_style_pick";
@@ -65,7 +73,8 @@ public final class UltraDojoScreens {
     /** 4.7.88: View on "Your dojos": that dojo's Home (and every Dojo page after it) shows and acts on that dojo. */
     static final String ACT_VIEW = "dojo_switch";
     /** 4.7.84 (DJ-2): members a Members page shows. */
-    static final int MEMBERS_SHOWN = 6;
+    /** 4.8.4 (N2, N3): 4 a page, so a full page with the pager, Recruit row and Your dojos fits 300 px. */
+    static final int MEMBERS_SHOWN = 4;
 
     static UltraScreenSpec dojoBase(String page, String tab, String notice) {
         UltraScreenSpec spec = UltraScreenSpec.of("dojo")
@@ -167,6 +176,8 @@ public final class UltraDojoScreens {
         } else if (base.equals(PAGE_MEMBERS) || lower.equals("dojo_elites") || lower.equals("dojo_roster")) {
             // 4.7.84 (DJ-2): one Members page; the old elites and roster page ids open it too.
             openMembers(player, UltraPickHelper.pageIndex(lower), notice);
+        } else if (lower.startsWith(PAGE_PROMOTE_ASK)) {
+            openPromoteAsk(player, p.substring(PAGE_PROMOTE_ASK.length()), notice);
         } else if (lower.startsWith(PAGE_MEMBER)) {
             openMember(player, p.substring(PAGE_MEMBER.length()), notice);
         } else if (lower.equals("dojo_wars") || lower.equals("wars") || lower.equals("dojo_war")) {
@@ -191,6 +202,10 @@ public final class UltraDojoScreens {
             // 4.7.77: the pre-4.7.68 boards (reputation, war wins, Hall of Chosen) read data the current dojos no
             // longer update; their links open the live leaderboard instead.
             openList(player, 0, notice, lower.equals("dojo_top_wars"));
+        } else if (lower.equals(PAGE_TROPHIES)) {
+            openTrophies(player, notice);
+        } else if (lower.equals(PAGE_REOPEN_ASK)) {
+            openReopenAsk(player, notice);
         } else if (lower.equals("dojo_close")) {
             openCloseConfirm(player);
         } else {
@@ -275,7 +290,7 @@ public final class UltraDojoScreens {
             int toGo = DojoCatalog.RANKED_GATE - unranked;
             status = UltraStyle.LABEL + "Ranked unlocks after " + DojoCatalog.RANKED_GATE
                     + " friendly spars: " + unranked + " done, " + toGo + " to go.";
-            statusShort = "ranked in " + toGo + " more spars";
+            statusShort = "ranked in " + toGo + (toGo == 1 ? " more spar" : " more spars");
         }
         String heading = "On the board (" + posts.size() + ")" + (pages > 1 ? ", page " + (pg + 1) + " of " + pages
                 : "");
@@ -797,7 +812,7 @@ public final class UltraDojoScreens {
                         UltraStyle.STYLE_CONFIRM).rowGap();
             }
             spec.buttonLeft("page:dojo_list", "Browse dojos", UltraStyle.STYLE_NORMAL);
-            spec.buttonRight("page:mentor", "Training bonds", UltraStyle.STYLE_NORMAL).rowGap();
+            spec.buttonRight("page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL).rowGap();
             spec.back();
             spec.send(player);
             return;
@@ -834,12 +849,14 @@ public final class UltraDojoScreens {
         int rings = DojoService.arenas(d);
         stats.add(UltraStyle.labelValue("Members", (1 + DojoService.disciples(d).size()) + " of "
                 + (1 + DojoCatalog.disciplesAllowed(DojoService.tier(d, DojoCatalog.CAPACITY)))) + UltraStyle.LABEL
-                + " - " + UltraStyle.labelValue("Hall", DojoCatalog.lookName(DojoCatalog.lookTier(DojoCatalog.ARENA,
-                rings)) + ", " + rings(rings)));
+                + " - " + UltraStyle.labelValue("Rings", rings + " of " + DojoCatalog.MAX_ARENAS));
+        // 4.8.4 (Part F): the hall's look follows the share of every upgrade tier owned, with the next threshold.
+        stats.add(UltraStyle.labelValue("Hall", hallPercentLine(d)));
         stats.add(master && noBanner
                 ? UltraStyle.labelValue("Banner", DojoFounding.bannerText(d) + ", first pick free")
                 : UltraStyle.labelValue("Banner", DojoFounding.bannerText(d)));
         hallPlan(spec, player, d, stats);
+        // 4.8.4 (Part A): the six trophies are on their own page (Trophies, the last row below); Home stays in 300 px.
         spec.buttonsAfterLines();
         // 4.7.85: two rows of three.
         if (canJoinWar) {
@@ -849,33 +866,94 @@ public final class UltraDojoScreens {
             col3(spec, 0, "go:spar|" + TAB_BOARD, UltraStyle.confirm("Spar Board"), UltraStyle.STYLE_CONFIRM);
         }
         col3(spec, 1, "page:" + PAGE_MEMBERS, "Members", UltraStyle.STYLE_NORMAL);
-        col3(spec, 2, "page:mentor", "Training bonds", UltraStyle.STYLE_NORMAL);
+        col3(spec, 2, "page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL);
         spec.rowGap();
         if (DojoWorld.inDojoWorld(player) && DojoWorld.hasSpot(me)) {
             col3(spec, 0, "do:dojo_leave", "Leave dojo", UltraStyle.STYLE_NORMAL);
         } else {
             col3(spec, 0, "do:dojo_visit:" + d.masterUuid, "Visit dojo", UltraStyle.STYLE_NORMAL);
         }
-        // 4.7.88: a player in two dojos gets "Your dojos" in the first free cell of this row.
-        boolean several = DojoService.affiliations(me).size() > 1;
         if (master) {
             col3(spec, 1, "page:" + PAGE_SETTINGS, "Dojo settings", UltraStyle.STYLE_NORMAL);
-            // 4.7.84 (DJ-1, DJ-13, owner pick d): the free first picks stay on Home until they're made.
+            // 4.7.84 (DJ-1, DJ-13, owner pick d): the free first picks stay on Home until they're made. 4.8.4 (N2):
+            // they keep this cell; "Your dojos" has its own fixed place (yourDojosRow).
             if (noStyle) {
                 col3(spec, 2, "page:" + PAGE_STYLE_PICK, UltraStyle.confirm("Pick a style (free)"),
                         UltraStyle.STYLE_CONFIRM);
             } else if (noBanner) {
                 col3(spec, 2, "page:" + DojoFounding.PAGE_PICK_BANNER, UltraStyle.confirm("Pick a banner (free)"),
                         UltraStyle.STYLE_CONFIRM);
-            } else if (several) {
-                col3(spec, 2, "page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL);
             }
-        } else if (several) {
-            col3(spec, 1, "page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL);
+        } else if (DojoService.affiliation(me, d) != null
+                && DojoService.affiliation(me, d).role() == DojoService.Role.DISCIPLE) {
+            // 4.8.4 (N1): a disciple may found their own dojo; the bond stays and they belong to both. One whose own
+            // dojo is closed reopens it instead (never a second founding).
+            if (own != null && !own.open) {
+                col3(spec, 1, "page:" + PAGE_REOPEN_ASK, fitCol3("Reopen " + own.name, "Reopen your dojo"),
+                        UltraStyle.STYLE_NORMAL);
+            } else if (DojoService.foundProblem(player) == null) {
+                col3(spec, 1, "page:" + DojoFounding.PAGE_NAME, UltraStyle.confirm("Found your own dojo"),
+                        UltraStyle.STYLE_CONFIRM);
+            }
         }
         spec.rowGap();
+        // 4.8.4: the last row: "Your dojos" (2+ dojos, left, the N2 place) and Trophies with the count (right).
+        if (DojoService.affiliations(me).size() > 1) {
+            spec.buttonLeft("page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL);
+        }
+        spec.buttonRight("page:" + PAGE_TROPHIES, "Trophies - "
+                + com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.count(d) + " of "
+                + com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.Trophy.values().length,
+                UltraStyle.STYLE_NORMAL).rowGap();
         spec.back();
         spec.send(player);
+    }
+
+    /**
+     * 4.8.4 (Part A on its own page): the six trophies of the viewed dojo, earned with the day or locked with what
+     * earns it (and the progress), and the build-the-trophy-hall hint. One tap from Dojo Home (its last row).
+     */
+    static void openTrophies(ServerPlayer player, String notice) {
+        Dojo d = viewed(player);
+        UltraScreenSpec spec = dojoSub(PAGE_TROPHIES, notice);
+        if (d == null) {
+            spec.line(UltraStyle.LABEL + "Join a dojo or found your own to earn trophies.").buttonsAfterLines();
+        } else {
+            for (String l : com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.homeLines(d)) {
+                spec.line(l);
+            }
+            spec.buttonsAfterLines();
+        }
+        spec.back();
+        spec.send(player);
+    }
+
+    /** 4.8.4 (N1): reopen your closed dojo (from a dojo where you are a disciple): the cost first, then the confirm. */
+    static void openReopenAsk(ServerPlayer player, String notice) {
+        Dojo own = DojoStore.get().dojos.get(player.m_20148_().toString());
+        UltraScreenSpec spec = dojoSub(PAGE_REOPEN_ASK, notice);
+        if (own == null || own.open) {
+            spec.line(UltraStyle.LABEL + "You have no closed dojo to reopen.").buttonsAfterLines();
+        } else {
+            spec.line(UltraStyle.header("Reopen " + own.name + "?"))
+                    .line(UltraStyle.LABEL + "Reopening keeps your members and style, but every upgrade drops one tier.")
+                    .line(UltraStyle.LABEL + "You stay a disciple in your master's dojo too.")
+                    .buttonsAfterLines();
+            spec.button("do:dojo_reopen", UltraStyle.confirm("Reopen " + own.name), UltraStyle.STYLE_CONFIRM).rowGap();
+        }
+        spec.back();
+        spec.send(player);
+    }
+
+    /**
+     * 4.8.4 (N2): "Your dojos" for a player in more than one dojo, in one fixed place on every Dojo page (Home,
+     * Upgrades, an upgrade, Members, a member, Wars, Settings): the left cell of its own row just above the footer.
+     * It opens the picker, whose View makes that dojo the one the pages show and act on. Nothing else takes this row.
+     */
+    static void yourDojosRow(UltraScreenSpec spec, ServerPlayer player) {
+        if (DojoService.affiliations(player.m_20148_()).size() > 1) {
+            spec.buttonLeft("page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL).rowGap();
+        }
     }
 
     /** The Dojo Home with a result line on top (founding, banner, rename). */
@@ -904,6 +982,7 @@ public final class UltraDojoScreens {
         DojoFounding.identityButtons(spec, player, d, true);
         spec.setRow(spec.row() + 8);
         spec.button("page:dojo_close", UltraStyle.danger("Close dojo"), UltraStyle.STYLE_DANGER).rowGap();
+        yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
     }
@@ -1001,6 +1080,7 @@ public final class UltraDojoScreens {
         // 4.7.78: style and bonus live on the Upgrades tab.
         col3(spec, placed % 3, "page:dojo_style", "Style and bonus", UltraStyle.STYLE_NORMAL);
         spec.rowGap();
+        yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
     }
@@ -1038,6 +1118,18 @@ public final class UltraDojoScreens {
     /** 4.7.85: body rows the dojo's floor plan takes beside the Home stats and the Upgrades earn list. Was 7. */
     static final int PLAN_ROWS = 6;
 
+    /** One floor of {@link DojoWorld#mapLines}: the upper floor (mezzanine) or the ground floor, with its heading. */
+    static List<String> floorOf(List<String> map, boolean upper) {
+        int ground = map.size();
+        for (int i = 0; i < map.size(); i++) {
+            if (UltraStyle.plain(map.get(i)).equals(DojoWorld.GROUND_FLOOR)) {
+                ground = i;
+                break;
+            }
+        }
+        return upper ? map.subList(0, ground) : map.subList(ground, map.size());
+    }
+
     static String rings(int n) {
         return n == 1 ? "1 ring" : n + " rings";
     }
@@ -1045,8 +1137,20 @@ public final class UltraDojoScreens {
     /** The hall as it is now, in words: its look and its rings. */
     static String hallLine(Dojo d) {
         int rings = DojoService.arenas(d);
-        return DojoCatalog.lookName(DojoCatalog.lookTier(DojoCatalog.ARENA, rings)) + ", " + rings + " of "
+        return DojoCatalog.lookName(com.dbzlegacy.adaptivedifficulty.dojo.DojoState.of(d).tier) + ", " + rings + " of "
                 + DojoCatalog.MAX_ARENAS + " rings";
+    }
+
+    /**
+     * 4.8.4: the hall's look, the share of all upgrade tiers the dojo owns, and the share the next look needs
+     * ("refined, 41% of upgrades - masterwork at 67%").
+     */
+    static String hallPercentLine(Dojo d) {
+        com.dbzlegacy.adaptivedifficulty.dojo.DojoState s = com.dbzlegacy.adaptivedifficulty.dojo.DojoState.of(d);
+        int pct = s.percent();
+        int next = DojoCatalog.nextHallPercent(pct);
+        return DojoCatalog.lookName(s.tier) + ", " + pct + "% of upgrades - "
+                + (next < 0 ? "the top look" : DojoCatalog.lookName(s.tier + 1) + " at " + next + "%");
     }
 
     /**
@@ -1089,16 +1193,18 @@ public final class UltraDojoScreens {
         List<String> card = new ArrayList<>();
         card.add(UltraStyle.header(DojoCatalog.upgradeName(up)));
         String refit = null;
+        // 4.8.4 (Part F): the hall's look follows the share of all upgrade tiers owned, so any purchase can refit it.
+        com.dbzlegacy.adaptivedifficulty.dojo.DojoState hallNow = com.dbzlegacy.adaptivedifficulty.dojo.DojoState.of(d);
+        int hallAfter = maxed ? hallNow.tier : hallNow.next(up).tier;
+        if (hallAfter > hallNow.tier) {
+            refit = UltraStyle.LABEL + "This upgrade refits the whole hall in the " + DojoCatalog.lookName(hallAfter)
+                    + " look.";
+        }
         if (DojoCatalog.ARENA.equals(up)) {
-            card.add(UltraStyle.labelValue("Now", rings(t) + ", " + DojoCatalog.lookName(DojoCatalog.lookTier(up, t))
-                    + " hall"));
+            card.add(UltraStyle.labelValue("Now", rings(t) + ", " + DojoCatalog.lookName(hallNow.tier) + " hall"));
             if (!maxed) {
-                card.add(UltraStyle.labelValue("After", rings(t + 1) + ", "
-                        + DojoCatalog.lookName(DojoCatalog.lookTier(up, t + 1)) + " hall"));
-                if (DojoCatalog.lookTier(up, t + 1) > DojoCatalog.lookTier(up, t)) {
-                    refit = UltraStyle.LABEL + "This ring refits the whole hall in the "
-                            + DojoCatalog.lookName(DojoCatalog.lookTier(up, t + 1)) + " look.";
-                }
+                card.add(UltraStyle.labelValue("After", rings(t + 1) + ", " + DojoCatalog.lookName(hallAfter)
+                        + " hall"));
             }
         } else if (DojoCatalog.CAPACITY.equals(up)) {
             card.add(UltraStyle.labelValue("Now", DojoCatalog.disciplesAllowed(t) + " disciples"));
@@ -1117,19 +1223,30 @@ public final class UltraDojoScreens {
             card.add(UltraStyle.labelValue("Cost", cost + " points"));
             card.add(UltraStyle.labelValue("You have", String.valueOf(d.points)));
         }
-        com.google.gson.JsonArray pics = maxed || !com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.takesPictures(player)
+        // 4.8.4 (H): a fully built track shows its part alone at the level it has (one close-up), not the whole hall
+        // map; a track with tiers left keeps Now/After/Where. Text clients keep the map; capacity has no picture.
+        com.google.gson.JsonArray pics = !com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.takesPictures(player)
                 ? new com.google.gson.JsonArray()
+                : maxed ? com.dbzlegacy.adaptivedifficulty.dojo.DojoPictures.maxed(
+                        com.dbzlegacy.adaptivedifficulty.dojo.DojoState.of(d), up)
                 : com.dbzlegacy.adaptivedifficulty.dojo.DojoPictures.upgrade(com.dbzlegacy.adaptivedifficulty.dojo.DojoState.of(d), up);
         if (pics.size() > 0) {
-            // LM clients: what this builds before and after, and where it goes in the hall (green), beside the card.
+            // LM clients: what this builds before and after, and where it goes in the hall (green), beside the card;
+            // a maxed track: the built part alone.
             spec.pictures(card, PICTURE_ROWS, PICTURE_SIDE, pics);
         } else {
             for (String l : card) {
                 spec.line(l);
             }
             if (!DojoCatalog.CAPACITY.equals(up)) {
-                spec.line(UltraStyle.LABEL + "Map: the starred part is the one this builds.");
-                for (String l : DojoWorld.mapLines(d, up, !maxed)) {
+                List<String> map = DojoWorld.mapLines(d, up, !maxed);
+                if (maxed) {
+                    // 4.8.4: nothing left to build, so no star: just the floor this part is on (the page fits 300 px).
+                    map = floorOf(map, DojoCatalog.SPECTATOR.equals(up));
+                } else {
+                    spec.line(UltraStyle.LABEL + "Map: the starred part is the one this builds.");
+                }
+                for (String l : map) {
                     spec.line(l);
                 }
             }
@@ -1160,6 +1277,7 @@ public final class UltraDojoScreens {
         if (!maxed && manage && d.points < cost) {
             spec.offerGetMore(UltraStyle.Shortfall.DOJO_POINTS, null);   // 4.7.85 (N6)
         }
+        yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
     }
@@ -1401,10 +1519,15 @@ public final class UltraDojoScreens {
         spec.line(UltraStyle.labelValue("Members", count + " of " + (1 + DojoCatalog.disciplesAllowed(
                         DojoService.tier(d, DojoCatalog.CAPACITY))) + " - master " + d.masterName + (master ? " (you)" : "")
                         + (pages > 1 ? " - page " + (pg + 1) + " of " + pages : "")))
-                .line(UltraStyle.LABEL + "Elites (" + DojoCatalog.MAX_ELITES + " at most) can buy upgrades and declare"
-                        + " wars. Disciples carry the title Disciple of " + d.name + ".");
+                // 4.8.4 (I): the master reads what a name tap does in the same two lines (the page fits 300 px); what
+                // an elite can do is on the confirm page, the title on each member page.
+                .line(UltraStyle.LABEL + (master && !disciples.isEmpty()
+                        ? "Tap a name to make them an elite; you confirm first."
+                        : "Elites (" + DojoCatalog.MAX_ELITES + " at most) can buy upgrades and declare wars. Disciples"
+                                + " carry the title Disciple of " + d.name + "."));
         if (disciples.isEmpty()) {
-            spec.line(UltraStyle.LABEL + "No disciples yet. Invite players from Training bonds > Recruit.");
+            spec.line(UltraStyle.LABEL + (master ? "No disciples yet. Tap Recruit disciples to invite online players."
+                    : "No disciples yet."));
         }
         spec.buttonsAfterLines();
         List<String> shown = UltraPickHelper.pageSlice(disciples, MEMBERS_SHOWN, pg);
@@ -1412,15 +1535,17 @@ public final class UltraDojoScreens {
             for (String u : shown) {
                 String name = DojoService.nameOf(u);
                 boolean elite = d.elites.contains(u);
-                spec.buttonLeft("page:" + PAGE_MEMBER + u, UltraStyle.buttonText(name + (elite ? " (elite)" : "")),
-                        UltraStyle.STYLE_NORMAL);
                 if (elite) {
-                    // 4.7.73: a demote is drawn as danger.
+                    // 4.8.4 (I): an elite has nothing to promote, so their name opens their page (war rights live
+                    // there). 4.7.73: a demote is drawn as danger.
+                    spec.buttonLeft("page:" + PAGE_MEMBER + u, UltraStyle.buttonText(name + " (elite)"),
+                            UltraStyle.STYLE_NORMAL);
                     spec.buttonRight("do:dojo_demote:" + u, UltraStyle.danger("Step down"), UltraStyle.STYLE_DANGER);
-                } else if (d.elites.size() >= DojoCatalog.MAX_ELITES) {
-                    spec.lockedButtonRight("Make elite - 2 already");
                 } else {
-                    spec.buttonRight("do:dojo_promote:" + u, "Make elite", UltraStyle.STYLE_NORMAL);
+                    // 4.8.4 (I): tapping the name asks to make them an elite (a confirm page with the rules); View
+                    // opens their page. No other promote control on the row.
+                    spec.buttonLeft("page:" + PAGE_PROMOTE_ASK + u, UltraStyle.buttonText(name), UltraStyle.STYLE_NORMAL);
+                    spec.buttonRight("page:" + PAGE_MEMBER + u, "View", UltraStyle.STYLE_NORMAL);
                 }
                 spec.rowGap();
             }
@@ -1440,8 +1565,55 @@ public final class UltraDojoScreens {
             }
         }
         pager(spec, PAGE_MEMBERS, pg, pages);
-        spec.buttonLeft("page:dojo_previous_members", "Previous members", UltraStyle.STYLE_NORMAL);
-        spec.buttonRight("page:mentor", "Training bonds", UltraStyle.STYLE_NORMAL).rowGap();
+        if (master) {
+            // 4.8.4 (N3): straight to Masters & Disciples > Recruit (the invite flow is unchanged), in one row of three.
+            col3(spec, 0, "page:pick_apprentice", UltraStyle.confirm("Recruit disciples"), UltraStyle.STYLE_CONFIRM);
+            col3(spec, 1, "page:dojo_previous_members", "Previous members", UltraStyle.STYLE_NORMAL);
+            col3(spec, 2, "page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL);
+            spec.rowGap();
+        } else {
+            spec.buttonLeft("page:dojo_previous_members", "Previous members", UltraStyle.STYLE_NORMAL);
+            spec.buttonRight("page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL).rowGap();
+        }
+        yourDojosRow(spec, player);
+        spec.back();
+        spec.send(player);
+    }
+
+    /**
+     * 4.8.4 (I): "Make X an elite?" - opened by tapping a disciple's name on Members. Says what an elite can do, and
+     * when a rule blocks it (two elites already, the 3-day wait, not your disciple) says why on the page with the
+     * confirm dim. The rules are {@link DojoService#promoteProblem}, the same {@link DojoService#promote} applies.
+     */
+    static void openPromoteAsk(ServerPlayer player, String uuid, String notice) {
+        Dojo d = viewed(player);
+        String u = uuid == null ? "" : uuid.trim();
+        String why = DojoService.promoteProblem(player, u);
+        UltraScreenSpec spec = dojoSub(PAGE_PROMOTE_ASK + u, why != null && why.equals(notice) ? null : notice);
+        if (d == null || !DojoService.isMaster(player.m_20148_(), d) || !DojoService.disciples(d).contains(u)) {
+            spec.line(UltraStyle.LABEL + "Only the master manages members, and only their own disciples.")
+                    .buttonsAfterLines();
+            spec.back();
+            spec.send(player);
+            return;
+        }
+        String name = DojoService.nameOf(u);
+        spec.line(UltraStyle.header("Make " + name + " an elite?"))
+                .line(UltraStyle.labelValue("Elites now", d.elites.size() + " of " + DojoCatalog.MAX_ELITES))
+                .line(UltraStyle.LABEL + "An elite can spend the dojo's points on upgrades and declare wars. You can"
+                        + " step them down later on this list.");
+        if (why != null) {
+            spec.line(UltraStyle.dangerLine(why));
+        }
+        spec.buttonsAfterLines();
+        if (why == null) {
+            spec.buttonLeft("do:" + ACT_PROMOTE_LIST + ":" + u, UltraStyle.confirm("Yes, make elite"),
+                    UltraStyle.STYLE_CONFIRM);
+        } else {
+            spec.lockedButton(d.elites.size() >= DojoCatalog.MAX_ELITES ? "Make elite - 2 already"
+                    : "Make elite - not yet");
+        }
+        spec.buttonRight("page:" + PAGE_MEMBER + u, "View their page", UltraStyle.STYLE_NORMAL).rowGap();
         spec.back();
         spec.send(player);
     }
@@ -1484,6 +1656,7 @@ public final class UltraDojoScreens {
             spec.buttonLeft("do:dojo_promote:" + u, "Make elite", UltraStyle.STYLE_NORMAL);
             spec.lockedButtonRight("War rights - elites only").rowGap();
         }
+        yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
     }
@@ -1603,6 +1776,7 @@ public final class UltraDojoScreens {
         }
         // 4.7.77: the dojo leaderboard by war wins, for every member.
         spec.buttonRight("page:dojo_list_wars", "Dojo leaderboard", UltraStyle.STYLE_NORMAL).rowGap();
+        yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
     }
@@ -1943,7 +2117,7 @@ public final class UltraDojoScreens {
         spec.line(UltraStyle.header("Ask to join " + d.name + "?"))
                 .line(UltraStyle.VALUE + "Ask " + d.masterName + " to take you as an apprentice? Their dojo becomes"
                         + " yours.")
-                .line(UltraStyle.LABEL + "The invite lasts 1 hour. They answer on Training bonds > Bond invites.")
+                .line(UltraStyle.LABEL + "The invite lasts 1 hour. They answer on Masters & Disciples > Bond invites.")
                 .line(UltraStyle.LABEL + "Leaving a master later starts a 12-hour wait before you can ask another.")
                 .buttonsAfterLines();
         if (why == null) {
@@ -2058,6 +2232,7 @@ public final class UltraDojoScreens {
             }
             case "dojo_reopen" -> {
                 msg = DojoService.reopen(p);
+                DojoService.view(p.m_20148_(), p.m_20148_().toString());   // 4.8.4 (N1): land on the reopened dojo
                 page = "dojo";
             }
             case "dojo_buy" -> {
@@ -2075,6 +2250,12 @@ public final class UltraDojoScreens {
             case "dojo_promote" -> {
                 msg = DojoService.promote(p, a);
                 page = PAGE_MEMBER + a;
+            }
+            case ACT_PROMOTE_LIST -> {
+                // 4.8.4 (I): the name-tap confirm: back to Members when it worked, else the ask page says why.
+                msg = DojoService.promote(p, a);
+                Dojo d = DojoService.viewedDojo(p);
+                page = d != null && d.elites.contains(a) ? PAGE_MEMBERS : PAGE_PROMOTE_ASK + a;
             }
             case "dojo_demote" -> {
                 msg = DojoService.demote(p, a);

@@ -341,17 +341,14 @@ public final class DojoService {
 
     /** Why this player cannot found a dojo right now, or null. */
     public static String foundProblem(ServerPlayer p) {
-        UUID id = p.m_20148_();
-        if (dojoOf(id) != null) {
+        // 4.8.4 (N1): only owning a dojo bars founding. A disciple in someone else's dojo may found their own (the
+        // mentor bond stays, and they belong to both); a closed own dojo goes through reopen, never a second founding.
+        Dojo mine = store().dojos.get(p.m_20148_().toString());
+        if (mine != null && mine.open) {
             return "You're already in a dojo.";
         }
-        Dojo mine = store().dojos.get(id.toString());
-        if (mine != null && !mine.open) {
+        if (mine != null) {
             return "Your dojo is closed. Reopen it on Dojo Home (every upgrade drops one tier).";
-        }
-        SparStore.MentorBond b = SparStore.get().bondsByPlayer.get(id.toString());
-        if (b != null && b.mentorUuid != null && !b.mentorUuid.isBlank()) {
-            return "Your master's dojo is closed. Ask them to reopen it, or leave the bond to found your own.";
         }
         return null;
     }
@@ -393,10 +390,10 @@ public final class DojoService {
         store().dojos.put(d.masterUuid, d);
         store().markDirty();
         DojoWorld.ensureBuilt(p.m_20194_(), d);
-        return "You founded " + d.name + ". Your hall starts with one ring; upgrades build into it."
-                + (grant > 0 ? " Your dojo starts with " + grant + " Dojo Points." : "")
-                + (banner ? "" : " It flies a default banner until you choose one (free).")
-                + " Host spars on the Spar Board to earn more points.";
+        // 4.8.4 (N1): a short notice (one or two lines), so the landing Home fits 300 px; Home itself says the banner
+        // pick is free, and Upgrades say what the points buy.
+        return "You founded " + d.name + ": one ring" + (grant > 0 ? " and " + grant + " Dojo Points" : "")
+                + " to start.";
     }
 
     /**
@@ -508,7 +505,7 @@ public final class DojoService {
             return "Only the master can pick the dojo's banner.";
         }
         if (bannerBase == null || bannerBase.isBlank()) {
-            return "Hold or carry any banner you crafted, then pick it.";
+            return "Design your banner in the editor first. No banner item is needed.";
         }
         boolean first = d.bannerBase == null || d.bannerBase.isBlank();
         if (!first) {
@@ -675,6 +672,9 @@ public final class DojoService {
     public static void onSeasonAdvanced(int endedSeason, int newSeason) {
         List<Dojo> all = new ArrayList<>(store().dojos.values());
         all.sort(Comparator.comparingInt((Dojo d) -> -d.clout));
+        if (!all.isEmpty()) {
+            DojoTrophies.onSeasonTop(null, all.get(0));         // 4.8.4: Season Champion, before the clout is archived
+        }
         for (Dojo d : all) {
             d.cloutHistory.put(String.valueOf(endedSeason), d.clout);
             d.clout = 0;
@@ -839,6 +839,21 @@ public final class DojoService {
     // ------------------------------------------------------------------ elites
 
     public static String promote(ServerPlayer master, String targetUuid) {
+        String bad = promoteProblem(master, targetUuid);
+        if (bad != null) {
+            return bad;
+        }
+        Dojo d = viewedDojo(master);
+        d.elites.add(targetUuid);
+        store().markDirty();
+        return nameOf(targetUuid) + " is now an elite: they can buy upgrades and declare wars.";
+    }
+
+    /**
+     * 4.8.4 (I): why {@code master} can't make {@code targetUuid} an elite right now, or null when they can. These are
+     * {@link #promote}'s rules (the Members name-tap page shows the reason before the click).
+     */
+    public static String promoteProblem(ServerPlayer master, String targetUuid) {
         Dojo d = viewedDojo(master);
         if (d == null || !isMaster(master.m_20148_(), d)) {
             return "Only the master names elites.";
@@ -857,9 +872,7 @@ public final class DojoService {
         if (left > 0L) {
             return nameOf(targetUuid) + " can be an elite in " + daysText(left) + ".";
         }
-        d.elites.add(targetUuid);
-        store().markDirty();
-        return nameOf(targetUuid) + " is now an elite: they can buy upgrades and declare wars.";
+        return null;
     }
 
     public static String demote(ServerPlayer master, String targetUuid) {
