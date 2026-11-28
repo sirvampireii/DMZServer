@@ -58,6 +58,8 @@ public final class UltraDojoScreens {
     static final String PAGE_MEMBER = "dojo_member:";
     /** 4.8.4 (I): tapping a disciple's name on Members asks to make them an elite. */
     static final String PAGE_PROMOTE_ASK = "dojo_promote_ask:";
+    /** 4.8.4 (N1): a disciple whose own dojo is closed reopens it from here (what it costs, then the confirm). */
+    static final String PAGE_REOPEN_ASK = "dojo_reopen_ask";
     /** 4.8.4 (I): the confirm on that page; success goes back to Members, a refusal stays on the page. */
     static final String ACT_PROMOTE_LIST = "dojo_promote_list";
     static final String PAGE_VIEW = "dojo_view:";
@@ -197,6 +199,8 @@ public final class UltraDojoScreens {
             // 4.7.77: the pre-4.7.68 boards (reputation, war wins, Hall of Chosen) read data the current dojos no
             // longer update; their links open the live leaderboard instead.
             openList(player, 0, notice, lower.equals("dojo_top_wars"));
+        } else if (lower.equals(PAGE_REOPEN_ASK)) {
+            openReopenAsk(player, notice);
         } else if (lower.equals("dojo_close")) {
             openCloseConfirm(player);
         } else {
@@ -803,7 +807,7 @@ public final class UltraDojoScreens {
                         UltraStyle.STYLE_CONFIRM).rowGap();
             }
             spec.buttonLeft("page:dojo_list", "Browse dojos", UltraStyle.STYLE_NORMAL);
-            spec.buttonRight("page:mentor", "Training bonds", UltraStyle.STYLE_NORMAL).rowGap();
+            spec.buttonRight("page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL).rowGap();
             spec.back();
             spec.send(player);
             return;
@@ -855,33 +859,68 @@ public final class UltraDojoScreens {
             col3(spec, 0, "go:spar|" + TAB_BOARD, UltraStyle.confirm("Spar Board"), UltraStyle.STYLE_CONFIRM);
         }
         col3(spec, 1, "page:" + PAGE_MEMBERS, "Members", UltraStyle.STYLE_NORMAL);
-        col3(spec, 2, "page:mentor", "Training bonds", UltraStyle.STYLE_NORMAL);
+        col3(spec, 2, "page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL);
         spec.rowGap();
         if (DojoWorld.inDojoWorld(player) && DojoWorld.hasSpot(me)) {
             col3(spec, 0, "do:dojo_leave", "Leave dojo", UltraStyle.STYLE_NORMAL);
         } else {
             col3(spec, 0, "do:dojo_visit:" + d.masterUuid, "Visit dojo", UltraStyle.STYLE_NORMAL);
         }
-        // 4.7.88: a player in two dojos gets "Your dojos" in the first free cell of this row.
-        boolean several = DojoService.affiliations(me).size() > 1;
         if (master) {
             col3(spec, 1, "page:" + PAGE_SETTINGS, "Dojo settings", UltraStyle.STYLE_NORMAL);
-            // 4.7.84 (DJ-1, DJ-13, owner pick d): the free first picks stay on Home until they're made.
+            // 4.7.84 (DJ-1, DJ-13, owner pick d): the free first picks stay on Home until they're made. 4.8.4 (N2):
+            // they keep this cell; "Your dojos" has its own fixed place (yourDojosRow).
             if (noStyle) {
                 col3(spec, 2, "page:" + PAGE_STYLE_PICK, UltraStyle.confirm("Pick a style (free)"),
                         UltraStyle.STYLE_CONFIRM);
             } else if (noBanner) {
                 col3(spec, 2, "page:" + DojoFounding.PAGE_PICK_BANNER, UltraStyle.confirm("Pick a banner (free)"),
                         UltraStyle.STYLE_CONFIRM);
-            } else if (several) {
-                col3(spec, 2, "page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL);
             }
-        } else if (several) {
-            col3(spec, 1, "page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL);
+        } else if (DojoService.affiliation(me, d) != null
+                && DojoService.affiliation(me, d).role() == DojoService.Role.DISCIPLE) {
+            // 4.8.4 (N1): a disciple may found their own dojo; the bond stays and they belong to both. One whose own
+            // dojo is closed reopens it instead (never a second founding).
+            if (own != null && !own.open) {
+                col3(spec, 1, "page:" + PAGE_REOPEN_ASK, fitCol3("Reopen " + own.name, "Reopen your dojo"),
+                        UltraStyle.STYLE_NORMAL);
+            } else if (DojoService.foundProblem(player) == null) {
+                col3(spec, 1, "page:" + DojoFounding.PAGE_NAME, UltraStyle.confirm("Found your own dojo"),
+                        UltraStyle.STYLE_CONFIRM);
+            }
         }
         spec.rowGap();
+        yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
+    }
+
+    /** 4.8.4 (N1): reopen your closed dojo (from a dojo where you are a disciple): the cost first, then the confirm. */
+    static void openReopenAsk(ServerPlayer player, String notice) {
+        Dojo own = DojoStore.get().dojos.get(player.m_20148_().toString());
+        UltraScreenSpec spec = dojoSub(PAGE_REOPEN_ASK, notice);
+        if (own == null || own.open) {
+            spec.line(UltraStyle.LABEL + "You have no closed dojo to reopen.").buttonsAfterLines();
+        } else {
+            spec.line(UltraStyle.header("Reopen " + own.name + "?"))
+                    .line(UltraStyle.LABEL + "Reopening keeps your members and style, but every upgrade drops one tier.")
+                    .line(UltraStyle.LABEL + "You stay a disciple in your master's dojo too.")
+                    .buttonsAfterLines();
+            spec.button("do:dojo_reopen", UltraStyle.confirm("Reopen " + own.name), UltraStyle.STYLE_CONFIRM).rowGap();
+        }
+        spec.back();
+        spec.send(player);
+    }
+
+    /**
+     * 4.8.4 (N2): "Your dojos" for a player in more than one dojo, in one fixed place on every Dojo page (Home,
+     * Upgrades, an upgrade, Members, a member, Wars, Settings): the left cell of its own row just above the footer.
+     * It opens the picker, whose View makes that dojo the one the pages show and act on. Nothing else takes this row.
+     */
+    static void yourDojosRow(UltraScreenSpec spec, ServerPlayer player) {
+        if (DojoService.affiliations(player.m_20148_()).size() > 1) {
+            spec.buttonLeft("page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL).rowGap();
+        }
     }
 
     /** The Dojo Home with a result line on top (founding, banner, rename). */
@@ -910,6 +949,7 @@ public final class UltraDojoScreens {
         DojoFounding.identityButtons(spec, player, d, true);
         spec.setRow(spec.row() + 8);
         spec.button("page:dojo_close", UltraStyle.danger("Close dojo"), UltraStyle.STYLE_DANGER).rowGap();
+        yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
     }
@@ -1007,6 +1047,7 @@ public final class UltraDojoScreens {
         // 4.7.78: style and bonus live on the Upgrades tab.
         col3(spec, placed % 3, "page:dojo_style", "Style and bonus", UltraStyle.STYLE_NORMAL);
         spec.rowGap();
+        yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
     }
@@ -1171,6 +1212,7 @@ public final class UltraDojoScreens {
         if (!maxed && manage && d.points < cost) {
             spec.offerGetMore(UltraStyle.Shortfall.DOJO_POINTS, null);   // 4.7.85 (N6)
         }
+        yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
     }
@@ -1420,7 +1462,8 @@ public final class UltraDojoScreens {
                         : "Elites (" + DojoCatalog.MAX_ELITES + " at most) can buy upgrades and declare wars. Disciples"
                                 + " carry the title Disciple of " + d.name + "."));
         if (disciples.isEmpty()) {
-            spec.line(UltraStyle.LABEL + "No disciples yet. Invite players from Training bonds > Recruit.");
+            spec.line(UltraStyle.LABEL + (master ? "No disciples yet. Tap Recruit disciples to invite online players."
+                    : "No disciples yet."));
         }
         spec.buttonsAfterLines();
         List<String> shown = UltraPickHelper.pageSlice(disciples, MEMBERS_SHOWN, pg);
@@ -1458,8 +1501,17 @@ public final class UltraDojoScreens {
             }
         }
         pager(spec, PAGE_MEMBERS, pg, pages);
-        spec.buttonLeft("page:dojo_previous_members", "Previous members", UltraStyle.STYLE_NORMAL);
-        spec.buttonRight("page:mentor", "Training bonds", UltraStyle.STYLE_NORMAL).rowGap();
+        if (master) {
+            // 4.8.4 (N3): straight to Masters & Disciples > Recruit (the invite flow is unchanged), in one row of three.
+            col3(spec, 0, "page:pick_apprentice", UltraStyle.confirm("Recruit disciples"), UltraStyle.STYLE_CONFIRM);
+            col3(spec, 1, "page:dojo_previous_members", "Previous members", UltraStyle.STYLE_NORMAL);
+            col3(spec, 2, "page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL);
+            spec.rowGap();
+        } else {
+            spec.buttonLeft("page:dojo_previous_members", "Previous members", UltraStyle.STYLE_NORMAL);
+            spec.buttonRight("page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL).rowGap();
+        }
+        yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
     }
@@ -1540,6 +1592,7 @@ public final class UltraDojoScreens {
             spec.buttonLeft("do:dojo_promote:" + u, "Make elite", UltraStyle.STYLE_NORMAL);
             spec.lockedButtonRight("War rights - elites only").rowGap();
         }
+        yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
     }
@@ -1659,6 +1712,7 @@ public final class UltraDojoScreens {
         }
         // 4.7.77: the dojo leaderboard by war wins, for every member.
         spec.buttonRight("page:dojo_list_wars", "Dojo leaderboard", UltraStyle.STYLE_NORMAL).rowGap();
+        yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
     }
@@ -1999,7 +2053,7 @@ public final class UltraDojoScreens {
         spec.line(UltraStyle.header("Ask to join " + d.name + "?"))
                 .line(UltraStyle.VALUE + "Ask " + d.masterName + " to take you as an apprentice? Their dojo becomes"
                         + " yours.")
-                .line(UltraStyle.LABEL + "The invite lasts 1 hour. They answer on Training bonds > Bond invites.")
+                .line(UltraStyle.LABEL + "The invite lasts 1 hour. They answer on Masters & Disciples > Bond invites.")
                 .line(UltraStyle.LABEL + "Leaving a master later starts a 12-hour wait before you can ask another.")
                 .buttonsAfterLines();
         if (why == null) {
@@ -2114,6 +2168,7 @@ public final class UltraDojoScreens {
             }
             case "dojo_reopen" -> {
                 msg = DojoService.reopen(p);
+                DojoService.view(p.m_20148_(), p.m_20148_().toString());   // 4.8.4 (N1): land on the reopened dojo
                 page = "dojo";
             }
             case "dojo_buy" -> {

@@ -2103,6 +2103,26 @@ def main() -> int:
           q84m_probe.count("V484Menus.run(player, this::note, this::keepAll);") == 2
           and '"v484menus".equals(set)' in q84m_probe
           and all(t in q84m_vt for t in ('line(note, "MAXED"', 'line(note, "PROMOTE"', 'line(note, "BANNER"')))
+    # N: dojo navigation (owner addition): disciple founding, the switcher, Recruit, Masters & Disciples.
+    q84m_fp = q84m_svc.split("public static String foundProblem(", 1)[1].split("public static String found(", 1)[0]
+    check("N1: only an owned open dojo bars founding; the mentor-bond bar is gone; a disciple's Home offers it",
+          "if (mine != null && mine.open)" in q84m_fp and "dojoOf(" not in q84m_fp and "MentorBond" not in q84m_fp
+          and '"You\'re already in a dojo."' in q84m_fp and "Reopen it on Dojo Home" in q84m_fp
+          and 'UltraStyle.confirm("Found your own dojo")' in q84m_ui and "DojoService.Role.DISCIPLE" in q84m_ui
+          and "static void openReopenAsk(" in q84m_ui
+          and "DojoService.view(id, own.masterUuid);" in q84m_found
+          and 'item("dojo", "dojo_reopen_ask", "Reopen dojo", "dojo|home");' in q84m_reg)
+    check("N2: Your dojos in one fixed row above the footer on every Dojo page; picks keep their own cell",
+          "static void yourDojosRow(UltraScreenSpec spec, ServerPlayer player)" in q84m_ui
+          and q84m_ui.count("yourDojosRow(spec, player);") == 7
+          and 'col3(spec, 2, "page:" + PAGE_MINE' not in q84m_ui and 'col3(spec, 1, "page:" + PAGE_MINE' not in q84m_ui)
+    check("N3: Recruit disciples on Members (master) opens the Recruit page",
+          'col3(spec, 0, "page:pick_apprentice", UltraStyle.confirm("Recruit disciples")' in q84m_ui)
+    q84m_tb = [f for f in (SRC.rglob("*.java")) if "Training bonds" in read(f)]
+    check("N4: no Training bonds left in LM player copy; Masters & Disciples on the mentor route",
+          not q84m_tb and 'p("dojo", "mentor", "Masters & Disciples", "dojo|home", "master apprentice");' in q84m_reg,
+          ", ".join(f.name for f in q84m_tb))
+    check("N: probe V484Menus navigation checks", 'line(note, "NAV"' in q84m_vt and "static void navigation(" in q84m_vt)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")

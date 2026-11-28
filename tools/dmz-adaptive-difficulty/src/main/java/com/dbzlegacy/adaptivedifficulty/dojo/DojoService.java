@@ -341,17 +341,14 @@ public final class DojoService {
 
     /** Why this player cannot found a dojo right now, or null. */
     public static String foundProblem(ServerPlayer p) {
-        UUID id = p.m_20148_();
-        if (dojoOf(id) != null) {
+        // 4.8.4 (N1): only owning a dojo bars founding. A disciple in someone else's dojo may found their own (the
+        // mentor bond stays, and they belong to both); a closed own dojo goes through reopen, never a second founding.
+        Dojo mine = store().dojos.get(p.m_20148_().toString());
+        if (mine != null && mine.open) {
             return "You're already in a dojo.";
         }
-        Dojo mine = store().dojos.get(id.toString());
-        if (mine != null && !mine.open) {
+        if (mine != null) {
             return "Your dojo is closed. Reopen it on Dojo Home (every upgrade drops one tier).";
-        }
-        SparStore.MentorBond b = SparStore.get().bondsByPlayer.get(id.toString());
-        if (b != null && b.mentorUuid != null && !b.mentorUuid.isBlank()) {
-            return "Your master's dojo is closed. Ask them to reopen it, or leave the bond to found your own.";
         }
         return null;
     }

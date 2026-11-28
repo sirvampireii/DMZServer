@@ -548,8 +548,12 @@ public final class DojoFounding {
                 boolean useDefault = DEFAULT_BANNER.equals(d.base());
                 String msg = DojoService.found(p, d.name(), d.style(), useDefault ? "" : d.base(),
                         useDefault ? List.of() : d.patterns());
-                if (DojoService.dojoOf(p) != null) {
+                // 4.8.4 (N1): a disciple is already in a dojo, so success is "owns an open dojo now"; they land on
+                // their own dojo's Home (Your dojos lists both).
+                Dojo own = com.dbzlegacy.adaptivedifficulty.dojo.DojoStore.get().dojos.get(id.toString());
+                if (own != null && own.open) {
                     DRAFTS.remove(id);
+                    DojoService.view(id, own.masterUuid);
                     UltraDojoScreens.openDojoNotice(p, msg);
                 } else {
                     openConfirm(p, msg);

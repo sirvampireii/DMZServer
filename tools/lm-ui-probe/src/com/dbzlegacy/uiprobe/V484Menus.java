@@ -54,6 +54,7 @@ public final class V484Menus {
             promote(player, note, keep, fakes);
             pickPage(player, note, keep, fakes);
             crowded(player, note, fakes);
+            navigation(player, note, keep, fakes);
             // Only the menus this part edits (owner rule); Dojo Home belongs to other parts.
             SEEN.removeIf(p -> "home".equals(p.pageId()) || "dojo".equals(p.pageId()));
             List<String> over = com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraScreenSelfTest.overBudgetPages(SEEN);
@@ -429,6 +430,171 @@ public final class V484Menus {
                 button(carry, "do:dojo_banner_set:") != null && button(carry, "page:dojo_banner_edit") != null
                         && has(carry, "You can also copy a banner you carry"), buttons(carry));
         f.m_150109_().m_6211_();
+    }
+
+    // ------------------------------------------------------------------ N: dojo navigation
+
+    /**
+     * "Your dojos" on its own row, the last one above the footer: every button after it is on one lower row (the
+     * footer), and no other button shares its row. "x=<x>" when so, a reason otherwise, null when it is missing.
+     */
+    private static String switcherSpot(GuiOpenPacket p) {
+        if (p == null) {
+            return null;
+        }
+        JsonArray arr = JsonParser.parseString(p.buttonsJson()).getAsJsonArray();
+        int at = -1;
+        for (int i = 0; i < arr.size(); i++) {
+            if (bare(arr.get(i).getAsJsonObject().get("id").getAsString()).equals("page:dojo_mine")) {
+                at = i;
+            }
+        }
+        if (at < 0) {
+            return null;
+        }
+        JsonObject me = arr.get(at).getAsJsonObject();
+        int y = me.get("y").getAsInt();
+        Integer footerY = null;
+        for (int i = 0; i < arr.size(); i++) {
+            if (i == at) {
+                continue;
+            }
+            int by = arr.get(i).getAsJsonObject().get("y").getAsInt();
+            if (by == y) {
+                return "shares its row";
+            }
+            if (by > y) {
+                if (footerY != null && footerY != by) {
+                    return "more than the footer below it";
+                }
+                footerY = by;
+            }
+        }
+        return "x=" + me.get("x").getAsInt();
+    }
+
+    static void navigation(ServerPlayer player, Consumer<String> note, BiConsumer<String, List<GuiOpenPacket>> keep,
+            List<ServerPlayer> fakes) {
+        DojoStore store = DojoStore.get();
+        ServerPlayer m = fake(player, "V484NavMaster", fakes);
+        ServerPlayer s = fake(player, "V484NavPupil", fakes);
+        ServerPlayer t = fake(player, "V484NavJunior", fakes);
+        DojoStore.Dojo dm = dojo(m, "V484 Nav Hall", "MELEE");
+        bond(m, s, 0L);
+        String su = s.m_20148_().toString();
+
+        // N1: a disciple founds their own dojo; the bond stays.
+        GuiOpenPacket home = last(open(s, "home"));
+        String[] found = button(home, "page:found");
+        line(note, "NAV", "a disciple's Home offers Found your own dojo", found != null
+                && found[1].contains("Found your own dojo"), buttons(home));
+        int grant = DojoService.foundingGrant(store.players.get(su), store.dojos.containsKey(su));
+        typed(s, "dojo_found_name", "V484 Pupil Hall");
+        act(s, "dojo_found_style", "KI");
+        act(s, "dojo_found_banner", "default");
+        GuiOpenPacket landed = last(act(s, "dojo_found_confirm", ""));
+        DojoStore.Dojo own = store.dojos.get(su);
+        SparStore.MentorBond b = SparStore.get().bondsByPlayer.get(su);
+        line(note, "NAV", "founding as a disciple works: 1 ring and the grant, the bond stays", own != null && own.open
+                && DojoService.arenas(own) == 1 && own.points == grant && b != null
+                && m.m_20148_().toString().equals(b.mentorUuid) && DojoService.disciples(dm).contains(su),
+                own == null ? "no dojo" : "rings=" + DojoService.arenas(own) + " points=" + own.points + "/" + grant);
+        line(note, "NAV", "after founding they land on their own dojo's Home", landed != null
+                && "home".equals(landed.pageId()) && DojoService.viewedDojo(s) == own && has(landed, "V484 Pupil Hall"),
+                landed == null ? "no page" : landed.pageId());
+        GuiOpenPacket mine = last(open(s, "dojo_mine"));
+        line(note, "NAV", "Your dojos lists both (Master and Disciple)", DojoService.affiliations(s.m_20148_()).size() == 2
+                && has(mine, "V484 Pupil Hall") && has(mine, "V484 Nav Hall") && has(mine, "Master")
+                && has(mine, "Disciple"), mine == null ? "no page" : mine.pageId());
+        line(note, "NAV", "owning an open dojo still refuses a second founding",
+                "You're already in a dojo.".equals(DojoService.foundProblem(s))
+                        && "You're already in a dojo.".equals(DojoService.found(s, "V484 Second", "KI", "", List.of())),
+                DojoService.foundProblem(s));
+        DojoService.view(s.m_20148_(), dm.masterUuid);
+        line(note, "NAV", "no Found your own dojo once they own one", button(last(open(s, "home")), "page:found") == null, "");
+
+        // N2: the switcher in one place on every Dojo page; style and banner picks keep their own cell.
+        own.style = "";
+        bond(s, t, 0L);
+        DojoService.view(s.m_20148_(), su);
+        String[] pages = {"home", "dojo_upgrades", "dojo_up:" + DojoCatalog.ARENA, "dojo_members",
+                "dojo_member:" + t.m_20148_(), "dojo_wars", "dojo_settings"};
+        StringBuilder spots = new StringBuilder();
+        boolean same = true;
+        String first = null;
+        for (String pg : pages) {
+            GuiOpenPacket p = last(open(s, pg));
+            String spot = switcherSpot(p);
+            spots.append(pg).append('=').append(spot).append(' ');
+            if (spot == null || !spot.startsWith("x=") || (first != null && !first.equals(spot))) {
+                same = false;
+            }
+            first = first == null ? spot : first;
+        }
+        line(note, "NAV", "Your dojos sits in the same place on Home, Upgrades, an upgrade, Members, a member, Wars,"
+                + " Settings", same, spots.toString());
+        GuiOpenPacket noStyle = last(open(s, "home"));
+        line(note, "NAV", "a master with no style yet keeps Pick a style and still sees Your dojos",
+                button(noStyle, "label=Pick a style (free)") != null && String.valueOf(switcherSpot(noStyle)).startsWith("x="), buttons(noStyle));
+        act(s, "dojo_switch", dm.masterUuid);
+        GuiOpenPacket theirs = last(open(s, "dojo_members"));
+        line(note, "NAV", "View switches the dojo the pages show and act on", DojoService.viewedDojo(s) == dm
+                && has(theirs, "master V484NavMaster") && button(theirs, "page:dojo_promote_ask:") == null
+                && "Only the master names elites.".equals(DojoService.promote(s, t.m_20148_().toString()))
+                && switcherSpot(theirs) != null, theirs == null ? "" : buttons(theirs));
+        act(s, "dojo_switch", su);
+        line(note, "NAV", "View back to their own dojo", DojoService.viewedDojo(s) == own, "");
+
+        // N1: a closed own dojo goes through reopen, not a second founding.
+        own.open = false;
+        DojoService.view(s.m_20148_(), dm.masterUuid);
+        GuiOpenPacket closed = last(open(s, "home"));
+        line(note, "NAV", "a closed own dojo: founding refused with the reopen reason, Home offers reopen",
+                DojoService.foundProblem(s) != null && DojoService.foundProblem(s).contains("Reopen")
+                        && button(closed, "page:dojo_reopen_ask") != null && button(closed, "page:found") == null,
+                buttons(closed));
+        GuiOpenPacket ask = last(open(s, "dojo_reopen_ask"));
+        line(note, "NAV", "the reopen page warns before the click", has(ask, "every upgrade drops one tier")
+                && button(ask, "do:dojo_reopen") != null, ask == null ? "" : buttons(ask));
+        act(s, "dojo_reopen", "");
+        line(note, "NAV", "reopen opens it again and shows it", own.open && DojoService.viewedDojo(s) == own, "");
+
+        // N3: Recruit disciples on Members (master) goes straight to the Recruit page.
+        GuiOpenPacket mem = last(open(m, "dojo_members"));
+        String[] rec = button(mem, "page:pick_apprentice");
+        line(note, "NAV", "Members (master) has Recruit disciples", rec != null && rec[1].contains("Recruit disciples"),
+                buttons(mem));
+        GuiOpenPacket recruit = last(open(m, "pick_apprentice"));
+        line(note, "NAV", "it opens the Recruit page with the unchanged invite flow", recruit != null
+                && recruit.pageId().startsWith("pick_apprentice") && has(recruit, "Invite apprentice")
+                && (button(recruit, "pick_confirm:mentor_invite") != null || has(recruit, "Nobody else is online")),
+                recruit == null ? "no page" : recruit.pageId() + " " + buttons(recruit));
+        GuiOpenPacket notMaster = last(open(s, "dojo_members"));
+        line(note, "NAV", "a disciple's Members has no Recruit disciples", button(notMaster, "page:pick_apprentice") == null,
+                "");
+
+        // N4: Masters & Disciples everywhere, the route unchanged.
+        GuiOpenPacket mentor = last(open(m, "mentor"));
+        GuiOpenPacket mh = last(open(m, "home"));
+        line(note, "NAV", "Masters & Disciples on Home, Members and its own page; page:mentor resolves", mentor != null
+                && "mentor".equals(mentor.pageId()) && has(mentor, "Masters & Disciples") && !has(mentor, "Training bonds")
+                && button(mh, "label=Masters & Disciples") != null && !has(mh, "Training bonds")
+                && button(mem, "label=Masters & Disciples") != null, mentor == null ? "" : mentor.pageId());
+
+        // Shots: the probe player as a disciple of the nav hall too (two dojos).
+        bond(m, player, 0L);
+        DojoService.view(player.m_20148_(), player.m_20148_().toString());
+        shot(player, player, keep, "home two dojos", () -> open(player, "home"));
+        shot(player, player, keep, "your dojos", () -> open(player, "dojo_mine"));
+        shot(player, player, keep, "members recruit", () -> open(player, "dojo_members"));
+        shot(player, player, keep, "masters and disciples", () -> open(player, "mentor"));
+        DojoService.view(player.m_20148_(), dm.masterUuid);
+        DojoStore.Dojo mineNow = store.dojos.remove(player.m_20148_().toString());
+        shot(player, player, keep, "disciple home found your own", () -> open(player, "home"));
+        if (mineNow != null) {
+            store.dojos.put(player.m_20148_().toString(), mineNow);
+        }
+        DojoService.clearView(player.m_20148_());
     }
 
     // ------------------------------------------------------------------ H: the maxed upgrade page

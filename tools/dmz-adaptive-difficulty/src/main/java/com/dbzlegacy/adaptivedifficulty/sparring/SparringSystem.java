@@ -1480,7 +1480,7 @@ public final class SparringSystem {
         SparStore.MentorBond bond = SparStore.get().bond(player.m_20148_());
         SparStore.LeaderboardEntry lb = SparStore.get().leaderboard.get(player.m_20148_().toString());
         // 4.7.84: four lines (was nine), so Your spar stats and its three fight buttons fit in 300 px. The apprentice
-        // count drops the fixed "/8": the real cap is the dojo's capacity, shown on Training bonds.
+        // count drops the fixed "/8": the real cap is the dojo's capacity, shown on Masters & Disciples.
         int apps = bond.apprenticeCount();
         lines.add(UltraStyle.LABEL + "Mentor " + UltraStyle.VALUE
                 + (bond.mentorName == null || bond.mentorName.isBlank() ? "none" : bond.mentorName)
@@ -1855,9 +1855,9 @@ public final class SparringSystem {
         return UltraStyle.GREEN + "Invite sent to " + UltraStyle.VALUE + target.m_7755_().getString() + UltraStyle.GREEN + ".";
     }
 
-    /** 4.7.87: Training bonds &gt; Bond invites, where Accept and Decline live. */
+    /** 4.7.87: Masters & Disciples &gt; Bond invites, where Accept and Decline live. */
     public static final String BOND_INVITES_ACTION = "go:dojo|pending";
-    /** 4.7.87: Training bonds. */
+    /** 4.7.87: Masters & Disciples. */
     public static final String BONDS_ACTION = "go:dojo|mentor";
 
     /**
@@ -1867,16 +1867,16 @@ public final class SparringSystem {
     public static void inviteNotice(ServerPlayer target, String fromName, String role) {
         String head = LmChat.note("Mentor", UltraStyle.VALUE + fromName + " " + UltraStyle.YELLOW + "wants you as their "
                 + role + ".");
-        String tip = LmChat.tip("/lm spar", "- Training bonds - Bond invites to Accept or Decline");
+        String tip = LmChat.tip("/lm spar", "- Masters & Disciples - Bond invites to Accept or Decline");
         List<String> lines = new ArrayList<>(com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.chatLines(head));
-        lines.add(UltraStyle.LABEL + "Training bonds - Bond invites to Accept or Decline");
+        lines.add(UltraStyle.LABEL + "Masters & Disciples - Bond invites to Accept or Decline");
         com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.toastOrChat(target, head + "\n" + tip,
                 com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.WAR, lines,
                 com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.accentOf("dojo"), BOND_INVITES_ACTION,
                 com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.WAR_REQUEST_MS);
     }
 
-    /** 4.7.87: a bond reply (accepted, denied, cancelled): chat, or a dojo toast that opens Training bonds. */
+    /** 4.7.87: a bond reply (accepted, denied, cancelled): chat, or a dojo toast that opens Masters & Disciples. */
     static void bondNotice(ServerPlayer p, String chat) {
         com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.toastOrChat(p, chat,
                 com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.WAR,
@@ -2196,7 +2196,7 @@ public final class SparringSystem {
         } else {
             return UltraStyle.YELLOW + "Pick which apprentice to release (" + UltraStyle.VALUE
                     + bond.apprenticeNamesSummary()
-                    + UltraStyle.YELLOW + ").\n" + UltraStyle.DIM + "In the menu: Training bonds, then Release apprentice.";
+                    + UltraStyle.YELLOW + ").\n" + UltraStyle.DIM + "In the menu: Masters & Disciples, then Release apprentice.";
         }
         clearBond(appUuid, player.m_20148_().toString(), true);
         return UltraStyle.LABEL + "Released apprentice " + UltraStyle.VALUE + name + UltraStyle.LABEL + ". 12-hour cooldown started.";

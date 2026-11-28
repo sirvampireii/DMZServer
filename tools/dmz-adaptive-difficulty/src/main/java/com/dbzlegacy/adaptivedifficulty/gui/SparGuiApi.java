@@ -287,7 +287,7 @@ public final class SparGuiApi {
 
     public static List<String> mentorLines(ServerPlayer player) {
         List<String> lines = new ArrayList<>();
-        lines.add(UltraStyle.header("Training bonds"));
+        lines.add(UltraStyle.header("Masters & Disciples"));
         if (player == null || !DifficultyConfig.get().enableSparringSystem) {
             lines.add(UltraStyle.DANGER + "Sparring system is disabled.");
             return lines;
@@ -465,7 +465,7 @@ public final class SparGuiApi {
             case "pending", "invites", "pendinginvites" -> pendingMentorLines(player);
             case "help" -> List.of(
                     UltraStyle.HEADER + "/lm spar " + UltraStyle.DIM + "- Sparring TP",
-                    UltraStyle.LABEL + "Mentor bonds live under Training bonds",
+                    UltraStyle.LABEL + "Mentor bonds live under Masters & Disciples",
                     UltraStyle.YELLOW + "/lm spar stats|end|top [category]",
                     UltraStyle.DIM + "Commands still work for staff / scripts"
             );
@@ -495,7 +495,7 @@ public final class SparGuiApi {
                                 + "  " + UltraStyle.LABEL + "streak " + UltraStyle.VALUE + ph.getOrDefault("streak", "0"));
                     }
                 } else {
-                    lore.add(UltraStyle.LABEL + "No mentor bond. " + UltraStyle.DIM + "Use Training bonds to invite");
+                    lore.add(UltraStyle.LABEL + "No mentor bond. " + UltraStyle.DIM + "Use Masters & Disciples to invite");
                 }
                 yield lore;
             }

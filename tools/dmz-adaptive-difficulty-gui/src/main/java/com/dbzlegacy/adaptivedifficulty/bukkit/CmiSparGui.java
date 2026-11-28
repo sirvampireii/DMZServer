@@ -609,8 +609,8 @@ public final class CmiSparGui {
      * Invite · Ask · Pending · Leave · Release · Dojo.
      */
     private static void openMentor(Player player) {
-        CMIGui gui = base(player, "&8Training bonds", 5);
-        CMIGuiButton info = new CMIGuiButton(4, Material.EMERALD, "&b&lTraining bonds");
+        CMIGui gui = base(player, "&8Masters & Disciples", 5);
+        CMIGuiButton info = new CMIGuiButton(4, Material.EMERALD, "&b&lMasters & Disciples");
         info.lockField();
         info.addLore(toAmp(ForgeBridge.sparLines(player, "mentor")));
         gui.addButton(info);
