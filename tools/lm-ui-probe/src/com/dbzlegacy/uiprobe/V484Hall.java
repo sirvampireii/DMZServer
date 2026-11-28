@@ -261,12 +261,17 @@ public final class V484Hall {
         {"hall", "garden:1"}, {"hall", "view:garden_se"}, {"wait", "160"}, {"say", "uiworldrecord hall-garden1-se"}, {"wait", "20"},
         {"hall", "view:garden_nw"}, {"wait", "120"}, {"say", "uiworldrecord hall-garden1-nw"}, {"wait", "20"},
         {"hall", "view:garden_front"}, {"wait", "80"}, {"say", "uiworldrecord hall-garden1-front"}, {"wait", "20"},
+        {"hall", "view:garden_west"}, {"wait", "80"}, {"say", "uiworldrecord hall-garden1-west"}, {"wait", "20"},
+        {"hall", "view:garden_east"}, {"wait", "80"}, {"say", "uiworldrecord hall-garden1-east"}, {"wait", "20"},
         {"hall", "garden:2"}, {"hall", "view:garden_se"}, {"wait", "160"}, {"say", "uiworldrecord hall-garden2-se"}, {"wait", "20"},
         {"hall", "view:garden_nw"}, {"wait", "120"}, {"say", "uiworldrecord hall-garden2-nw"}, {"wait", "20"},
         {"hall", "view:garden_east"}, {"wait", "80"}, {"say", "uiworldrecord hall-garden2-east"}, {"wait", "20"},
+        {"hall", "view:garden_front"}, {"wait", "80"}, {"say", "uiworldrecord hall-garden2-front"}, {"wait", "20"},
         {"hall", "garden:3"}, {"hall", "view:garden_se"}, {"wait", "160"}, {"say", "uiworldrecord hall-garden3-se"}, {"wait", "20"},
         {"hall", "view:garden_nw"}, {"wait", "120"}, {"say", "uiworldrecord hall-garden3-nw"}, {"wait", "20"},
         {"hall", "view:garden_front"}, {"wait", "80"}, {"say", "uiworldrecord hall-garden3-front"}, {"wait", "20"},
+        {"hall", "view:garden_west"}, {"wait", "80"}, {"say", "uiworldrecord hall-garden3-west-yard"}, {"wait", "20"},
+        {"hall", "view:garden_east"}, {"wait", "80"}, {"say", "uiworldrecord hall-garden3-east"}, {"wait", "20"},
         {"hall", "cleanup"}, {"say", "uihidegui off"}, {"wait", "40"}, {"say", "uiquit"},
     };
 
