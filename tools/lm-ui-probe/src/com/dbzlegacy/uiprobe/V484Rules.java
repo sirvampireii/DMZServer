@@ -536,11 +536,14 @@ public final class V484Rules {
             line("FREE HEAL FF on: the first knockdown heals to full and the bout continues", x == bt && !boutSettled(bt)
                     && player.m_6084_() && player.m_21223_() >= player.m_21233_() - 0.01f && bt.freeHeal.containsKey(
                     player.m_20148_()), "took=" + took + " hp=" + player.m_21223_());
+            // 4.8.5 (B1): ten heals per bout now (V485Fights counts them one by one); spend the rest so the next
+            // knockdown is the KO, as this 4.8.4 check expects.
+            bt.freeHeal.put(player.m_20148_(), BoardSpar.FF_SAVES);
             hit();
         });
         later(5, () -> {
             var res = BoardSpar.result(player.m_20148_());
-            line("FREE HEAL FF on: the second knockdown in the same bout is the KO", boutSettled(bt) && !BoardSpar.inBout(
+            line("FREE HEAL FF on: the knockdown after the last save in the same bout is the KO", boutSettled(bt) && !BoardSpar.inBout(
                     player.m_20148_()) && player.m_6084_() && res != null && res.lines().toString().contains("knockout"),
                     res == null ? "no result" : res.lines().toString());
             ff(player, false);

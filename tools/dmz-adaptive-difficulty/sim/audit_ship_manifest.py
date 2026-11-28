@@ -2185,7 +2185,9 @@ def main() -> int:
     check("B: members, own dojo, inside the meditation box, room built (tier 1+)",
           "return member && ownPlot && inRoom && meditationTier >= 1;" in r84_fx
           and "l.boxes.get(DojoCatalog.MEDITATION)" in r84_fx
-          and "return DojoWorld.plotIndexAt(p.m_20183_()) == d.plot ? d : null;" in r84_fx)
+          # 4.8.5 (A4): the dojo comes from the plot underfoot; any member of it (master or disciple) counts.
+          and "Dojo d = DojoWorld.dojoOnPlot(DojoWorld.plotIndexAt(p.m_20183_()));" in r84_fx
+          and "return memberOf(p.m_20148_(), d) ? d : null;" in r84_fx)
     # 4.8.4 owner revision: the room never steps aside; Momentum's hit scale takes the max with the effect.
     check("B: never both with Momentum: the hit-mastery scale is base x max(MASTERY_GAIN effect, Momentum); the room "
           "effect is never withheld or removed; banking, cap and which hits count are unchanged",
@@ -2194,7 +2196,10 @@ def main() -> int:
           and 'MainEffects.MASTERY_GAIN.get(), "mastery_gain")' in r84_mom
           and "Momentum" not in r84_fx.split("public final class DojoRoomEffects", 1)[1]
           and "takeBack(p, mastery" not in r84_fx and "OWN_MASTERY" not in r84_fx
-          and "DojoRoomEffects" not in r84_mom and "Momentum.scale(entity, scaled);" in r84_mix
+          # 4.8.5 (E1): Momentum names the room only in the BOOST pill pulse, never in the hit scale.
+          and "DojoRoomEffects" not in r84_mom.replace(
+              "com.dbzlegacy.adaptivedifficulty.dojo.DojoRoomEffects.hudLines(player)", "")
+          and "Momentum.scale(entity, scaled);" in r84_mix
           and "if (attacker != null && remainingMillis(attacker) > 0L) {" in r84_mom
           and "long next = Math.min(Math.max(0L, maxBank) * 1000L, left + Math.max(0L, perKill) * 1000L);" in r84_mom)
     check("C: maxed training hall, own plot, not in a board bout or war, not under the death TP penalty",
@@ -2214,10 +2219,11 @@ def main() -> int:
           and "after 30" not in r84_board and "after 30" not in r84_ui and "30 friendly" not in r84_board
           and "30 friendly" not in r84_ui and '(toGo == 1 ? " more spar" : " more spars")' in r84_ui)
     # M1: one free Friendly Fist heal per fighter per bout, latched on the bout, all three KO call sites.
-    check("M1: per-bout per-fighter latch; first knockdown heals with Friendly Fist on, the next is the KO",
+    # 4.8.5 (B1): the latch became a count of up to 10 heals per fighter per bout (see the 4.8.5 block).
+    check("M1: per-bout per-fighter count; knockdowns heal with Friendly Fist on (4.8.5: up to 10), then the KO",
           "public final Map<UUID, Integer> freeHeal = new ConcurrentHashMap<>();" in r84_board
-          and "knockdownRule(guarded, b.freeHeal.get(victim.m_20148_()), now)" in r84_board
-          and "b.freeHeal.put(victim.m_20148_(), now);" in r84_board)
+          and "Knockdown k = knockdownRule(guarded, used, b.healTick.get(id), now);" in r84_board
+          and "b.freeHeal.put(id, used + 1);" in r84_board)
     check("M1: all three KO call sites go through the latch (cap, death backstop, knockdown recovery)",
           r84_ss.count("boardKnockdown(victim, attacker, ") == 3
           and ".knockdown(victim, friendlyFistGuards(victim, attacker));" in r84_ss
@@ -2407,6 +2413,102 @@ def main() -> int:
     check("E: probe V485Hud wired under v485 and v485hud",
           "V485Hud.run(" in q85h_probe and '"v485hud".equals(set)' in q85h_probe
           and all(k in q85h_vt for k in ('"TROPHY', '"POINTS', '"GATE', '"MENTOR')))
+    print("\n--- § lm 4.8.5 A3 A4 B C E1 E4 (fights) ---")
+    f85_war = read(SRC / "dojo/DojoWar.java")
+    f85_bld = read(SRC / "dojo/DojoBuilder.java")
+    f85_plc = read(SRC / "dojo/DojoPlacer.java")
+    f85_fx = read(SRC / "dojo/DojoRoomEffects.java")
+    f85_board = read(SRC / "dojo/BoardSpar.java")
+    f85_ss = read(SRC / "sparring/SparringSystem.java")
+    f85_mom = read(SRC / "progression/Momentum.java")
+    f85_ev = read(SRC / "event/DifficultyEvents.java")
+    f85_hud = read(SRC / "gui/ultra/LmHud.java")
+    f85_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V485Fights.java")
+    f85_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    # A3: the ring wait in SIGNUP is bounded (30 s after sign-up closes), then the war is called off.
+    f85_signup = _after(f85_war, 'case "SIGNUP" -> {').split('case "RULES" -> {', 1)[0]
+    check("A3: SIGNUP waits for the ring at most 30 s after sign-up closes, then calls the war off",
+          "public static final long RING_WAIT_MS = 30_000L;" in f85_war
+          and "return now >= signupUntil + RING_WAIT_MS;" in f85_war
+          and "if (ringWaitTimedOut(r.signupUntil, now)) {" in f85_signup and "ringStalled(server, r, now);" in f85_signup
+          and f85_signup.index("ringWaitTimedOut") < f85_signup.index("signupHudHide(server, r);"))
+    f85_stall = _after(f85_war, "static void ringStalled(MinecraftServer server, Run r, long now) {").split(
+        "/** Once a second", 1)[0]
+    check("A3: the call-off cancels the war, tells both masters in game and logs a WARN with both dojo ids and the "
+          "ring job state",
+          'r.rec.status = "CANCELLED";' in f85_stall and "RUNS.remove(r.rec.id);" in f85_stall
+          and "tell(server, r.rec.fromDojo, ringStalledText(r.rec.toName));" in f85_stall
+          and "tell(server, r.rec.toDojo, ringStalledText(r.rec.fromName));" in f85_stall
+          and "AdaptiveDifficultyMod.LOGGER.warn(" in f85_stall and "r.rec.fromDojo, r.rec.toDojo, job);" in f85_stall
+          and "String job = DojoBuilder.ringState(DojoWorld.ringOrigin(r.ring));" in f85_stall
+          and "public static String ringState(BlockPos o) {" in f85_bld
+          and "public static synchronized String describe(String dojo) {" in f85_plc
+          and '" was called off: its fight ring was not ready 30 seconds after sign-up"' in f85_war)
+    check("A3: self-test for the timeout path (DojoWar.selfTest)",
+          "ringWaitTimedOut(1_000L, 1_000L + RING_WAIT_MS - 1L)" in f85_war
+          and "!ringWaitTimedOut(1_000L, 1_000L + RING_WAIT_MS)" in f85_war)
+    # A4: the dojo comes from the plot underfoot; any member counts.
+    check("A4: room boosts resolve the dojo by the plot the player stands on; master or disciple of it, never a visitor",
+          "Dojo d = DojoWorld.dojoOnPlot(DojoWorld.plotIndexAt(p.m_20183_()));" in f85_fx
+          and "return memberOf(p.m_20148_(), d) ? d : null;" in f85_fx
+          and "return id != null && d != null && DojoService.affiliation(id, d) != null;" in f85_fx
+          and "DojoService.dojoOf(p)" not in f85_fx
+          and "return member && ownPlot && trainingTier >= TRAINING_MAX_TIER && !inBout && !deathPenalty;" in f85_fx
+          and "MEDITATION_AMP = 1;" in f85_fx and "TRAINING_AMP = 3;" in f85_fx)
+    # B1/B2: ten heals per fighter per bout.
+    check("B1: up to 10 Friendly Fist heals per fighter per bout, the 11th knockdown is the KO; FF off: first is the KO;"
+          " same-tick ABSORB stays",
+          "public static final int FF_SAVES = 10;" in f85_board
+          and "public static Knockdown knockdownRule(boolean guarded, int used, Integer lastTick, int now) {" in f85_board
+          and "return used < FF_SAVES ? Knockdown.HEAL : Knockdown.KO;" in f85_board
+          and "if (lastTick != null && lastTick == now) {" in f85_board
+          and "public final Map<UUID, Integer> healTick = new ConcurrentHashMap<>();" in f85_board
+          and "b.freeHeal.put(id, used + 1);" in f85_board and "b.healTick.put(id, now);" in f85_board
+          and "DojoCatalog.BOUT_TIMEOUT_MS" in f85_board)
+    check("B1: self-test re-pinned for the count (ten heals, then the KO)",
+          "knockdownRule(true, 10, 9, 10) != Knockdown.KO" in f85_board
+          and "knockdownRule(true, 9, 5, 10) != Knockdown.HEAL" in f85_board and "if (heals != FF_SAVES) {" in f85_board)
+    check("B2: the heal message shows the saves left",
+          'DmzRewards.msg(victim, LmChat.info("Spar", freeHealText(savesLeft(used + 1))));' in f85_board
+          and '" left this bout."' in f85_board and "FREE_HEAL" not in f85_board)
+    # C1-C3: informal fights.
+    f85_guard = _after(f85_ss, "public static boolean friendlyFistGuards(").split("public static boolean guardRule", 1)[0]
+    check("C1: friendlyFistGuards also guards informal PvP (no spar session); either fighter's switch; rival "
+          "challenges stay lethal; no dimension test",
+          "return !rivalChallenge && (victimFf || attackerFf);" in f85_ss
+          and "vRt.partner" not in f85_guard and f85_guard.count("RivalChallengeManager.get().isInChallenge(") == 2
+          and "inDojoWorld" not in f85_guard and "m_46472_" not in f85_guard and "m_9236_" not in f85_guard)
+    check("C2: an informal lethal hit is cut to leave 1 HP (no heal), both told at most once per 30 s per pair",
+          "public static final long HELD_NOTICE_MS = 30_000L;" in f85_ss
+          and 'public static final String HELD_TEXT = "Friendly Fist held the blow";' in f85_ss
+          and "return last == null || now - last >= HELD_NOTICE_MS;" in f85_ss
+          and "if (!sparPair(victim, attacker)) {\n            // 4.8.5 (C2)" in f85_ss
+          and f85_ss.count("informalHeld(victim, attacker);") == 2
+          and "DmzRewards.msg(victim, LmChat.info(\"Friendly Fist\", HELD_TEXT" in f85_ss
+          and "DmzRewards.msg(attacker, LmChat.info(\"Friendly Fist\", HELD_TEXT" in f85_ss)
+    check("C: mobs unchanged (the guard runs only for a player attacker); self-test for the informal guard",
+          "event.getSource().m_7639_() instanceof ServerPlayer attacker" in f85_ev
+          and "public static java.util.List<String> friendlyFistSelfTest() {" in f85_ss
+          and "bad.addAll(SparringSystem.friendlyFistSelfTest());" in f85_board)
+    # E1/E4: HUD lines on existing elements, no new element id.
+    check("E1: BOOST pill room lines from DojoRoomEffects' public query, in Momentum's once-a-second pulse",
+          "com.dbzlegacy.adaptivedifficulty.dojo.DojoRoomEffects.hudLines(player)" in f85_mom
+          and 'HUD_MEDITATION = "Meditation \\u00d71.5 mastery";' in f85_fx
+          and 'HUD_TRAINING = "Training hall 2x TP";' in f85_fx
+          and "public static Active active(ServerPlayer p) {" in f85_fx
+          and "LmHud.hide(player, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.BOOST);" in f85_mom)
+    check("E4: FIGHT pill line \"Friendly Fist saves left: N\" per fighter in a guarded board bout; none when FF is off",
+          '"Friendly Fist saves left: " + left' in f85_board and '"No Friendly Fist saves left"' in f85_board
+          and "String saves = com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.savesLine(player);" in f85_ss
+          and "boolean guarded = o != null && SparringSystem.friendlyFistGuards(p, o);" in f85_board)
+    check("E1/E4: no new HUD element id (the client is unchanged)",
+          "List.of(UNDERDOG, INSTINCT, TP, PENALTY, MOMENTUM, FIGHT, SPAR,\n            POTENTIAL, COINS, ELITE, BOOST, WAR);"
+          in f85_hud)
+    check("probe V485Fights covers A3, A4, B, C, E1, E4 and runs under v485fights, v485 and the full crawl",
+          'note.accept("V485 " + what' in f85_probe
+          and all(('"' + t + ' ') in f85_probe for t in ("RING WAIT", "ROOMS", "SAVES", "INFORMAL", "BOOST", "FIGHT"))
+          and '"v485fights".equals(set)' in f85_up and f85_up.count("V485Fights.run(player, this::note);") == 3
+          and "V485Fights.tick(" in f85_up and "V485Fights.FINAL" in f85_up)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
@@ -3502,10 +3604,12 @@ def main() -> int:
     p65_rt = read(SRC / "sparring/SparPlayerRuntime.java")
     p65_ev = read(SRC / "event/DifficultyEvents.java")
     check("manifest row for lm 4.7.65", "lm-4765-ff-never-kills" in manifest)
-    check("Friendly Fist guard: active spar partner only, not a rival challenge, either fighter's switch",
+    # 4.8.5 (C1): the guard also covers informal fights (no spar session); the partner test moved to sparPair.
+    check("Friendly Fist guard: spar partner or (4.8.5) an informal fight, not a rival challenge, either fighter's switch",
           "public static boolean friendlyFistGuards(ServerPlayer victim, ServerPlayer attacker)" in p65_sys
-          and "!vRt.partner.equals(attacker.m_20148_())" in p65_sys
-          and "return isFriendlyFistOn(victim) || isFriendlyFistOn(attacker);" in p65_sys
+          and "return vRt != null && vRt.active && attacker.m_20148_().equals(vRt.partner);" in p65_sys
+          and "return guardRule(rival, isFriendlyFistOn(victim), isFriendlyFistOn(attacker));" in p65_sys
+          and "return !rivalChallenge && (victimFf || attackerFf);" in p65_sys
           and _after(p65_sys, "public static boolean friendlyFistGuards(").split("public static float", 1)[0]
           .count("RivalChallengeManager.get().isInChallenge(") == 2)
     check("a lethal partner hit is cut to leave 1 HP at the final damage step (no 1.5 HP pre-hit gate)",

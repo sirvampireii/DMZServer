@@ -230,12 +230,19 @@ public final class UiProbe {
             // 4.8.4 E, K alone: the mezzanine and the garden, read back from the placed blocks, then in-game shots.
             V484Hall.run(player, this::note);
             finalSteps = V484Hall.FINAL;
+        } else if ("v485".equals(set)) {
+            // 4.8.5: every V485 set together (no screenshots).
+            V485Fights.run(player, this::note);
+            V485Hud.run(player, this::note);
+        } else if ("v485fights".equals(set)) {
+            // 4.8.5 A3, A4, B, C, E1, E4 alone; with a real client (no norender) the BOOST and FIGHT pill shots after.
+            V485Fights.run(player, this::note);
+            if (System.getProperty("uiprobe.norender") == null) {
+                finalSteps = V485Fights.FINAL;
+            }
         } else if ("v484menus".equals(set)) {
             // 4.8.4 (H, I, J, N) alone: maxed upgrade page, tap-a-name promote, banner with no item, dojo navigation.
             V484Menus.run(player, this::note, this::keepAll);
-        } else if ("v485".equals(set)) {
-            // 4.8.5: every V485 set together (no screenshots).
-            V485Hud.run(player, this::note);
         } else if ("v485hud".equals(set)) {
             // 4.8.5 E2, E3, E5, E6 alone; with a real client (no -Duiprobe.norender) the toasts and chip are shot.
             V485Hud.run(player, this::note);
@@ -714,6 +721,8 @@ public final class UiProbe {
         V484Menus.run(player, this::note, this::keepAll);
         // 4.8.5 E2, E3, E5, E6: dojo HUD toasts and spar chip lines (also -Duiprobe.only=v485hud or v485).
         V485Hud.run(player, this::note);
+        // 4.8.5 A3, A4, B, C, E1, E4 (also -Duiprobe.only=v485fights or v485); its tick steps run before the shots.
+        V485Fights.run(player, this::note);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
@@ -2591,6 +2600,10 @@ public final class UiProbe {
                 }
                 write("uiprobe-script.txt", scriptLog.toString(), false);
             }
+            case "fights" -> {
+                V485Fights.finalStep(player, st[1], this::note);
+                write("uiprobe-script.txt", scriptLog.toString(), false);
+            }
             case "hall" -> {
                 V484Hall.step(player, st[1], this::note);
                 write("uiprobe-script.txt", scriptLog.toString(), false);
@@ -4423,6 +4436,13 @@ public final class UiProbe {
         String[] f = raw.split(" ", 3);
         String tag = f.length > 1 ? f[1] : "?";
         String rest = f.length > 2 ? f[2].trim() : "";
+        if (tag.startsWith("v485")) {
+            // 4.8.5: a part's own HUD shot: the element it is for must be drawn (V485Fights reads the lines).
+            String drawn = rest.contains(" ") ? rest.substring(0, rest.indexOf(' ')) : rest;
+            note(V485Fights.hudVerdict(tag, drawn, rest.contains(" ") ? rest.substring(rest.indexOf(' ') + 1) : ""));
+            write("uiprobe-script.txt", scriptLog.toString(), false);
+            return;
+        }
         // 4.7.73: "<elements> <layout verdict>" (the client checks bounds, overlaps and the action bar row)
         String got = rest.contains(" ") ? rest.substring(0, rest.indexOf(' ')) : rest;
         String layout = rest.contains(" ") ? rest.substring(rest.indexOf(' ') + 1) : "";
@@ -4734,6 +4754,10 @@ public final class UiProbe {
         }
         // 4.8.4: V484Rules checks that need real ticks; the script file is written again when they finish.
         if (V484Rules.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.5: V485Fights checks that need real ticks (heals, KOs, the HUD pulses).
+        if (V485Fights.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         if (System.getProperty("uiprobe.norender") != null) {

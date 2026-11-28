@@ -1,0 +1,68 @@
+staff=true
+V485 SELFTEST BoardSpar (ten saves, informal guard, room pill) and DojoWar (ring wait) self-tests: PASS | clean
+V485 RING WAIT 10 s after sign-up closed with the ring still building: the war waits: PASS | Declared a bracket war on Probe Ring B. They have a day to accept. / War accepted. Sign-up is open for one minute. | status=RUNNING ring war-ring:0,-400000 queued 1 of 1 behind no running job
+V485 RING WAIT 31 s after sign-up closed, ring still not ready: the war is called off (never stuck in sign-up): PASS | status=CANCELLED ring job war-ring:0,-400000 queued 1 of 1 behind no running job
+V485 RING WAIT both masters read the reason in plain words: PASS | The war with Probe Ring B was called off: its fight ring was not ready 30 seconds after sign-up closed. Nothing was lost, and you can declare the war again on Dojo > Wars.
+V485 RING WAIT the WARN log line names both dojos and the ring job state (read back from the server log after the run): PASS | look for 'dojo war war-1795902401551-218 cancelled: ring' with cbd4e7a4-ece1-39d9-81eb-13fa50123a90 and 6e4f3bd0-fc34-3b20-b3c6-0598ab969ba2
+V485 RING WAIT the masters can declare again after the call-off: PASS | Declared a bracket war on Probe Ring B. They have a day to accept.
+V485 SETUP mine=LTProbe's Dojo plot 0 theirs=V485 Mate Dojo plot 1 hud=true
+V485 ROOMS a disciple in the master's meditation room gets mastery x1.5 (MASTERY_GAIN amp 1): PASS | mastery=1 tp=3
+V485 ROOMS a disciple on the master's plot with the hall maxed gets 2x TP (TP_GAIN amp 3): PASS | mastery=1 tp=3
+V485 ROOMS a disciple who is also master of another dojo gets both on this master's plot (resolved by plot): PASS | mastery=1 tp=3
+V485 ROOMS a visitor in the meditation room gets nothing: PASS | mastery=null tp=null
+V485 ROOMS a master of another dojo standing in this dojo's maxed plot and room gets nothing: PASS | mastery=null tp=null
+V485 ROOMS a disciple who is fighting gets no 2x TP (the room takes back its own effect): PASS | mastery=1 tp=null
+V485 BOOST the probe player takes the native HUD: PASS | 
+V485 BOOST off any dojo plot: no room lines (the pill hides when nothing else is boosted): PASS | null mastery=null tp=null
+V485 BOOST in the meditation room on a maxed plot: "Meditation ×1.5 mastery" and "Training hall 2x TP": PASS | Meditation ×1.5 mastery/Training hall 2x TP
+V485 BOOST one step out of the room (still on the plot): the meditation line goes, the hall line stays: PASS | Training hall 2x TP
+V485 bout: post=Posted a friendly spar, no wager for 15 minutes. The fight happens in your dojo's arena. accept=Accepted. Friendly spar in LTProbe's Dojo, ring 1. KO or the 5-minute clock decides it. Step out and you go back in the ring.
+V485 SETUP the ring floor is built under the bout (rig world): yes
+V485 SAVES a fresh guarded bout: each fighter reads "Friendly Fist saves left: 10": PASS | Friendly Fist saves left: 10 / Friendly Fist saves left: 10
+V485 BOOST no "Training hall 2x TP" in an active bout on the own plot: PASS | null
+V485 FIGHT pill in a guarded board bout shows "Friendly Fist saves left: 10": PASS | LTProbe 0 - 0 V485Mate/Spar - 0:02/Friendly Fist saves left: 10
+V485 SAVES knockdown 1 took=true
+V485 SAVES knockdown 1 heals to full, the bout goes on (9 left): PASS | used=1 hp=20.0 ended=false at -31,101,-23 plot 0 ring -25,-23 own plot 0
+V485 FIGHT pill after one save: "Friendly Fist saves left: 9" (the mate still has 10): PASS | LTProbe 0 - 0 V485Mate/Spar - 0:04/Friendly Fist saves left: 9
+V485 SAVES knockdown 2 took=true
+V485 SAVES knockdown 3 took=true
+V485 SAVES knockdown 4 took=true
+V485 SAVES knockdown 5 took=true
+V485 SAVES knockdown 6 took=true
+V485 SAVES knockdown 7 took=true
+V485 SAVES knockdown 8 took=true
+V485 SAVES knockdown 9 took=true
+V485 SAVES knockdown 10 took=true
+V485 SAVES knockdown 10 heals to full, the bout goes on (0 left): PASS | used=10 hp=20.0 ended=false at -31,101,-23 plot 0 ring -25,-23 own plot 0
+V485 FIGHT pill after the 10th save: one "No Friendly Fist saves left" line, no count: PASS | LTProbe 0 - 0 V485Mate/Spar - 0:10/No Friendly Fist saves left
+V485 SAVES knockdown 11 took=true
+V485 SAVES the 11th knockdown is the KO: PASS | [§6§lYou lost - knockout, §7Opponent §fV485Mate, §7Kind §fFriendly, §7Fight time §f9s, §7TP earned §fnone (friendly spars pay nothing), §7Wager §fnone, §7Potential Unlock §foff (not looked for), §7Didn't count: a spar counts after 1 minute with both fighters landing hits., §7Friendly spars §f0 of 5 for ranked]
+V485 bout: post=Posted a friendly spar, no wager for 15 minutes. The fight happens in your dojo's arena. accept=Accepted. Friendly spar in LTProbe's Dojo, ring 1. KO or the 5-minute clock decides it. Step out and you go back in the ring.
+V485 SAVES Friendly Fist off for both: no saves line for either fighter: PASS | 
+V485 FIGHT pill with Friendly Fist off for both: no saves line: PASS | LTProbe 0 - 0 V485Mate/Spar - 0:02
+V485 SAVES Friendly Fist off for both: the first knockdown is the KO: PASS | [§6§lYou lost - knockout, §7Opponent §fV485Mate, §7Kind §fFriendly, §7Fight time §f1s, §7TP earned §fnone (friendly spars pay nothing), §7Wager §fnone, §7Potential Unlock §foff (not looked for), §7Didn't count: a spar counts after 1 minute with both fighters landing hits., §7Friendly spars §f0 of 5 for ranked]
+V485 INFORMAL no spar session between the two after the bouts: PASS | 
+V485 INFORMAL dojo world hit took=true
+V485 INFORMAL dojo world, the victim's Friendly Fist on: a lethal hit leaves them at 1 HP and both are told: PASS | hp right after the hit=1.0 notice=1795902432626
+V485 INFORMAL attacker-switch hit took=true
+V485 INFORMAL the attacker's Friendly Fist on: held at 1 HP too: PASS | hp right after the hit=1.0
+V485 INFORMAL the held-blow notice is throttled: a second hold within 30 s tells nobody again: PASS | first=1795902432626 now=1795902432626
+V485 INFORMAL overworld hit took=true
+V485 INFORMAL overworld: held at 1 HP, both told: PASS | hp right after the hit=1.0 dim=minecraft:overworld
+V485 INFORMAL nether=true
+V485 INFORMAL other-dimension hit took=true
+V485 INFORMAL another dimension (the Nether): held at 1 HP, both told: PASS | hp right after the hit=1.0 now=1.0 dim=minecraft:the_nether
+V485 INFORMAL Friendly Fist off for both: a lethal hit stays lethal: PASS | amount=1000000.0
+V485 INFORMAL a rival challenge stays lethal with Friendly Fist on for both: PASS | amount=1000000.0
+V485 fights done
+V485 SETUP mine=LTProbe's Dojo plot 0 theirs=V485 Mate Dojo plot 1 hud=true
+V485 FINAL in the meditation room: room boosts [Meditation ×1.5 mastery, Training hall 2x TP] mastery=null tp=null
+FINAL say uirecordhud v485-boost-room
+V485 HUD CLIENT v485-boost-room drew the boost pill with the room lines: PASS | drew boost,potential | boost = Meditation ×1.5 mastery/Training hall 2x TP | ok (2 elements, gui 427x240)
+V485 FINAL BOOST before the bout: Meditation ×1.5 mastery/Training hall 2x TP
+V485 bout: post=Posted a friendly spar, no wager for 15 minutes. The fight happens in your dojo's arena. accept=Accepted. Friendly spar in LTProbe's Dojo, ring 1. KO or the 5-minute clock decides it. Step out and you go back in the ring.
+V485 FINAL one knockdown in the bout took=true saves line Friendly Fist saves left: 9
+FINAL say uirecordhud v485-fight-bout
+V485 HUD CLIENT v485-fight-bout drew the fight pill with the saves line: PASS | drew fight,war | fight = LTProbe 0 - 0 V485Mate/Spar - 0:06/Friendly Fist saves left: 9 | ok (2 elements, gui 427x240)
+V485 FINAL cleanup done
+FINAL say uiquit

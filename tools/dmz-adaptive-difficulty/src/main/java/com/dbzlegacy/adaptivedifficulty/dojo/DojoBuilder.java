@@ -103,6 +103,11 @@ public final class DojoBuilder {
         return !DojoPlacer.busy(jobId(o));
     }
 
+    /** 4.8.5 (A3): the ring job at {@code o} in plain words (for the stalled-ring WARN log). */
+    public static String ringState(BlockPos o) {
+        return jobId(o) + " " + DojoPlacer.describe(jobId(o));
+    }
+
     /**
      * A war ring for {@code from} against {@code to} (either may be null): the colosseum at {@code o}, queued ahead of
      * every waiting hall build. The banners fly each dojo's picked banner, or its style's colour.
