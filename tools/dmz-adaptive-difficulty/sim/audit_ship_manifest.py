@@ -2699,7 +2699,11 @@ def main() -> int:
           has(e86_spar, '"page:" + SparringTutorial.PAGE_STEP1, UltraStyle.plain("How sparring works")')
           and has(e86_dojo, 'String action = "page:" + SparringTutorial.PAGE_STEP1;',
                   'UltraStyle.plain("How sparring and dojos work")')
-          and e86_dojo.count("guideButton(spec, ") == 4 and "markDone" not in e86_spar and "markDone" not in e86_dojo)
+          and e86_dojo.count("guideButton(spec, ") == 3
+          # with 2+ dojos the replay takes the middle row's free third cell (no extra row past 300 px)
+          and has(e86_dojo, 'col3(spec, 2, "page:" + SparringTutorial.PAGE_STEP1,',
+                  'fitCol3("How sparring and dojos work", "How sparring works", "How it works")')
+          and "markDone" not in e86_spar and "markDone" not in e86_dojo)
     check("E: the guide pages are registered, never a parent, only Step 1 searchable (how sparring works, guide, tutorial)",
           has(e86_reg, 'p("spar", "spar_guide", "How sparring works", "spar|main",', 'item("spar", "spar_guide_first",',
               'item("spar", "spar_guide_ring",', 'item("dojo", "dojo_guide",', '"spar|spar_guide", "spar|spar_guide_first",',

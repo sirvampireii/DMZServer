@@ -129,6 +129,8 @@ public final class V485Fights {
         if (on) {
             online(level.m_7654_(), p, true);
         }
+        // 4.8.6: stand-ins have seen the Sparring & Dojo guide, so Sparring and Dojo Home open as before.
+        com.dbzlegacy.adaptivedifficulty.gui.ultra.SparringTutorial.markDone(p);
         return p;
     }
 

@@ -95,6 +95,8 @@ public final class V484Menus {
             likeClient(player, f);                          // the LM client every player has (pictures, navigation)
         }
         fakes.add(f);
+        // 4.8.6: stand-ins have seen the Sparring & Dojo guide, so Sparring and Dojo Home open as before.
+        com.dbzlegacy.adaptivedifficulty.gui.ultra.SparringTutorial.markDone(f);
         return f;
     }
 

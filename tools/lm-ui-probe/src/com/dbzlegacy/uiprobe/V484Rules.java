@@ -130,6 +130,8 @@ public final class V484Rules {
                 UUID.nameUUIDFromBytes(("uiprobe484:" + name).getBytes(StandardCharsets.UTF_8)), name);
         ServerPlayer p = net.minecraftforge.common.util.FakePlayerFactory.get(level, gp);
         online(level.m_7654_(), p, true);
+        // 4.8.6: stand-ins have seen the Sparring & Dojo guide, so Sparring and Dojo Home open as before.
+        com.dbzlegacy.adaptivedifficulty.gui.ultra.SparringTutorial.markDone(p);
         return p;
     }
 
@@ -475,31 +477,34 @@ public final class V484Rules {
         DojoStore store = DojoStore.get();
         String me = player.m_20148_().toString();
         String them = mate.m_20148_().toString();
-        store.player(me, "").unrankedSpars = 4;
-        store.player(them, "V484Mate").unrankedSpars = 4;
+        // 4.8.6: the gate reads the constant (5 in 4.8.4, 3 since 4.8.6); "below" is one spar short of it.
+        final int gate = com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE;
+        final int below = gate - 1;
+        store.player(me, "").unrankedSpars = below;
+        store.player(them, "V484Mate").unrankedSpars = below;
         BoardSpar.setDraft(player.m_20148_(), false, 0);
         String r4 = BoardSpar.apply(player, "board_mode", "");
-        line("RANKED GATE 4 friendly spars: ranked stays locked, the copy reads 5", r4.contains("after 5 friendly spars")
+        line("RANKED GATE one short of the gate: ranked stays locked, the copy reads the gate", r4.contains("after " + gate + " friendly spars")
                 && !BoardSpar.draft(player.m_20148_()).ranked(), r4);
         String board = text(page(player, "spar", "sparboard"));
-        line("RANKED GATE board counter reads the constant (4 done, 1 to go)", board.contains(
-                "5 friendly spars: 4 done, 1 to go") && !board.contains("30 friendly"), "");
+        line("RANKED GATE board counter reads the constant (one short: 1 to go)", board.contains(
+                gate + " friendly spars: " + below + " done, 1 to go") && !board.contains("30 friendly"), "");
         BoardSpar.Post ranked = new BoardSpar.Post(mate.m_20148_(), "V484Mate", true, "", 0L, 0, null, "",
                 System.currentTimeMillis(), BoardSpar.Want.TP);
         String why4 = BoardSpar.whyNot(player, ranked);
-        line("RANKED GATE 4 friendly spars cannot accept a ranked post", why4 != null && why4.contains(
-                "after 5 friendly spars") && why4.contains("1 to go"), why4);
-        store.player(me, "").unrankedSpars = 5;
+        line("RANKED GATE one short of the gate cannot accept a ranked post", why4 != null && why4.contains(
+                "after " + gate + " friendly spars") && why4.contains("1 to go"), why4);
+        store.player(me, "").unrankedSpars = gate;
         String r5 = BoardSpar.apply(player, "board_mode", "");
-        line("RANKED GATE 5 friendly spars: ranked unlocks", BoardSpar.draft(player.m_20148_()).ranked(), r5);
+        line("RANKED GATE at the gate: ranked unlocks", BoardSpar.draft(player.m_20148_()).ranked(), r5);
         // Ranked post by the player (5); the mate with 4 cannot accept it, with 5 it can.
         DojoRoomEffects.apply(player);
         BoardSpar.setDraft(player.m_20148_(), true, 0);
         String post = BoardSpar.apply(player, "board_post", "");
         String acc4 = BoardSpar.apply(mate, "board_accept", me);
-        line("RANKED GATE 5 can post ranked; 4 cannot accept it", post.contains("Posted a ranked spar")
-                && acc4.contains("after 5 friendly spars") && !BoardSpar.inBout(player.m_20148_()), post + " / " + acc4);
-        store.player(them, "V484Mate").unrankedSpars = 5;
+        line("RANKED GATE at the gate can post ranked; one short cannot accept it", post.contains("Posted a ranked spar")
+                && acc4.contains("after " + gate + " friendly spars") && !BoardSpar.inBout(player.m_20148_()), post + " / " + acc4);
+        store.player(them, "V484Mate").unrankedSpars = gate;
         BoardSpar.apply(player, "board_unpost", "");
         // Go into the own plot first so the hall's 2x is up when the bout starts.
         int[] b = medBox();
@@ -508,7 +513,7 @@ public final class V484Rules {
         DojoRoomEffects.apply(player);
         boolean upBefore = Integer.valueOf(3).equals(amp(MainEffects.TP_GAIN.get()));
         BoardSpar.Bout bt = bout(true);
-        line("RANKED GATE 5 can accept ranked", bt != null && bt.ranked, "");
+        line("RANKED GATE at the gate can accept ranked", bt != null && bt.ranked, "");
         if (bt == null) {
             cleanup();
             return;

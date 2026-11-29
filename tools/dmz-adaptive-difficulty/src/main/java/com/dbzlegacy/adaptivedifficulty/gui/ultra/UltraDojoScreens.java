@@ -937,9 +937,17 @@ public final class UltraDojoScreens {
                         UltraStyle.STYLE_CONFIRM);
             }
         }
-        spec.rowGap();
         // 4.8.4: the last row: "Your dojos" (2+ dojos, left, the N2 place) and Trophies with the count (right).
         boolean twoDojos = DojoService.affiliations(me).size() > 1;
+        // 4.8.6 (E): with 2+ dojos the last row's left cell is "Your dojos", so the guide replay takes this row's free
+        // third cell (a row of its own would push Home past 300 px and move "Your dojos"). A master whose free style or
+        // banner pick still holds that cell replays the guide from Sparring Home instead.
+        if (twoDojos && !(master && (noStyle || noBanner))) {
+            col3(spec, 2, "page:" + SparringTutorial.PAGE_STEP1,
+                    fitCol3("How sparring and dojos work", "How sparring works", "How it works"),
+                    UltraStyle.STYLE_NORMAL);
+        }
+        spec.rowGap();
         if (twoDojos) {
             spec.buttonLeft("page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL);
         } else {
@@ -950,10 +958,6 @@ public final class UltraDojoScreens {
                 + com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.count(d) + " of "
                 + com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.Trophy.values().length,
                 UltraStyle.STYLE_NORMAL).rowGap();
-        if (twoDojos) {
-            // 4.8.6 (E): "Your dojos" keeps its N2 place, so the guide replay gets a row of its own.
-            guideButton(spec, true).rowGap();
-        }
         spec.back();
         spec.send(player);
     }
