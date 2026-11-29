@@ -92,6 +92,9 @@ public final class V486BuildWarn {
         }
         int s = t.lastIndexOf("Notice", w);
         int e = t.indexOf(')', w);
+        if (e >= 0 && e + 1 < t.length() && t.charAt(e + 1) == '.') {
+            e++;                                        // the sentence's full stop
+        }
         return t.substring(Math.max(0, s), e < 0 ? Math.min(t.length(), w + 40) : e + 1).trim();
     }
 
