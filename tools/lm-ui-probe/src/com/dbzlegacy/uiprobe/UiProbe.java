@@ -260,7 +260,8 @@ public final class UiProbe {
             V486Client.run(player, this::note);
             V486BuildWarn.run(player, this::note, this::keepAll);
             V486RoomsBoard.run(player, this::note);
-            V486Challenge.run(player, this::note, this::keepAll);
+            // Started after V486RoomsBoard's tick steps finish: that probe ends by staff-cancelling the probe player's bout.
+            pendingV486Challenge = () -> V486Challenge.run(player, this::note, this::keepAll);
             V486Guide.run(player, this::note, this::keepAll);
         } else if ("v486guide".equals(set)) {
             // 4.8.6 E alone: the Sparring & Dojo guide; with a real client (no -Duiprobe.norender) the four steps and
@@ -770,8 +771,12 @@ public final class UiProbe {
         // 4.8.6 E: the Sparring & Dojo guide (also alone with -Duiprobe.only=v486guide, with screenshots, or v486).
         V486Guide.run(player, this::note, this::keepAll);
         // 4.8.6 D: challenge Kind / Wants, gate 3, PU bouts (also -Duiprobe.only=v486challenge or v486); tick steps.
-        V486Challenge.run(player, this::note, this::keepAll);
+        // Started after V486RoomsBoard's tick steps finish: that probe ends by staff-cancelling the probe player's bout.
+        pendingV486Challenge = () -> V486Challenge.run(player, this::note, this::keepAll);
     }
+
+    /** 4.8.6: V486Challenge waits for V486RoomsBoard in the combined set and the crawl (see the tick chain). */
+    private Runnable pendingV486Challenge;
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
     /** Registry pages a fresh probe account cannot reach (the page needs state the crawl does not make). */
@@ -4814,6 +4819,13 @@ public final class UiProbe {
         }
         // 4.8.6 C + F: V486RoomsBoard checks that need ticks (the step-down, the board refresh on the next tick).
         if (V486RoomsBoard.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.6 D in the combined set / crawl: starts once V486RoomsBoard's steps are done (see pendingV486Challenge).
+        if (pendingV486Challenge != null) {
+            Runnable r = pendingV486Challenge;
+            pendingV486Challenge = null;
+            r.run();
             return;
         }
         // 4.8.6 D: V486Challenge bouts that need real ticks (the grace, the distance grace, the clock).
