@@ -257,6 +257,12 @@ public final class UiProbe {
             if (System.getProperty("uiprobe.norender") == null) {
                 finalSteps = V485Hud.FINAL;
             }
+        } else if ("v486".equals(set)) {
+            // 4.8.6: every V486 set together (no screenshots). Each part adds its own line.
+            V486Client.run(player, this::note);
+        } else if ("v486client".equals(set)) {
+            // 4.8.6 A alone: the LM client is required with no toggle (join, fake-player gate, hello check, boot line).
+            V486Client.run(player, this::note);
         } else {
             note("ONLY unknown check set " + set + ": FAIL");
         }
@@ -733,6 +739,8 @@ public final class UiProbe {
         V485Fights.run(player, this::note);
         // 4.8.5 D: the dojo room design (also alone with -Duiprobe.only=v485design, with screenshots, or v485).
         V485Design.run(player, this::note);
+        // 4.8.6 A: the LM client is required with no toggle (also alone with -Duiprobe.only=v486client or v486).
+        V486Client.run(player, this::note);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----

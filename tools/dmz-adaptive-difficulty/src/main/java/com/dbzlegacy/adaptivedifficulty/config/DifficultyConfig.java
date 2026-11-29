@@ -424,13 +424,8 @@ public final class DifficultyConfig {
      * Retired {@code cnpc}/{@code chat}/{@code cmi}/{@code chest} values migrate to ultra on load.
      */
     public String guiBackend = "ultra";
-    /**
-     * LM 4.7.58: when true, a player who joins without the LegacyMechanics client mod is turned away
-     * with an install message. LM 4.8.2: true by default (the LM client is mandatory; the KaiPath bridge
-     * is gone). The owner can still turn it off: players without the LM client then join, but every
-     * menu answers with the same install message in chat instead of opening.
-     */
-    public boolean requireLmClient = true;
+    // LM 4.8.6: requireLmClient is gone. The Legacy Mechanics client is required with no toggle
+    // (LmNativeNetwork.rejectWithoutClient); a stale "requireLmClient" key in an old file is ignored on load.
     /**
      * LM 4.7.59 Momentum: a player who beats a difficulty-scaled hostile banks Mastery Boost time on a
      * per-character, session-only timer. While time is banked, form mastery from hitting difficulty mobs is

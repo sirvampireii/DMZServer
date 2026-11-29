@@ -1,7 +1,9 @@
 # LegacyMechanics (2.4.x)
 
-> **LM 4.8.2:** the Legacy Mechanics client is now required on players' machines (`requireLmClient` defaults to
-> true; players without `LegacyMechanics-<version>.jar` are turned away with an install message). Every LM menu
+> **LM 4.8.2:** the Legacy Mechanics client is now required on players' machines (players without
+> `LegacyMechanics-<version>.jar` are turned away with an install message). **LM 4.8.6:** required with no toggle
+> (the `requireLmClient` key is gone), and a client on another LM version is disconnected after its hello; see
+> `docs/LM_CLIENT.md`. Every LM menu
 > is drawn by the LM client on `legacymechanics:native_ui`; the KaiPath bridge (`legacymechanics:gui`) is gone.
 > Statements below that the mod is server-only or that KaiPath draws the menus are historical.
 

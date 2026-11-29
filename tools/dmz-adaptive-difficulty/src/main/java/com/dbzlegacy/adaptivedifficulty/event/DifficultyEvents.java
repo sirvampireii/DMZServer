@@ -264,9 +264,9 @@ public final class DifficultyEvents {
     @SubscribeEvent
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            // 4.7.58 requireLmClient (4.8.2: on by default, the LM client is mandatory): turn away a join without it.
-            if (com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.rejectWithoutClient(
-                    player, DifficultyConfig.get().requireLmClient)) {
+            // 4.8.6: the LM client is required, no toggle. Turn away every login whose Forge handshake lacks LM.
+            // This gate stays even with displayTest MATCH_VERSION: server-side fake players never handshake.
+            if (com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.rejectWithoutClient(player)) {
                 return;
             }
             try {

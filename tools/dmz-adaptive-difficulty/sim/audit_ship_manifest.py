@@ -2028,9 +2028,10 @@ def main() -> int:
           and "return Route.NO_CLIENT;" in p58_net
           and '"combined.forms.v1"' in p58_proto and "FEATURE_FORMS" in p58_proto
           and '"combined.forms.v1",' not in p58_proto.split("CLIENT_FEATURES = List.of(")[1].split(");")[0])
-    check("requireLmClient ships ON (4.8.2: the LM client is mandatory) and turns away a no-client login with a plain message",
-          "public boolean requireLmClient = true;" in p58_cfg
-          and "rejectWithoutClient(" in p58_events
+    # 4.8.6: the requireLmClient toggle is gone; the login gate is unconditional (see the 4.8.6 A block).
+    check("the LM client is required (4.8.2 default on; 4.8.6 no toggle) and a no-client login is turned away with a plain message",
+          "requireLmClient = " not in p58_cfg
+          and "rejectWithoutClient(player)" in p58_events
           and p58_events.find("rejectWithoutClient(") < p58_events.find("logClientGuiCapability(player)")
           and "This server needs the Legacy Mechanics client mod." in p58_net)
     check("client classes stay isolated: booted by name on a game client, compiled in their own pass",
@@ -2579,6 +2580,65 @@ def main() -> int:
     check("D: probe V485Design reads every checks485 spot back from the placed blocks and records the in-game shots",
           v485d.exists() and "checks485" in v485d.read_text(encoding="utf-8")
           and '"v485design".equals(set)' in read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java"))
+    print("\n--- § lm 4.8.6 A ---")
+    a86_toml = read(MOD / "src/main/resources/META-INF/mods.toml")
+    a86_lm = a86_toml.split('modId = "legacymechanics"', 1)[1].split("[[", 1)[0] if 'modId = "legacymechanics"' in a86_toml else ""
+    a86_cfg = read(SRC / "config/DifficultyConfig.java")
+    a86_help = read(SRC / "config/editor/ConfigFieldHelp.java")
+    a86_ev = read(SRC / "event/DifficultyEvents.java")
+    a86_nn = read(SRC / "net/gui/LmNativeNetwork.java")
+    a86_gn = read(SRC / "net/gui/LmGuiNetwork.java")
+    a86_hud = read(SRC / "gui/ultra/LmHud.java")
+    a86_st = read(SRC / "net/gui/LmNativeSelfTest.java")
+    a86_probe = ROOT / "tools/lm-ui-probe"
+    check("A: mods.toml sets displayTest = \"MATCH_VERSION\" for legacymechanics (was IGNORE_SERVER_VERSION)",
+          'displayTest = "MATCH_VERSION"' in a86_lm and "IGNORE_SERVER_VERSION" not in a86_toml)
+    check("A: the requireLmClient toggle and its help line are gone (no replacement key)",
+          "public boolean requireLmClient" not in a86_cfg and "requireLmClient=" not in a86_help
+          and ".requireLmClient" not in a86_ev + a86_nn + a86_gn)
+    check("A: the login gate stays and is unconditional, first in onLogin (it stops fake players that never handshake)",
+          "LmNativeNetwork.rejectWithoutClient(player)) {" in a86_ev
+          and a86_ev.find("rejectWithoutClient(player)") < a86_ev.find("logClientGuiCapability(player)")
+          and "public static boolean rejectWithoutClient(ServerPlayer player) {" in a86_nn
+          and "boolean required" not in a86_nn
+          and "if (player == null || !mustReject(hasNativeClient(player))) {" in a86_nn
+          and "return !hasLmClient;" in a86_nn and "LmNativeNetwork.requiredClientMessage()" in a86_gn
+          and "Component.m_237113_(requiredClientMessage())" in a86_nn)
+    check("A: the native_ui channel registration is unchanged (acceptMissingOr on both predicates)",
+          a86_nn.count("NetworkRegistry.acceptMissingOr(LmNativeProtocol.PROTOCOL_VERSION)") == 2)
+    check("A: a hello naming another LM version disconnects with a message naming both versions and the install line",
+          "if (helloVersionMismatch(msg.clientVersion())) {" in a86_nn
+          and "context.enqueueWork(() -> rejectVersionMismatch(sender, clientVersion));" in a86_nn
+          and "!clientVersion.trim().equals(AdaptiveDifficultyMod.VERSION)" in a86_nn
+          and '"Your Legacy Mechanics client is version " + clientVersion + ", but this server runs version "' in a86_nn
+          and '".jar to your mods folder (remove the old one), then join again."' in a86_nn)
+    check("A: no comment or log line still says requireLmClient can be off; the boot line says required, no toggle",
+          "requireLmClient} off" not in a86_nn + a86_gn + a86_hud and "requireLmClient off" not in a86_gn
+          and "requireLmClient is off" not in a86_gn and "(requireLmClient={})" not in a86_gn
+          and "is required \"\n                        + \"(no toggle; other versions are turned away)" in a86_gn
+          and "the login gate was bypassed" in a86_gn and "LM client required: turning away" in a86_nn)
+    check("A: Route.NO_CLIENT stays as the defensive answer",
+          "return Route.NO_CLIENT;" in a86_nn and "defensive" in a86_nn)
+    check("A: self-test pins no toggle, the unconditional gate, the hello mismatch and MATCH_VERSION",
+          "the requireLmClient toggle must stay gone" in a86_st
+          and "the login gate must reject every login without the LM client, unconditionally" in a86_st
+          and "a hello version mismatch must disconnect" in a86_st
+          and "the version mismatch message names both versions and the install line" in a86_st
+          and 'displayTest = \\"MATCH_VERSION\\"' in a86_st and "requireLmClient must default to true" not in a86_st)
+    a86_v = a86_probe / "src/com/dbzlegacy/uiprobe/V486Client.java"
+    a86_run = read(a86_probe / "run.sh")
+    check("A: rig: probe V486Client (join, fake-player gate, hello, toggle, boot line) runs under v486client and v486",
+          a86_v.exists() and "PlayerLoggedInEvent" in a86_v.read_text(encoding="utf-8")
+          and '"v486client".equals(set)' in read(a86_probe / "src/com/dbzlegacy/uiprobe/UiProbe.java"))
+    check("A: rig: run.sh has no REQUIRE toggle, can write the stale live line, waits on either turn-away; matrix has a mismatch stage",
+          "REQUIRE:-" not in a86_run and "STALE_REQUIRE" in a86_run
+          and "LM client (required|version mismatch): turning away" in a86_run
+          and "OLD_LM_JAR" in read(a86_probe / "matrix.sh")
+          and "an LM client on another version is turned away (hello version check)" in read(a86_probe / "report.py"))
+    check("A: docs: LM_CLIENT, DEPLOY and the LM README say required with no toggle; DEPLOY has no 'set requireLmClient false' escape",
+          "no toggle" in read(ROOT / "docs/LM_CLIENT.md") and "no toggle" in read(ROOT / "docs/DEPLOY.md")
+          and "requireLmClient` false" not in read(ROOT / "docs/DEPLOY.md")
+          and "no toggle" in read(MOD / "README.md"))
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
@@ -2723,7 +2783,8 @@ def main() -> int:
           "DojoService.rename(master, rawName)" in q_rank and "DojoService.byMaster(dojoKey)" in q_rank
           and "DojoRankings.syncDisplayName(d.masterUuid, n);" in q_ds)
     # E: the LM client is mandatory; the KaiPath bridge is gone.
-    check("E: requireLmClient defaults to true", "public boolean requireLmClient = true;" in q_cfg)
+    check("E: the LM client is required (4.8.2: on by default; 4.8.6: no toggle at all)",
+          "public boolean requireLmClient" not in q_cfg)
     check("E: no bridge route; no client is turned away with the install message",
           "return Route.NO_CLIENT;" in q_nn and "BRIDGE," not in q_nn and "clientHasKaiPath" not in q_nn
           and "case NATIVE -> LmNativeNetwork.sendOpen(player, wire);" in q_gn
@@ -2748,12 +2809,12 @@ def main() -> int:
           and "return player != null && LmNativeNetwork.takesHud(player) && enabled(player);" in q_hud)
     check("E: bridge skin rewrite gone", "nearestBridgeLetter" not in q_skins and "BRIDGE_PANEL" not in q_skins
           and "bridgePrimary" not in q_skins)
-    check("E: self-tests pin rejection, the true default and message 5",
+    check("E: self-tests pin rejection, the required client (4.8.6: no toggle) and message 5",
           "no LM client must be rejected with the install message (there is no bridge)" in q_selft
-          and "requireLmClient must default to true (the LM client is mandatory)" in q_selft
+          and "the login gate must reject every login without the LM client, unconditionally" in q_selft
           and "LmNativeProtocol.MSG_MODEL_SYNC == 5" in q_selft)
     check("E: rig turns a KaiPath-only client away by default",
-          "REQUIRE= REJECT=1" in (q_probe / "matrix.sh").read_text(encoding="utf-8")
+          "STALE_REQUIRE=1 REJECT=1" in (q_probe / "matrix.sh").read_text(encoding="utf-8")
           and "run.sh kai" not in (q_probe / "matrix.sh").read_text(encoding="utf-8")
           and "a KaiPath-only client (no LM client) is turned away by default"
           in (q_probe / "report.py").read_text(encoding="utf-8"))

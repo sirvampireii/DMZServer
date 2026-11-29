@@ -19,7 +19,8 @@ import net.minecraft.network.FriendlyByteBuf;
  *
  * <p>Pins: the channel name and protocol, the open / hello codecs, what each widget needs
  * ({@link LmNativeProtocol#analyze}), every routing branch ({@link LmNativeNetwork#decide}; 4.8.2: no
- * KaiPath bridge, a player without the LM client is turned away), the
+ * KaiPath bridge, a player without the LM client is turned away; 4.8.6: no toggle, the login gate and the
+ * hello version check, displayTest MATCH_VERSION), the
  * scale-to-fit math ({@link NativeMenuFit}) at 1080p GUI scale 3 and 4, and that every packet the
  * menu builders produce is drawable by the protocol-1 client. If a menu constant this test pins
  * moves, update the pin here in the same change.
@@ -185,13 +186,56 @@ public final class LmNativeSelfTest {
             bridgeGone &= !"BRIDGE".equals(r.name());
         }
         check(broken, bridgeGone, "the KaiPath bridge route must stay gone");
-        // 4.8.2: the client is mandatory by default, and the turn-away message names the LM client jar.
-        check(broken, com.dbzlegacy.adaptivedifficulty.config.DifficultyConfig.freshDefaults().requireLmClient,
-                "requireLmClient must default to true (the LM client is mandatory)");
+        // 4.8.6: the client is required with no toggle, and the turn-away message names the LM client jar.
+        boolean toggleGone;
+        try {
+            com.dbzlegacy.adaptivedifficulty.config.DifficultyConfig.class.getDeclaredField("requireLmClient");
+            toggleGone = false;
+        } catch (NoSuchFieldException e) {
+            toggleGone = true;
+        }
+        check(broken, toggleGone, "the requireLmClient toggle must stay gone (the LM client is required, no toggle)");
+        boolean oneArgGate;
+        try {
+            LmNativeNetwork.class.getMethod("rejectWithoutClient", net.minecraft.server.level.ServerPlayer.class);
+            oneArgGate = true;
+        } catch (NoSuchMethodException e) {
+            oneArgGate = false;
+        }
+        check(broken, oneArgGate && LmNativeNetwork.mustReject(false) && !LmNativeNetwork.mustReject(true),
+                "the login gate must reject every login without the LM client, unconditionally");
         String install = LmNativeNetwork.requiredClientMessage();
         check(broken, install.contains("Legacy Mechanics client") && install.contains("LegacyMechanics-"
                 + AdaptiveDifficultyMod.VERSION + ".jar") && !install.contains("KaiPath"),
                 "the install message names the LM client jar, never KaiPath");
+        // 4.8.6: a hello from another LM version disconnects, with both versions and the install line.
+        String mismatch = LmNativeNetwork.versionMismatchMessage("4.0.0");
+        check(broken, LmNativeNetwork.helloVersionMismatch("4.0.0")
+                && LmNativeNetwork.helloVersionMismatch(AdaptiveDifficultyMod.VERSION + ".1")
+                && !LmNativeNetwork.helloVersionMismatch(AdaptiveDifficultyMod.VERSION)
+                && !LmNativeNetwork.helloVersionMismatch("") && !LmNativeNetwork.helloVersionMismatch(null),
+                "a hello version mismatch must disconnect (a matching or blank version must not)");
+        check(broken, mismatch.contains("4.0.0") && mismatch.contains("version " + AdaptiveDifficultyMod.VERSION)
+                && mismatch.contains("LegacyMechanics-" + AdaptiveDifficultyMod.VERSION + ".jar")
+                && !mismatch.contains("Invalid"),
+                "the version mismatch message names both versions and the install line");
+        check(broken, modsTomlMatchVersion(),
+                "mods.toml must set displayTest = \"MATCH_VERSION\" for legacymechanics");
+    }
+
+    /** 4.8.6: the shipped mods.toml declares displayTest MATCH_VERSION for the legacymechanics entry. */
+    private static boolean modsTomlMatchVersion() {
+        try {
+            java.nio.file.Path toml = net.minecraftforge.fml.loading.FMLLoader.getLoadingModList()
+                    .getModFileById(AdaptiveDifficultyMod.MOD_ID).getFile().findResource("META-INF", "mods.toml");
+            String text = java.nio.file.Files.readString(toml);
+            int entry = text.indexOf("modId = \"" + AdaptiveDifficultyMod.MOD_ID + "\"");
+            int next = entry < 0 ? -1 : text.indexOf("[[", entry);
+            String block = entry < 0 ? "" : text.substring(entry, next < 0 ? text.length() : next);
+            return block.contains("displayTest = \"MATCH_VERSION\"");
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static void fit(List<String> broken) {
