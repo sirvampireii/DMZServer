@@ -32,9 +32,9 @@ import net.minecraft.server.level.ServerPlayer;
  *       {@link #HELLO_WAIT_MS}), so they land on the HUD; anything else sent in that first moment goes to chat once.
  *       This is a hello-wait grace, not a permanent fallback.</li>
  * </ul>
- * An LM client too old to list {@code hud}, or a player without the LM client when the owner has turned
- * {@code requireLmClient} off, also lands on the vanilla path, the same code as HUD off; neither is a supported
- * setup (the first must update the mod, the second cannot open menus at all).
+ * An LM client too old to list {@code hud}, or a player without the LM client (4.8.6: the client is required
+ * with no toggle, so only after a login-gate bypass), also lands on the vanilla path, the same code as HUD off;
+ * neither is a supported setup (the first must update the mod, the second cannot open menus at all).
  *
  * <p>The HUD switch is per account, in the player's LM record under {@value #KEY} (one file per account, like the
  * menu look). Default on. Sends happen only on change: each element's last packet is remembered per player and an
@@ -406,8 +406,8 @@ public final class LmHud {
     /**
      * 4.7.87: run a login notice once it is known whether this player takes the HUD. At login an LM client's hello
      * has not arrived yet, so {@link #active} still reads false; the notice waits for the hello (at most
-     * {@link #HELLO_WAIT_MS}, then it runs and goes to chat). 4.8.2: a player without the LM client (only possible
-     * with {@code requireLmClient} off; there is no KaiPath bridge) runs it now, in chat.
+     * {@link #HELLO_WAIT_MS}, then it runs and goes to chat). 4.8.2: a player without the LM client (4.8.6: only
+     * after a login-gate bypass; there is no KaiPath bridge) runs it now, in chat.
      */
     public static void whenClientKnown(ServerPlayer player, Runnable notice) {
         if (player == null || notice == null) {

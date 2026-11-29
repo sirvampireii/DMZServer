@@ -1,8 +1,9 @@
 # LM client (native menus, LM 4.7.58+)
 
-> **LM 4.8.2: the LM client is mandatory and the KaiPath bridge is gone.** `requireLmClient` defaults to true, every
-> LM menu goes to the LM client or nowhere, and the body-parts world sync is native message 5. The "Who sees what"
-> table and the requireLmClient section below are current; KaiPath-bridge notes further down are historical.
+> **LM 4.8.2: the LM client is mandatory and the KaiPath bridge is gone.** Every LM menu goes to the LM client or
+> nowhere, and the body-parts world sync is native message 5. **LM 4.8.6: required with no toggle** (the
+> `requireLmClient` config key is gone). The "Who sees what" table and the "Client required" section below are
+> current; KaiPath-bridge notes further down are historical.
 
 Since 4.7.58 `LegacyMechanics-<version>.jar` is one jar for both sides. On the server it is the
 whole mod, unchanged. On a game client it only draws LM menus natively; every server feature stays
@@ -10,10 +11,11 @@ off there, and it is optional while it is tested.
 
 ## Who sees what
 
-| Player's client (4.8.2) | LM menus |
+| Player's client (4.8.6) | LM menus |
 |---|---|
-| LM client (with or without KaiPath) | Drawn by LM on `legacymechanics:native_ui` |
-| KaiPath only, or neither | Turned away at login with the install message (`requireLmClient`, on by default). With it off: they join, and every menu answers with the same install message in chat |
+| LM client, same version as the server (with or without KaiPath) | Drawn by LM on `legacymechanics:native_ui` |
+| LM client, another version | Disconnected right after login, naming both versions and the install line |
+| KaiPath only, or neither | Turned away at login with the install message (always; there is no toggle) |
 
 Until 4.8.2 a KaiPath-only client got the menus over the KaiPath bridge (`legacymechanics:gui`); the rest of this
 section describes that era. 4.8.2: a menu the LM client cannot fully draw is refused with "This menu needs a newer
@@ -127,13 +129,35 @@ Approved proposal: `docs/LM_NATIVE_HUD_PROPOSAL.md`. The server owns every eleme
   status rows; cards stop above the bottom row. With everything up on a small window, elements that do not fit are
   skipped, never overlapped (the probe's layout verdict checks this at every GUI size).
 
-## Server config
+## Client required (no toggle)
 
-`requireLmClient` (in `legacymechanics.json`, default **true** since 4.8.2): a player who joins
-without the LM client is disconnected with "This server needs the Legacy Mechanics client mod. Add
-LegacyMechanics-<version>.jar to your mods folder, then join again." The owner can turn it off; such
-players then join, but no LM menu opens for them (each answers with the same message in chat), and
-HUD notices reach them as boss bars and chat lines.
+4.8.6: the Legacy Mechanics client is required with no toggle. The `requireLmClient` config field
+(4.7.58, default true since 4.8.2) is gone; a stale `"requireLmClient": false` line in an old
+`legacymechanics.json` is ignored on load (remove it anyway when the jar lands). Three layers:
+
+1. **Login gate** (`DifficultyEvents.onLogin` -> `LmNativeNetwork.rejectWithoutClient`), always on: a
+   player whose Forge login handshake does not list both the `legacymechanics` mod and the
+   `legacymechanics:native_ui` channel is disconnected with "This server needs the Legacy Mechanics
+   client mod. Add LegacyMechanics-<version>.jar to your mods folder, then join again." This gate is
+   also what turns away server-side fake players (DUK stand-ins), which log in without any network
+   handshake, so it must stay.
+2. **Hello version check** (`LmNativeNetwork.onServerHello`): the client's hello carries its LM
+   version; any other version than the server's is disconnected with "Your Legacy Mechanics client is
+   version X, but this server runs version Y. Add LegacyMechanics-Y.jar to your mods folder (remove
+   the old one), then join again." This is what turns away an older or newer LM client.
+3. **mods.toml `displayTest = "MATCH_VERSION"`** (the Legacy Textures setting). Caveat found while
+   building 4.8.6: in Forge 47.4.10 `displayTest` is read only by the server-list ping
+   (`ServerStatusPing`, `ForgeHooksClient`), never by the login handshake, which compares channel
+   versions only (`HandshakeHandler.handleClientModListOnServer` -> `validateServerChannels`). Legacy
+   Textures' "mismatched mod list" rejections come from its channel (`LtNetwork.PROTOCOL` =
+   `LegacyTextures.VERSION`, strict on both sides). LM's `native_ui` channel stays
+   `acceptMissingOr("1")`, and the `AdaptiveDifficultyMod` constructor registers its own DisplayTest
+   (IGNORESERVERONLY), which replaces the mods.toml value at runtime. So for LM the declaration is
+   documentation; layers 1 and 2 do the enforcing.
+
+A player who is somehow in without the client (a gate bypass) gets no menus (each answers with the
+install message in chat; the server logs "the login gate was bypassed"), and HUD notices reach them as
+boss bars and chat lines.
 
 ## Build and isolation
 

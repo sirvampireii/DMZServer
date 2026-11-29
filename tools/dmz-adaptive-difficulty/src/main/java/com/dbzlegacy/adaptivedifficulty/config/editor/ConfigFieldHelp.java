@@ -216,7 +216,6 @@ enableKiWeapons=Master switch for ki weapon damage in combat.
 maxScaledHealth=Highest HP a mob can have after scaling. 0 means no cap.
 maxDamageMultiplier=Ceiling on the damage multiplier from scaling. 0 means no cap.
 guiBackend=Which menu backend players see for /lm. Ultra is the Legacy Mechanics client's in-game menus (the only option).
-requireLmClient=On (the default) turns away players who join without the Legacy Mechanics client mod. Off lets them in, but their menus will not open until they install it.
 momentumEnabled=Beating difficulty mobs banks Mastery Boost time for the player who landed the kill.
 momentumSecondsPerKill=Seconds of Mastery Boost banked per difficulty mob beaten.
 momentumMaxBankSeconds=Most Mastery Boost seconds a player can bank at once.

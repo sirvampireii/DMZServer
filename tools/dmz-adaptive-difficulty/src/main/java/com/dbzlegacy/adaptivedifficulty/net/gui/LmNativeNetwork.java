@@ -29,10 +29,11 @@ import net.minecraftforge.network.simple.SimpleChannel;
  * knows at login whether the LM client is there.
  *
  * <p>LM 4.8.2: the LM client is mandatory and this is the only menu channel. The KaiPath bridge
- * ({@code legacymechanics:gui}) is gone: {@code requireLmClient} (on by default) turns a player
- * without the LM client away at login ({@link #rejectWithoutClient}), and if the owner turns it off,
- * such a player gets the install message instead of a menu ({@link #route} returns
- * {@link Route#NO_CLIENT}). A menu goes here or nowhere.
+ * ({@code legacymechanics:gui}) is gone. 4.8.6: the client is required with no toggle: a player
+ * without the LM client is always turned away at login ({@link #rejectWithoutClient}), and a client
+ * whose hello names a different LM version is disconnected ({@link #helloVersionMismatch}). A menu
+ * open for a player without the client ({@link #route} returns {@link Route#NO_CLIENT}, the install
+ * message) only happens if something bypassed the login gate. A menu goes here or nowhere.
  *
  * <p>Isolation: this class is loaded on the client too. It never names a client class, and it
  * reaches {@link LmGuiNetwork} only inside server-side handler bodies.
@@ -50,8 +51,9 @@ public final class LmNativeNetwork {
         /** LM client without a widget this menu needs: tell the player to update instead. */
         REFUSE,
         /**
-         * 4.8.2: no LM client (only possible with {@code requireLmClient} off): the install message, no menu.
-         * The KaiPath bridge route ({@code BRIDGE}) is gone.
+         * 4.8.2: no LM client: the install message, no menu. The KaiPath bridge route ({@code BRIDGE}) is gone.
+         * 4.8.6: the login gate turns every such player away, so this is only the defensive answer for a
+         * player who got past it.
          */
         NO_CLIENT
     }
@@ -213,6 +215,13 @@ public final class LmNativeNetwork {
             LmLog.event("[{}] native client hello player={} lmClient={} server={} features={}",
                     AdaptiveDifficultyMod.MOD_ID, sender.m_7755_().getString(), msg.clientVersion(),
                     AdaptiveDifficultyMod.VERSION, features);
+            // 4.8.6: belt and braces behind the login gate: a client on another LM version is sent away.
+            if (helloVersionMismatch(msg.clientVersion())) {
+                String clientVersion = msg.clientVersion();
+                context.enqueueWork(() -> rejectVersionMismatch(sender, clientVersion));
+                context.setPacketHandled(true);
+                return;
+            }
             // 4.7.62: the client draws in the player's skin from the first menu on.
             context.enqueueWork(() -> sendPrefs(sender));
             // 4.7.87: login notices that waited to learn whether this client takes the HUD.
@@ -289,8 +298,8 @@ public final class LmNativeNetwork {
      * The routing rule, without a live player (the boot self-test checks every branch). 4.8.2: there is no
      * KaiPath bridge any more.
      * <ul>
-     *   <li>no LM client: {@link Route#NO_CLIENT} (the install message; {@code requireLmClient} normally turned
-     *       the player away at login already);
+     *   <li>no LM client: {@link Route#NO_CLIENT} (the install message; defensive only, 4.8.6: the login gate
+     *       always turns such a player away);
      *   <li>LM client that draws everything the menu uses: native;
      *   <li>LM client missing only a preview hint: native (the base figure still draws);
      *   <li>LM client missing a widget: refused with a plain "update the mod" message, never half a menu.
@@ -412,8 +421,8 @@ public final class LmNativeNetwork {
     }
 
     /**
-     * Plain-language reason shown when {@code requireLmClient} turns a player away, and (4.8.2) in chat when a
-     * player without the LM client tries to open a menu with {@code requireLmClient} off.
+     * Plain-language reason shown when the login gate turns a player away, and (4.8.2) in chat when a
+     * player without the LM client somehow opens a menu (4.8.6: only after a gate bypass).
      */
     public static String requiredClientMessage() {
         return "This server needs the Legacy Mechanics client mod. Add LegacyMechanics-"
@@ -421,22 +430,62 @@ public final class LmNativeNetwork {
     }
 
     /**
-     * {@code requireLmClient}: disconnect a player who joined without the LM client, with an install
-     * message. Returns true when the player was turned away. 4.8.2: on by default (the client is mandatory;
-     * there is no KaiPath bridge). Off lets everyone in, but menus then open only for LM clients.
+     * The login gate: true when a login must be turned away. 4.8.6: unconditional, there is no
+     * {@code requireLmClient} toggle any more. Pure, so the boot self-test pins it.
      */
-    public static boolean rejectWithoutClient(ServerPlayer player, boolean required) {
-        if (!required || player == null || hasNativeClient(player)) {
+    public static boolean mustReject(boolean hasLmClient) {
+        return !hasLmClient;
+    }
+
+    /**
+     * Disconnect a player whose Forge login handshake lacks the LM client, with the install message.
+     * Returns true when the player was turned away. 4.8.6: always on, no toggle. It stays next to
+     * {@code displayTest = "MATCH_VERSION"} because it is what stops server-side fake players, which log in
+     * without any network handshake.
+     */
+    public static boolean rejectWithoutClient(ServerPlayer player) {
+        if (player == null || !mustReject(hasNativeClient(player))) {
             return false;
         }
-        AdaptiveDifficultyMod.LOGGER.info("[{}] requireLmClient: turning away {} (no LM client)",
+        AdaptiveDifficultyMod.LOGGER.info("[{}] LM client required: turning away {} (no LM client)",
                 AdaptiveDifficultyMod.MOD_ID, player.m_7755_().getString());
         try {
             player.f_8906_.m_9942_(Component.m_237113_(requiredClientMessage()));
         } catch (Throwable t) {
-            AdaptiveDifficultyMod.LOGGER.warn("[{}] requireLmClient disconnect failed for {}",
+            AdaptiveDifficultyMod.LOGGER.warn("[{}] LM client required: disconnect failed for {}",
                     AdaptiveDifficultyMod.MOD_ID, player.m_7755_().getString(), t);
         }
         return true;
+    }
+
+    /**
+     * 4.8.6: true when a hello names an LM client version other than this server's. A blank version (no hello
+     * data) is not a mismatch. Pure, so the boot self-test pins it.
+     */
+    public static boolean helloVersionMismatch(String clientVersion) {
+        return clientVersion != null && !clientVersion.isBlank()
+                && !clientVersion.trim().equals(AdaptiveDifficultyMod.VERSION);
+    }
+
+    /** 4.8.6: the disconnect text for a client on another LM version: both versions, then the install line. */
+    public static String versionMismatchMessage(String clientVersion) {
+        return "Your Legacy Mechanics client is version " + clientVersion + ", but this server runs version "
+                + AdaptiveDifficultyMod.VERSION + ". Add LegacyMechanics-" + AdaptiveDifficultyMod.VERSION
+                + ".jar to your mods folder (remove the old one), then join again.";
+    }
+
+    /** 4.8.6: disconnect a player whose hello named a different LM client version. */
+    static void rejectVersionMismatch(ServerPlayer player, String clientVersion) {
+        if (player == null) {
+            return;
+        }
+        AdaptiveDifficultyMod.LOGGER.info("[{}] LM client version mismatch: turning away {} (client {} server {})",
+                AdaptiveDifficultyMod.MOD_ID, player.m_7755_().getString(), clientVersion, AdaptiveDifficultyMod.VERSION);
+        try {
+            player.f_8906_.m_9942_(Component.m_237113_(versionMismatchMessage(clientVersion)));
+        } catch (Throwable t) {
+            AdaptiveDifficultyMod.LOGGER.warn("[{}] LM client version mismatch: disconnect failed for {}",
+                    AdaptiveDifficultyMod.MOD_ID, player.m_7755_().getString(), t);
+        }
     }
 }
