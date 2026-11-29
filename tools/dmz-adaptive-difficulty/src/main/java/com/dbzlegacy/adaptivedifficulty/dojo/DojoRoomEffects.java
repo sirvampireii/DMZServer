@@ -22,12 +22,18 @@ import net.minecraft.world.effect.MobEffectInstance;
  *
  * <ul>
  *   <li><b>Meditation room (Part B):</b> a member (master or disciple, 4.8.5) standing inside their dojo's meditation room box (the layout's
- *       {@code "meditation"} box, ground floor) carries {@code MASTERY_GAIN} at amplifier {@value #MEDITATION_AMP}
- *       (1.5x) while the room is built (meditation tier 1 or more).</li>
- *   <li><b>Maxed training hall (Part C):</b> with the training hall at tier {@value #TRAINING_MAX_TIER}, a member
- *       (master or disciple, 4.8.5) anywhere inside their dojo's plot carries {@code TP_GAIN} at amplifier {@value #TRAINING_AMP} (2x), never
- *       during a board bout or a war, never under the death TP penalty.</li>
+ *       {@code "meditation"} box, ground floor) carries {@code MASTERY_GAIN} while the room is built (meditation tier
+ *       1 or more). 4.8.6 (Part C): the multiplier follows the room's tier, {@link #MEDITATION_MULT}: 1.25x / 1.5x /
+ *       2x (amplifier 0 / 1 / 3).</li>
+ *   <li><b>Training hall (Part C):</b> with the training hall built (4.8.6: tier 1 or more; it was the top tier
+ *       only), a member (master or disciple, 4.8.5) anywhere inside their dojo's plot carries {@code TP_GAIN}, never
+ *       during a board bout or a war, never under the death TP penalty. 4.8.6: by tier, {@link #TRAINING_MULT}:
+ *       1.5x / 2x / 3x (amplifier 1 / 3 / 7).</li>
  * </ul>
+ * 4.8.6: the amplifiers come from the bought boosts' own mapping ({@link #amplifierFor}), so no new multiplier code. A
+ * tier rise steps the effect up on the next pulse (remove-and-apply over the weaker instance); a tier drop (a reopen
+ * takes every upgrade down one tier) steps it down by itself: the room's stronger instance blocks the refresh until it
+ * runs out (3 seconds), then the next pulse puts the lower one on. A bought boost is never touched.
  * Both follow the bought global boosts' shape (remove the old instance, add a new one) but only when the player does
  * not already carry an equal-or-stronger amplifier, so a bought boost is never downgraded. The pulse refreshes a short
  * effect ({@value #DURATION_TICKS} ticks) once a second; leaving the room or plot just stops the refresh and the effect
@@ -42,12 +48,10 @@ import net.minecraft.world.effect.MobEffectInstance;
 public final class DojoRoomEffects {
     private DojoRoomEffects() {}
 
-    /** MASTERY_GAIN amplifier in the meditation room: 1 = 1.5x (the bought boosts' mapping). */
-    public static final int MEDITATION_AMP = 1;
-    /** TP_GAIN amplifier with a maxed training hall: 3 = 2x. */
-    public static final int TRAINING_AMP = 3;
-    /** The training hall tier that turns the TP boost on (its top tier). */
-    public static final int TRAINING_MAX_TIER = DojoCatalog.MAX_ROOM_TIER;
+    /** 4.8.6 (Part C): the meditation room's MASTERY_GAIN multiplier by tier (index = tier; 0 = not built). */
+    static final double[] MEDITATION_MULT = {1.0, 1.25, 1.5, 2.0};
+    /** 4.8.6 (Part C): the training hall's TP_GAIN multiplier by tier (index = tier; 0 = not built). */
+    static final double[] TRAINING_MULT = {1.0, 1.5, 2.0, 3.0};
     /** Effect length per refresh: 3 seconds, refreshed every second. */
     public static final int DURATION_TICKS = 60;
 
@@ -72,6 +76,24 @@ public final class DojoRoomEffects {
         return amp < 0 ? 1.0 : 1.0 + (amp + 1) * 0.25;
     }
 
+    /** 4.8.6: the multiplier for {@code tier} in {@code table} (tiers above the table read its top; below 1: 1.0). */
+    static double multAt(double[] table, int tier) {
+        if (tier < 1) {
+            return 1.0;
+        }
+        return table[Math.min(tier, table.length - 1)];
+    }
+
+    /** 4.8.6 (Part C): MASTERY_GAIN amplifier for a meditation room at {@code tier}: 0 / 1 / 3 (-1 = not built). */
+    public static int meditationAmp(int tier) {
+        return amplifierFor(multAt(MEDITATION_MULT, tier));
+    }
+
+    /** 4.8.6 (Part C): TP_GAIN amplifier for a training hall at {@code tier}: 1 / 3 / 7 (-1 = not built). */
+    public static int trainingAmp(int tier) {
+        return amplifierFor(multAt(TRAINING_MULT, tier));
+    }
+
     /** Apply only when the player carries no equal-or-stronger instance ({@code current} null = none). */
     public static boolean shouldApply(Integer current, int amp) {
         return current == null || current < amp;
@@ -88,10 +110,10 @@ public final class DojoRoomEffects {
         return member && ownPlot && inRoom && meditationTier >= 1;
     }
 
-    /** Part C: a member in their own plot, training hall maxed, not fighting, no death TP penalty. */
+    /** Part C: a member in their own plot, training hall built (4.8.6: any tier), not fighting, no death TP penalty. */
     public static boolean trainingApplies(boolean member, boolean ownPlot, int trainingTier, boolean inBout,
             boolean deathPenalty) {
-        return member && ownPlot && trainingTier >= TRAINING_MAX_TIER && !inBout && !deathPenalty;
+        return member && ownPlot && trainingTier >= 1 && !inBout && !deathPenalty;
     }
 
     // ------------------------------------------------------------------ live game
@@ -122,28 +144,49 @@ public final class DojoRoomEffects {
         return id != null && d != null && DojoService.affiliation(id, d) != null;
     }
 
-    /** 4.8.5 (E1): which room boosts {@link #apply} gives {@code p} right now (the BOOST pill reads this). */
-    public record Active(boolean meditation, boolean training) {
-        public static final Active NONE = new Active(false, false);
+    /**
+     * 4.8.5 (E1): which room boosts {@link #apply} gives {@code p} right now (the BOOST pill reads this). 4.8.6 (Part
+     * C): it carries the amplifier of each (-1 = that room gives nothing), so the pill names the multiplier really on.
+     */
+    public record Active(int meditationAmp, int trainingAmp) {
+        public static final Active NONE = new Active(-1, -1);
+
+        public boolean meditation() {
+            return meditationAmp >= 0;
+        }
+
+        public boolean training() {
+            return trainingAmp >= 0;
+        }
 
         public boolean any() {
-            return meditation || training;
+            return meditation() || training();
         }
     }
 
-    /** 4.8.5 (E1): the BOOST pill line for the meditation room. */
-    public static final String HUD_MEDITATION = "Meditation \u00d71.5 mastery";
-    /** 4.8.5 (E1): the BOOST pill line for a maxed training hall. */
-    public static final String HUD_TRAINING = "Training hall 2x TP";
+    /** 4.8.6: a multiplier as the pill writes it: 1.25, 1.5, 2, 3 (no trailing zeros). */
+    static String multText(double m) {
+        return java.math.BigDecimal.valueOf(m).stripTrailingZeros().toPlainString();
+    }
+
+    /** 4.8.6 (E1, Part C): the BOOST pill line for the meditation room at {@code amp}: "Meditation \u00d71.25 mastery". */
+    public static String meditationLine(int amp) {
+        return "Meditation \u00d7" + multText(multiplierOf(amp)) + " mastery";
+    }
+
+    /** 4.8.6 (E1, Part C): the BOOST pill line for the training hall at {@code amp}: "Training hall 1.5x TP". */
+    public static String trainingLine(int amp) {
+        return "Training hall " + multText(multiplierOf(amp)) + "x TP";
+    }
 
     /** 4.8.5 (E1): the pill lines for {@code a}, in order (empty when nothing applies). */
     public static List<String> hudLines(Active a) {
         List<String> out = new ArrayList<>();
         if (a != null && a.meditation()) {
-            out.add(HUD_MEDITATION);
+            out.add(meditationLine(a.meditationAmp()));
         }
         if (a != null && a.training()) {
-            out.add(HUD_TRAINING);
+            out.add(trainingLine(a.trainingAmp()));
         }
         return out;
     }
@@ -157,13 +200,25 @@ public final class DojoRoomEffects {
         return currentIsRoomOwn || shouldApply(currentAmp, amp);
     }
 
-    private static boolean landed(ServerPlayer p, MobEffect effect, int amp, Map<UUID, MobEffectInstance> own) {
-        if (effect == null) {
-            return false;
+    /**
+     * 4.8.6 (Part C): the amplifier the room line names, or -1 for no line ({@link #landed} false). The room's own
+     * instance at a higher amp than the tier's now (a tier drop, before it runs out) names the amp really on; anything
+     * the pulse will put on names the tier's amp.
+     */
+    public static int landedAmp(Integer currentAmp, boolean currentIsRoomOwn, int amp) {
+        if (amp < 0 || !landed(currentAmp, currentIsRoomOwn, amp)) {
+            return -1;
+        }
+        return currentIsRoomOwn && currentAmp != null && !shouldApply(currentAmp, amp) ? currentAmp : amp;
+    }
+
+    private static int landedAmp(ServerPlayer p, MobEffect effect, int amp, Map<UUID, MobEffectInstance> own) {
+        if (effect == null || amp < 0) {
+            return -1;
         }
         MobEffectInstance cur = p.m_21124_(effect);
         MobEffectInstance mine = own.get(p.m_20148_());
-        return landed(cur == null ? null : cur.m_19564_(), cur != null && cur == mine, amp);
+        return landedAmp(cur == null ? null : cur.m_19564_(), cur != null && cur == mine, amp);
     }
 
     /**
@@ -176,20 +231,24 @@ public final class DojoRoomEffects {
         if (!rule.any()) {
             return rule;
         }
-        return new Active(rule.meditation() && landed(p, MainEffects.MASTERY_GAIN.get(), MEDITATION_AMP, OWN_MASTERY),
-                rule.training() && landed(p, MainEffects.TP_GAIN.get(), TRAINING_AMP, OWN_TP));
+        return new Active(landedAmp(p, MainEffects.MASTERY_GAIN.get(), rule.meditationAmp(), OWN_MASTERY),
+                landedAmp(p, MainEffects.TP_GAIN.get(), rule.trainingAmp(), OWN_TP));
     }
 
-    /** The room rules alone (member, plot, room box, tier, not in a bout): what {@link #apply} tries to give. */
+    /**
+     * The room rules alone (member, plot, room box, tier, not in a bout): what {@link #apply} tries to give, with the
+     * amplifier of each room's current tier (4.8.6).
+     */
     public static Active ruleActive(ServerPlayer p) {
         Dojo d = ownPlotDojo(p);
         if (d == null) {
             return Active.NONE;
         }
-        boolean med = meditationApplies(true, true, inMeditationRoom(p, d), DojoService.tier(d, DojoCatalog.MEDITATION));
-        boolean train = trainingApplies(true, true, DojoService.tier(d, DojoCatalog.TRAINING), fighting(p.m_20148_()),
-                DeathTpPenalty.active(p));
-        return new Active(med, train);
+        int medTier = DojoService.tier(d, DojoCatalog.MEDITATION);
+        int trainTier = DojoService.tier(d, DojoCatalog.TRAINING);
+        boolean med = meditationApplies(true, true, inMeditationRoom(p, d), medTier);
+        boolean train = trainingApplies(true, true, trainTier, fighting(p.m_20148_()), DeathTpPenalty.active(p));
+        return new Active(med ? meditationAmp(medTier) : -1, train ? trainingAmp(trainTier) : -1);
     }
 
     /** 4.8.5 (E1): the room-boost lines for {@code p}'s BOOST pill now (empty when no room boost applies). */
@@ -231,7 +290,7 @@ public final class DojoRoomEffects {
 
     /** Remove-and-apply (the global boosts' shape), only when weaker; {@code own} remembers the instance it added. */
     private static void refresh(ServerPlayer p, MobEffect effect, int amp, Map<UUID, MobEffectInstance> own) {
-        if (effect == null || !shouldApply(amplifier(p, effect), amp)) {
+        if (effect == null || amp < 0 || !shouldApply(amplifier(p, effect), amp)) {
             return;
         }
         MobEffectInstance mine = new MobEffectInstance(effect, DURATION_TICKS, amp, false, true, true);
@@ -285,11 +344,11 @@ public final class DojoRoomEffects {
         MobEffect mastery = MainEffects.MASTERY_GAIN.get();
         if (a.meditation()) {
             // OWN_MASTERY only tells the BOOST pill which instance is the room's; it is never taken back.
-            refresh(p, mastery, MEDITATION_AMP, OWN_MASTERY);
+            refresh(p, mastery, a.meditationAmp(), OWN_MASTERY);
         }
         MobEffect tp = MainEffects.TP_GAIN.get();
         if (a.training()) {
-            refresh(p, tp, TRAINING_AMP, OWN_TP);
+            refresh(p, tp, a.trainingAmp(), OWN_TP);
         } else if (bout) {
             takeBack(p, tp, OWN_TP);
         }
@@ -319,9 +378,16 @@ public final class DojoRoomEffects {
     /** Boot self-test of the pure rules. Returns problems (empty when fine). */
     public static List<String> selfTest() {
         List<String> bad = new ArrayList<>();
-        if (amplifierFor(1.5) != MEDITATION_AMP || amplifierFor(2.0) != TRAINING_AMP
-                || multiplierOf(MEDITATION_AMP) != 1.5 || multiplierOf(TRAINING_AMP) != 2.0) {
-            bad.add("room boosts: meditation amplifier 1 (1.5x), training hall amplifier 3 (2x)");
+        // 4.8.6 (Part C): the bought boosts' mapping round-trips every room multiplier.
+        if (amplifierFor(1.25) != 0 || amplifierFor(1.5) != 1 || amplifierFor(2.0) != 3 || amplifierFor(3.0) != 7
+                || multiplierOf(0) != 1.25 || multiplierOf(1) != 1.5 || multiplierOf(3) != 2.0 || multiplierOf(7) != 3.0) {
+            bad.add("room boosts: amplifiers 0 / 1 / 3 / 7 are 1.25x / 1.5x / 2x / 3x");
+        }
+        if (meditationAmp(0) != -1 || meditationAmp(1) != 0 || meditationAmp(2) != 1 || meditationAmp(3) != 3) {
+            bad.add("meditation room by tier: 1.25x / 1.5x / 2x (amplifier 0 / 1 / 3), nothing unbuilt");
+        }
+        if (trainingAmp(0) != -1 || trainingAmp(1) != 1 || trainingAmp(2) != 3 || trainingAmp(3) != 7) {
+            bad.add("training hall by tier: 1.5x / 2x / 3x (amplifier 1 / 3 / 7), nothing unbuilt");
         }
         if (!shouldApply(null, 1) || !shouldApply(0, 1) || shouldApply(1, 1) || shouldApply(3, 1)) {
             bad.add("room boosts apply only over a weaker effect, never over an equal or stronger one");
@@ -336,23 +402,57 @@ public final class DojoRoomEffects {
                 || meditationApplies(true, true, true, 0)) {
             bad.add("meditation: members, own dojo, in the room, room built");
         }
-        if (!trainingApplies(true, true, 3, false, false) || trainingApplies(true, true, 2, false, false)
+        if (!trainingApplies(true, true, 1, false, false) || !trainingApplies(true, true, 2, false, false)
+                || !trainingApplies(true, true, 3, false, false) || trainingApplies(true, true, 0, false, false)
                 || trainingApplies(true, true, 3, true, false) || trainingApplies(true, true, 3, false, true)
                 || trainingApplies(false, true, 3, false, false) || trainingApplies(true, false, 3, false, false)) {
-            bad.add("training hall: maxed, members in their own plot, never in a bout or under the death penalty");
+            bad.add("training hall: built (any tier), members in their own plot, never in a bout or under the death"
+                    + " penalty");
         }
-        if (!hudLines(new Active(true, true)).equals(List.of(HUD_MEDITATION, HUD_TRAINING))
-                || !hudLines(Active.NONE).isEmpty() || !hudLines(new Active(false, true)).equals(List.of(HUD_TRAINING))) {
+        if (!meditationLine(meditationAmp(1)).equals("Meditation \u00d71.25 mastery")
+                || !meditationLine(meditationAmp(2)).equals("Meditation \u00d71.5 mastery")
+                || !meditationLine(meditationAmp(3)).equals("Meditation \u00d72 mastery")
+                || !trainingLine(trainingAmp(1)).equals("Training hall 1.5x TP")
+                || !trainingLine(trainingAmp(2)).equals("Training hall 2x TP")
+                || !trainingLine(trainingAmp(3)).equals("Training hall 3x TP")) {
+            bad.add("room boost pill: the line names the tier's multiplier (x1.25 / x1.5 / x2, 1.5x / 2x / 3x)");
+        }
+        if (!hudLines(new Active(1, 7)).equals(List.of("Meditation \u00d71.5 mastery", "Training hall 3x TP"))
+                || !hudLines(Active.NONE).isEmpty()
+                || !hudLines(new Active(-1, 1)).equals(List.of("Training hall 1.5x TP"))) {
             bad.add("room boost pill: meditation and training hall lines only while each applies");
         }
         // 4.8.5 fix: the line only where the room effect is really on the player (a bought equal-or-stronger boost
-        // blocks it; the room's own instance keeps it).
-        if (!landed(null, false, MEDITATION_AMP) || !landed(0, false, MEDITATION_AMP)
-                || landed(MEDITATION_AMP, false, MEDITATION_AMP) || landed(3, false, MEDITATION_AMP)
-                || !landed(MEDITATION_AMP, true, MEDITATION_AMP)
-                || landed(TRAINING_AMP, false, TRAINING_AMP) || !landed(1, false, TRAINING_AMP)
-                || !landed(TRAINING_AMP, true, TRAINING_AMP)) {
-            bad.add("room boost pill: no room line when an equal or stronger bought boost blocked the room effect");
+        // blocks it; the room's own instance keeps it). 4.8.6: at every tier's amplifier.
+        for (int t = 1; t <= DojoCatalog.MAX_ROOM_TIER; t++) {
+            int m = meditationAmp(t);
+            int x = trainingAmp(t);
+            if (!landed(null, false, m) || landed(m, false, m) || landed(m + 1, false, m) || !landed(m, true, m)
+                    || (m > 0 && !landed(m - 1, false, m)) || landed(x, false, x) || !landed(x - 1, false, x)
+                    || !landed(x, true, x) || landedAmp(x, false, x) != -1 || landedAmp(x - 1, false, x) != x) {
+                bad.add("room boost pill (tier " + t + "): no room line when an equal or stronger bought boost blocked"
+                        + " the room effect");
+            }
+        }
+        // 4.8.6: a tier drop (reopen) steps down by itself. The room's own tier-3 instance (amp 7) outlives a drop to
+        // tier 2 (amp 3) for up to 3 seconds: no refresh over it, the line names what is really on (3x), and once it
+        // runs out the next pulse puts amp 3 on. A bought 3x is never touched and shows no room line.
+        if (shouldApply(7, trainingAmp(2)) || landedAmp(7, true, trainingAmp(2)) != 7
+                || !shouldApply(null, trainingAmp(2)) || landedAmp(null, false, trainingAmp(2)) != 3
+                || shouldApply(7, trainingAmp(2)) || landedAmp(7, false, trainingAmp(2)) != -1
+                || landedAmp(0, true, meditationAmp(3)) != 3) {
+            bad.add("room boosts: a tier drop steps down once the room's own effect runs out; a tier rise steps up at"
+                    + " once; a bought boost is never touched");
+        }
+        // 4.8.6: the upgrade page line says what the next level gives (one 57-character line), the top line the most.
+        for (int t = 0; t <= DojoCatalog.MAX_ROOM_TIER; t++) {
+            int at = Math.min(t + 1, DojoCatalog.MAX_ROOM_TIER);
+            String med = DojoCatalog.upgradeWhat(DojoCatalog.MEDITATION, t);
+            String tr = DojoCatalog.upgradeWhat(DojoCatalog.TRAINING, t);
+            if (med.length() > 57 || tr.length() > 57 || !med.contains(multText(MEDITATION_MULT[at]) + "x mastery")
+                    || !tr.contains(multText(TRAINING_MULT[at]) + "x TP")) {
+                bad.add("room upgrade lines name the next level's multiplier in one line (tier " + t + ")");
+            }
         }
         return bad;
     }

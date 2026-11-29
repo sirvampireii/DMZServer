@@ -49,6 +49,12 @@ public final class LmClient {
             sayHello();
         }
         NativeMenuScreen previous = mc.f_91080_ instanceof NativeMenuScreen n ? n : null;
+        // 4.8.6 (Part F): a page the server re-sent on its own (a post left the Spar Board) draws only over the same
+        // page; a closed menu or another page drops it, so it never pops a menu open.
+        if (!com.dbzlegacy.adaptivedifficulty.net.gui.MenuRefresh.keep(previous == null ? null : previous.packet(),
+                packet)) {
+            return;
+        }
         mc.m_91152_(new NativeMenuScreen(packet, previous));
     }
 

@@ -235,6 +235,13 @@ public final class UiProbe {
             V485Fights.run(player, this::note);
             V485Hud.run(player, this::note);
             V485Design.run(player, this::note);
+        } else if ("v486".equals(set)) {
+            // 4.8.6: every V486 set together (no screenshots).
+            // 4.8.6 C + F (roomsboard): tier-scaled room boosts, posts leave every open Spar Board.
+            V486RoomsBoard.run(player, this::note);
+        } else if ("v486roomsboard".equals(set)) {
+            // 4.8.6 C + F alone: room boosts by tier (and a reopen's step-down), board refresh on post removal.
+            V486RoomsBoard.run(player, this::note);
         } else if ("v485fights".equals(set)) {
             // 4.8.5 A3, A4, B, C, E1, E4 alone; with a real client (no norender) the BOOST and FIGHT pill shots after.
             V485Fights.run(player, this::note);
@@ -727,6 +734,8 @@ public final class UiProbe {
         V484Hall.run(player, this::note);
         // 4.8.4 (H, I, J): maxed upgrade page, tap-a-name promote, banner with no item (also -Duiprobe.only=v484menus).
         V484Menus.run(player, this::note, this::keepAll);
+        // 4.8.6 C + F (also -Duiprobe.only=v486roomsboard or v486); its steps run on ticks after V485Fights'.
+        V486RoomsBoard.run(player, this::note);
         // 4.8.5 E2, E3, E5, E6: dojo HUD toasts and spar chip lines (also -Duiprobe.only=v485hud or v485).
         V485Hud.run(player, this::note);
         // 4.8.5 A3, A4, B, C, E1, E4 (also -Duiprobe.only=v485fights or v485); its tick steps run before the shots.
@@ -4772,6 +4781,10 @@ public final class UiProbe {
         }
         // 4.8.5: V485Fights checks that need real ticks (heals, KOs, the HUD pulses).
         if (V485Fights.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.6 C + F: V486RoomsBoard checks that need ticks (the step-down, the board refresh on the next tick).
+        if (V486RoomsBoard.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         if (System.getProperty("uiprobe.norender") != null) {

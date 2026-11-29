@@ -1423,6 +1423,10 @@ public final class UltraScreenSelfTest {
         if (!"OK".equals(nav)) {
             broken.add("nav-history: " + nav);
         }
+        // 4.8.6 (Part F): a board refresh draws only over the same page.
+        for (String problem : BoardRefresh.selfTest()) {
+            broken.add("board-refresh: " + problem);
+        }
         // 4.7.72: the native HUD wire and the bar/HUD text rule.
         for (String problem : LmHud.selfTest()) {
             broken.add("native-hud: " + problem);

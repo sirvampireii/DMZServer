@@ -288,8 +288,10 @@ public final class V484Rules {
             return;
         }
         savedUpgrades = new HashMap<>(mine.upgrades);
-        mine.upgrades.put(DojoCatalog.TRAINING, 3);
-        mine.upgrades.put(DojoCatalog.MEDITATION, 1);
+        // 4.8.6 (Part C): room boosts scale with the tier; tier 2 gives the 4.8.4 values these checks pin (training
+        // 2x TP = amp 3, meditation 1.5x mastery = amp 1). V486RoomsBoard checks every tier.
+        mine.upgrades.put(DojoCatalog.TRAINING, 2);
+        mine.upgrades.put(DojoCatalog.MEDITATION, 2);
         theirs.upgrades.put(DojoCatalog.MEDITATION, 1);
         mine.builtSignature = "";
         theirs.builtSignature = "";
@@ -332,8 +334,8 @@ public final class V484Rules {
         line("MEDITATION effect is short (a few seconds) and refreshed by the pulse", roomInst != null
                 && roomInst.m_19557_() <= DojoRoomEffects.DURATION_TICKS, fx());
 
-        // ---- C: maxed training hall, own plot, not fighting
-        line("TRAINING maxed hall, member in own plot carries TP_GAIN amp 3", Integer.valueOf(3).equals(amp(tg)), fx());
+        // ---- C: training hall (tier 2 since 4.8.6), own plot, not fighting
+        line("TRAINING tier-2 hall, member in own plot carries TP_GAIN amp 3", Integer.valueOf(3).equals(amp(tg)), fx());
         double award = gain(1000f);
         line("TRAINING an LM TP award (DmzRewards.awardTp) doubles in own plot", near(award / baseTp, 2.0),
                 "ratio=" + award / baseTp);

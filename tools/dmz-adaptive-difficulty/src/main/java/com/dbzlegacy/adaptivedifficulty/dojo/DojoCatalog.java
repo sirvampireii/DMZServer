@@ -53,9 +53,9 @@ public final class DojoCatalog {
     /** What an upgrade builds, in one menu line (4.7.85: each fits one 57-character body line). */
     public static String upgradeWhat(String id) {
         return switch (id == null ? "" : id) {
-            case TRAINING -> "Drills and dummies. Maxed: 2x TP in your dojo, not spars.";
+            case TRAINING -> "Drills and dummies. Up to 3x TP in your dojo, not spars.";
             case ARENA -> "One more ring, so more board spars can run at once.";
-            case MEDITATION -> "A quiet room. Members standing in it gain 1.5x mastery.";
+            case MEDITATION -> "A quiet room. Members in it gain up to 2x mastery.";
             case TROPHY -> "A trophy room with pedestals for your hall (decoration).";
             case QUARTERS -> "The master's own room in the hall (decoration).";
             case SPECTATOR -> "A balcony over the rings. Lets players watch your spars.";
@@ -73,6 +73,15 @@ public final class DojoCatalog {
         if (CAPACITY.equals(id) && tier < MAX_CAPACITY_LEVEL) {
             int more = disciplesAllowed(tier + 1) - disciplesAllowed(tier);
             return "Room for " + more + " more " + (more == 1 ? "disciple" : "disciples") + ".";
+        }
+        // 4.8.6 (Part C): the room boosts grow with the tier, so the line says what the next level gives.
+        if (MEDITATION.equals(id) && tier < MAX_ROOM_TIER) {
+            return "A quiet room. Next level: "
+                    + DojoRoomEffects.multText(DojoRoomEffects.MEDITATION_MULT[tier + 1]) + "x mastery while in it.";
+        }
+        if (TRAINING.equals(id) && tier < MAX_ROOM_TIER) {
+            return "Drills. Next level: "
+                    + DojoRoomEffects.multText(DojoRoomEffects.TRAINING_MULT[tier + 1]) + "x TP in your dojo, not in spars.";
         }
         return upgradeWhat(id);
     }

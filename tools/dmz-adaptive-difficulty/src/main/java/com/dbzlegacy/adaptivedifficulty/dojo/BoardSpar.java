@@ -317,8 +317,7 @@ public final class BoardSpar {
      * oldest first.
      */
     public static List<Post> board(ServerPlayer viewer) {
-        long now = System.currentTimeMillis();
-        POSTS.values().removeIf(p -> now - p.at() > POST_MS);
+        sweepExpired();
         List<Post> out = new ArrayList<>();
         for (Post p : POSTS.values()) {
             if (viewer.m_20194_().m_6846_().m_11259_(p.poster()) == null) {
@@ -340,6 +339,27 @@ public final class BoardSpar {
                 .thenComparing(p -> p.want() != mine && p.want() != Want.ANY && mine != Want.ANY)
                 .thenComparingLong(Post::at));
         return out;
+    }
+
+    /**
+     * 4.8.6 (Part F): drop posts older than {@link #POST_MS} (the board does this on every open, and the bout pulse
+     * once a second so an expired post leaves the boards that are already open). True when one went.
+     */
+    static boolean sweepExpired() {
+        long now = System.currentTimeMillis();
+        if (POSTS.values().removeIf(p -> now - p.at() > POST_MS)) {
+            postGone();
+            return true;
+        }
+        return false;
+    }
+
+    /** 4.8.6 (Part F): a post left the board: re-send the board to every player looking at it now. */
+    static void postGone() {
+        try {
+            com.dbzlegacy.adaptivedifficulty.gui.ultra.BoardRefresh.postGone();
+        } catch (Throwable ignored) {
+        }
     }
 
     public static Post postOf(UUID id) {
@@ -454,6 +474,7 @@ public final class BoardSpar {
         }
         POSTS.remove(posterId);
         POSTS.remove(acceptor.m_20148_());
+        postGone();
         Bout b = new Bout();
         b.id = "bout-" + (++seq) + "-" + System.currentTimeMillis();
         b.a = poster.m_20148_();
@@ -643,7 +664,11 @@ public final class BoardSpar {
 
     /** 4.8.3: staff removes {@code id}'s Spar Board post; true when there was one. */
     public static boolean staffRemovePost(UUID id) {
-        return id != null && POSTS.remove(id) != null;
+        if (id != null && POSTS.remove(id) != null) {
+            postGone();
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -717,6 +742,8 @@ public final class BoardSpar {
      * ring-out; stepping past the ring's edge puts the fighter back in the middle (4.8.4, M2); and the timeout.
      */
     public static void pulse(MinecraftServer server) {
+        // 4.8.6 (Part F): an expired post leaves the open boards too, not only the next one opened.
+        sweepExpired();
         long now = System.currentTimeMillis();
         for (Bout b : new ArrayList<>(BOUTS.values())) {
             if (b.settled) {
@@ -1101,7 +1128,9 @@ public final class BoardSpar {
 
     public static void onLogout(UUID id) {
         if (id != null) {
-            POSTS.remove(id);
+            if (POSTS.remove(id) != null) {
+                postGone();
+            }
             DRAFTS.remove(id);
         }
     }
@@ -1164,7 +1193,11 @@ public final class BoardSpar {
                 return post(p, null);
             }
             case ACT_UNPOST -> {
-                return POSTS.remove(id) != null ? "Your post is off the board." : "You have no post up.";
+                if (POSTS.remove(id) == null) {
+                    return "You have no post up.";
+                }
+                postGone();
+                return "Your post is off the board.";
             }
             case ACT_CHALLENGE -> {
                 return post(p, parse(arg));
