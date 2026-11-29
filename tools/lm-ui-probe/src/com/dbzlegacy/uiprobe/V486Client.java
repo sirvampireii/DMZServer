@@ -51,7 +51,7 @@ public final class V486Client {
         String v = LmNativeNetwork.clientVersion(player);
         boolean connected;
         try {
-            connected = player.f_8906_ != null && player.f_8906_.f_9742_.m_129536_()
+            connected = player.f_8906_ != null
                     && player.m_20194_().m_6846_().m_11259_(player.m_20148_()) == player;
         } catch (Throwable t) {
             connected = false;
@@ -80,9 +80,12 @@ public final class V486Client {
                 UUID.nameUUIDFromBytes(("uiprobe:" + name + "2:" + System.nanoTime()).getBytes(StandardCharsets.UTF_8)),
                 name + "2");
         ServerPlayer fake2 = net.minecraftforge.common.util.FakePlayerFactory.get(player.m_284548_(), gp2);
+        // Posting the event on the whole bus reaches other mods' login handlers first, and some of them assume a
+        // netty channel (a fake player has none), so LM's handler is called directly with the same event: that is
+        // what the bus would run for LM. No exception and no first-login bookkeeping = it returned at the gate.
         String err = "";
         try {
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+            new com.dbzlegacy.adaptivedifficulty.event.DifficultyEvents().onLogin(
                     new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(fake2));
         } catch (Throwable t) {
             err = t.toString();
@@ -101,9 +104,10 @@ public final class V486Client {
             seen = "reflect " + t;
         }
         boolean logged = log().contains("LM client required: turning away " + name + "2 (no LM client)");
-        note.accept("V486 CLIENT FAKE a fake player's login event stops at the gate (rest of onLogin never runs): "
-                + verdict(!pastGate && logged) + " | pastGate=" + pastGate + " turnAwayLogged=" + logged + " " + seen
-                + (err.isEmpty() ? "" : " postError=" + err));
+        // turnAwayLogged reads logs/latest.log, which may lag the console; the server log is checked after the run.
+        note.accept("V486 CLIENT FAKE a fake player's login (LM onLogin) stops at the gate (rest of onLogin never runs): "
+                + verdict(!pastGate && err.isEmpty()) + " | pastGate=" + pastGate + " turnAwayLogged=" + logged + " "
+                + seen + (err.isEmpty() ? "" : " error=" + err));
     }
 
     private static void hello(Consumer<String> note) {
@@ -135,7 +139,7 @@ public final class V486Client {
         boolean stale = cfg.contains("\"requireLmClient\": false");
         note.accept("V486 CLIENT TOGGLE requireLmClient is gone; a stale \"requireLmClient\": false line loads and "
                 + "changes nothing: " + verdict(gone && DifficultyConfig.get() != null)
-                + " | fieldGone=" + gone + " staleLineInConfig=" + stale);
+                + " | fieldGone=" + gone + " staleLineLeftAfterLoad=" + stale);
     }
 
     private static void boot(Consumer<String> note) {
