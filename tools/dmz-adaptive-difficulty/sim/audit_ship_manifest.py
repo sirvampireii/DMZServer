@@ -2220,9 +2220,9 @@ def main() -> int:
           '"A quiet room. Members in it gain up to 2x mastery."' in r84_cat
           and '"Drills and dummies. Up to 3x TP in your dojo, not spars."' in r84_cat
           and '"A quiet room. Next level: "' in r84_cat and '"Drills. Next level: "' in r84_cat)
-    # G: ranked gate 5, copy reads the constant.
-    check("G: ranked gate is 5 and every gate line reads the constant (no 30 left in the copy)",
-          "public static final int RANKED_GATE = 5;" in r84_cat
+    # G: ranked gate 5, copy reads the constant. 4.8.6 (D): the gate is 3 now (see the 4.8.6 D block).
+    check("G: ranked gate is 3 (5 in 4.8.4) and every gate line reads the constant (no 30 left in the copy)",
+          "public static final int RANKED_GATE = 3;" in r84_cat
           and r84_board.count("DojoCatalog.RANKED_GATE") >= 5 and r84_ui.count("DojoCatalog.RANKED_GATE") >= 4
           and "after 30" not in r84_board and "after 30" not in r84_ui and "30 friendly" not in r84_board
           and "30 friendly" not in r84_ui and '(toGo == 1 ? " more spar" : " more spars")' in r84_ui)
@@ -2853,6 +2853,64 @@ def main() -> int:
                                                          "BOARD", "PAGE", "CHEAP"))
           and '"v486roomsboard".equals(set)' in c86_up and '"v486".equals(set)' in c86_up
           and c86_up.count("V486RoomsBoard.run(player, this::note);") == 3 and "V486RoomsBoard.tick(" in c86_up)
+    print("\n--- § lm 4.8.6 D ---")
+    d486_cat = read(SRC / "dojo/DojoCatalog.java")
+    d486_board = read(SRC / "dojo/BoardSpar.java")
+    d486_ui = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    d486_sys = read(SRC / "sparring/SparringSystem.java")
+    d486_pick = _after(d486_ui, "static void openChallengePick(").split("\n    }\n", 1)[0]
+    d486_post = _after(d486_board, "static String post(ServerPlayer p, UUID target) {").split("\n    }\n", 1)[0]
+    d486_act = _after(d486_sys, "private static void tickActivity(").split("\n    }\n", 1)[0]
+    d486_rule = _after(d486_sys, "static String activityFailure(").split("\n    }\n", 1)[0]
+    d486_pu = _after(d486_sys, "public static boolean trainsPotentialInSession(").split("\n    }\n", 1)[0]
+    check("manifest lm-486-spar-challenge-kind-pu row", "lm-486-spar-challenge-kind-pu" in manifest)
+    check("D: the challenge page has the Kind button (dim 'Kind - Friendly' while ranked is locked) and the Wants button,"
+          " both the post page's draft actions tagged with the challenge page",
+          'spec.lockedButton("Kind - Friendly");' in d486_pick
+          and '"do:" + BoardSpar.ACT_MODE + ":" + origin' in d486_pick
+          and '"do:" + BoardSpar.ACT_WANT + ":" + origin' in d486_pick
+          and '"Wants - " + shortWant(d.want())' in d486_pick
+          and 'static final String CHALLENGE_ORIGIN = "pick_challenge";' in d486_ui)
+    check("D: Kind / Wants tapped on the challenge page re-render the challenge page; the post page's taps still reopen Post a spar",
+          "&& fromChallenge(a)) {\n                openChallengePick(p, UltraPickHelper.pageIndex(a), board);" in d486_ui
+          and "openBoardPost(p, board);" in d486_ui
+          and '"do:" + BoardSpar.ACT_MODE, "Kind - " + mode' in d486_ui
+          and '"do:" + BoardSpar.ACT_WANT, "Wants - " + shortWant(d.want())' in d486_ui)
+    check("D: the challenge line names kind, want and wager; the 'set it on Post a spar first' line is gone; the PU note is carried",
+          '"Challenge one player to a " + BoardSpar.sparWhat(d.ranked(), d.want(),' in d486_pick
+          and "Post a spar first" not in d486_ui
+          and '"Potential Unlock trains only in friendly spars, never in ranked ones."' in d486_pick
+          and '"Ranked unlocks after " + DojoCatalog.RANKED_GATE + " friendly spars: "' in d486_pick)
+    check("D: the challenge page keeps to the 300 px budget (six names a page when the text takes five rows, else eight)",
+          "int per = textRows > 4 ? 6 : 8;" in d486_pick and ".fitMenu()" in d486_ui)
+    check("D: post()'s what names the want (notice and the 'Challenged X to a ...' line): a friendly PU challenge is a spar for PU training",
+          "String what = sparWhat(d.ranked(), d.want(), kind, amount);" in d486_post
+          and "postNotice(t, p.m_7755_().getString(), what);" in d486_post
+          and '" for PU training"' in d486_board and "want == Want.POTENTIAL && !ranked" in d486_board
+          and 'return w == BoardSpar.Want.POTENTIAL ? "PU"' in d486_ui)
+    check("D: a session where either fighter trains Potential Unlock skips the damage-exchange failure; distance and movement unchanged",
+          "trainsPotentialInSession(player) || trainsPotentialInSession(partner)" in d486_act
+          and "activityFailure(apart, held, hitA, hitB," in d486_act
+          and 'return potential ? "" : FAIL_DAMAGE;' in d486_rule
+          and "if (apart) {\n            return FAIL_APART;" in d486_rule
+          and 'return movedA && movedB ? "" : FAIL_MOVING;' in d486_rule
+          and "return rt != null && rt.active && !rt.boardRanked && rt.boardPotential;" in d486_pu
+          and 'reason != null && reason.contains("far")' in d486_sys
+          and 'FAIL_APART = "fighters moved too far apart";' in d486_sys)
+    check("D: counted / credit unchanged (60 s and 10 damage each); ranked spars never train PU",
+          "MIN_FIGHT_MS = 60_000L;" in d486_cat
+          and "b.potentialA = !b.ranked && post.want() == Want.POTENTIAL;" in d486_board
+          and "b.potentialB = !b.ranked && draft(acceptor.m_20148_()).want() == Want.POTENTIAL;" in d486_board)
+    check("D: ranked gate 5 -> 3; the self-tests pin the gate, the challenge text and the activity rule",
+          "public static final int RANKED_GATE = 3;" in d486_cat
+          and "if (DojoCatalog.RANKED_GATE != 3) {" in d486_board and '"ranked unlocks after 3 friendly spars"' in d486_board
+          and "bad.addAll(SparringSystem.activitySelfTest());" in d486_board
+          and "public static java.util.List<String> activitySelfTest()" in d486_sys)
+    d486_probe = ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V486Challenge.java"
+    d486_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("D: probe V486Challenge (set v486challenge, also in v486 and the full crawl)",
+          d486_probe.exists() and '"v486challenge".equals(set)' in d486_up and "V486Challenge.run(" in d486_up
+          and "V486Challenge.tick(" in d486_up)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
@@ -3716,9 +3774,9 @@ def main() -> int:
           '" Lv " + lvl' in p68_ui and '", Friendly Fist "' not in p68_ui and "always one body line" in p68_ui
           and "Math.abs(level(poster) - level(viewer)) > post.range()" in p68_board
           and "LEVEL_RANGES = {0, 25, 50, 100};" in p68_cat)
-    # 4.8.4 (G): the gate dropped from 30 to 5; the copy still reads the constant.
-    check("ranked gate: 5 friendly spars (30 before 4.8.4), the count shown, ranked dim until then",
-          "RANKED_GATE = 5;" in p68_cat and '" friendly spars: " + unranked + " done, "' in p68_ui
+    # 4.8.4 (G): the gate dropped from 30 to 5; 4.8.6 (D): 5 to 3. The copy still reads the constant.
+    check("ranked gate: 3 friendly spars (5 before 4.8.6), the count shown, ranked dim until then",
+          "RANKED_GATE = 3;" in p68_cat and '" friendly spars: " + unranked + " done, "' in p68_ui
           and 'spec.lockedButton("Kind - Friendly");' in p68_ui and "return unranked(id) >= DojoCatalog.RANKED_GATE;" in p68_board)
     check("friendly pays nothing; ranked pays spar TP and alone feeds the leaderboard, streak and season RP",
           "if (!rt.boardRanked) {\n            return 0;\n        }" in p68_combat

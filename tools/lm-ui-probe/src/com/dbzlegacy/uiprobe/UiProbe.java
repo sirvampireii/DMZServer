@@ -260,6 +260,7 @@ public final class UiProbe {
             V486Client.run(player, this::note);
             V486BuildWarn.run(player, this::note, this::keepAll);
             V486RoomsBoard.run(player, this::note);
+            V486Challenge.run(player, this::note, this::keepAll);
             V486Guide.run(player, this::note, this::keepAll);
         } else if ("v486guide".equals(set)) {
             // 4.8.6 E alone: the Sparring & Dojo guide; with a real client (no -Duiprobe.norender) the four steps and
@@ -268,6 +269,10 @@ public final class UiProbe {
         } else if ("v486buildwarn".equals(set)) {
             // 4.8.6 B: dojo upgrades, the style page and the banner picker warn before destroying the master's builds.
             V486BuildWarn.run(player, this::note, this::keepAll);
+        } else if ("v486challenge".equals(set)) {
+            // 4.8.6 D: the challenge page's Kind and Wants, ranked gate 3, PU challenge notice, PU bouts need no
+            // damage (some checks need ticks). The lead merges the other v486 parts into "v486".
+            V486Challenge.run(player, this::note, this::keepAll);
         } else if ("v484menus".equals(set)) {
             // 4.8.4 (H, I, J, N) alone: maxed upgrade page, tap-a-name promote, banner with no item, dojo navigation.
             V484Menus.run(player, this::note, this::keepAll);
@@ -764,6 +769,8 @@ public final class UiProbe {
         V486Client.run(player, this::note);
         // 4.8.6 E: the Sparring & Dojo guide (also alone with -Duiprobe.only=v486guide, with screenshots, or v486).
         V486Guide.run(player, this::note, this::keepAll);
+        // 4.8.6 D: challenge Kind / Wants, gate 3, PU bouts (also -Duiprobe.only=v486challenge or v486); tick steps.
+        V486Challenge.run(player, this::note, this::keepAll);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
@@ -4807,6 +4814,10 @@ public final class UiProbe {
         }
         // 4.8.6 C + F: V486RoomsBoard checks that need ticks (the step-down, the board refresh on the next tick).
         if (V486RoomsBoard.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.6 D: V486Challenge bouts that need real ticks (the grace, the distance grace, the clock).
+        if (V486Challenge.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         if (System.getProperty("uiprobe.norender") != null) {

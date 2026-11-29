@@ -319,8 +319,8 @@ public final class DojoCatalog {
     public static final int[] CLOUT_PLACEMENT = {30, 20, 10};
 
     // ------------------------------------------------------------------ board, ranked gate, wagers, anti-farm
-    /** 4.8.4: friendly board spars a player needs before ranked unlocks (was 30). Every copy reads this. */
-    public static final int RANKED_GATE = 5;
+    /** Friendly board spars a player needs before ranked unlocks (4.8.6: 3; 4.8.4: 5; was 30). Every copy reads this. */
+    public static final int RANKED_GATE = 3;
     /** A board spar counts only after this long with both fighters landing damage. */
     public static final long MIN_FIGHT_MS = 60_000L;
     public static final double MIN_FIGHT_DAMAGE = 10.0;
