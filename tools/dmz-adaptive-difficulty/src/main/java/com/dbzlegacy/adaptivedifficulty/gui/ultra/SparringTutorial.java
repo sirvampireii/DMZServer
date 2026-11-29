@@ -183,7 +183,7 @@ public final class SparringTutorial {
                             {"Found or join:", "it's free. Your first dojo gets " + count(grant, "point", "points")
                                     + "."},
                             {"Points:", "host spars, train, win wars. Spend on upgrades."},
-                            {"Wars:", "master or elite declares. Sign up within " + count(signupSec, "second",
+                            {"Wars:", "master or elite declares. Join within " + count(signupSec, "second",
                                     "seconds") + "."},
                             {"Build:", "master only. An upgrade can destroy your builds."},
                             {"Rooms:", "meditate for mastery, train for TP, more per tier."}},

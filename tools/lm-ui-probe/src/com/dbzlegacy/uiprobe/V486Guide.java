@@ -96,7 +96,7 @@ public final class V486Guide {
                         && has(a, "Progress [x] [ ] [ ] [ ]") && action(a, "page:spar_guide_first", "Next: Your first spar")
                         && action(a, "nav:hub", "Back to main menu") && action(a, "do:spar_guide_done", "Skip guide")
                         && has(a, "You only see this guide once. Replay it any time from Sparring Home or")
-                        && "home".equals(a.activeTab()) && tabs(a, "Home", "Leaderboard", "Spar Board"),
+                        && homeTab(a) && tabs(a, "tab:leaderboard", "tab:sparboard"),
                 page(a) + " " + buttons(a));
         GuiOpenPacket b = last(open(p, "dojo", "main"));
         GuiOpenPacket c = last(open(p, "dojo", "home"));
@@ -127,8 +127,8 @@ public final class V486Guide {
         GuiOpenPacket s4 = shot(p, keep, "step4", () -> click(p, "spar", "spar_guide_ring", "go:dojo|dojo_guide"));
         line(note, "WALK", "Step 3 Next lands on Step 4 in the Dojo system (tabs Home, Upgrades, Wars; Got it, Back to Step 3, Skip)",
                 isStep(s4, 4) && "dojo".equals(s4.screenId()) && has(s4, "Step 4 of 4 - Your dojo")
-                        && has(s4, "Progress [x] [x] [x] [x]") && tabs(s4, "Home", "Upgrades", "Wars")
-                        && "home".equals(s4.activeTab())
+                        && has(s4, "Progress [x] [x] [x] [x]") && tabs(s4, "tab:dojo_upgrades", "tab:dojo_wars")
+                        && homeTab(s4)
                         && action(s4, "do:spar_guide_done", "Got it - take me to Dojo Home")
                         && action(s4, "go:spar|spar_guide_ring", "Back to Step 3") && action(s4, "do:spar_guide_done", "Skip guide"),
                 page(s4) + " " + buttons(s4));
@@ -395,14 +395,20 @@ public final class V486Guide {
         return text(p).contains(t);
     }
 
-    private static boolean tabs(GuiOpenPacket p, String... labels) {
-        String t = p == null ? "" : p.tabsJson();
-        for (String l : labels) {
-            if (!t.contains(l)) {
+    /** The tab row (tab buttons by action) is there. */
+    private static boolean tabs(GuiOpenPacket p, String... actions) {
+        for (String a : actions) {
+            if (find(p, a, null) == null) {
                 return false;
             }
         }
         return true;
+    }
+
+    /** The Home tab is the active one: drawn normal while the other tabs are dim. */
+    private static boolean homeTab(GuiOpenPacket p) {
+        JsonObject h = find(p, "tab:home", "Home");
+        return h != null && !"dim".equals(h.has("style") ? h.get("style").getAsString() : "");
     }
 
     /** A button with this action (the id without its {@code @screen:} prefix) and a label containing {@code label}. */
