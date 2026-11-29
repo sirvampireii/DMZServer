@@ -504,7 +504,9 @@ public final class V486Challenge {
         BoardSpar.setDraft(me, false, 0);
         want(player, BoardSpar.Want.TP);
         String r = BoardSpar.apply(f1, BoardSpar.ACT_CHALLENGE, me.toString());
+        // The HUD helper joins wrapped toast rows with "/": read them as one sentence.
         String toast = V485Fights.hud(player, LmHud.WAR);
+        toast = toast == null ? null : toast.replace('/', ' ');
         line("NOTICE a PU challenge: 'Challenged X to a friendly spar for PU training' and the target's notice names it",
                 r.startsWith("Challenged " + player.m_7755_().getString() + " to a friendly spar for PU training, no wager.")
                         && toast != null && toast.contains("challenges you to a friendly spar for PU training"),
