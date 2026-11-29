@@ -2652,8 +2652,12 @@ public final class UltraScreenSelfTest {
         if (!shell.startsWith("OK")) {
             plan = plan + "; shell " + shell;
         }
+        String risk = com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.selfTest();   // 4.8.6 (B): build warning
+        if (!risk.startsWith("OK")) {
+            plan = plan + "; build risk " + risk;
+        }
         if (layout.startsWith("OK") && plan.startsWith("OK") && pics.startsWith("OK") && trophies.startsWith("OK")
-                && shell.startsWith("OK")) {
+                && shell.startsWith("OK") && risk.startsWith("OK")) {
             LmLog.event("[{}] Dojo placement self-test OK (layout {}, plans {})", AdaptiveDifficultyMod.MOD_ID, layout,
                     plan);
             return;

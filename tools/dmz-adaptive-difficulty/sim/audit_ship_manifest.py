@@ -2579,6 +2579,49 @@ def main() -> int:
     check("D: probe V485Design reads every checks485 spot back from the placed blocks and records the in-game shots",
           v485d.exists() and "checks485" in v485d.read_text(encoding="utf-8")
           and '"v485design".equals(set)' in read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java"))
+    print("\n--- § lm 4.8.6 B ---")
+    br486 = read(SRC / "dojo/DojoBuildRisk.java")
+    ds486 = read(SRC / "dojo/DojoService.java")
+    uds486 = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    be486 = read(SRC / "gui/ultra/DojoBannerEditor.java")
+    fd486 = read(SRC / "gui/ultra/DojoFounding.java")
+    wr486 = read(SRC / "dojo/DojoWorldRules.java")
+    adm486 = read(SRC / "command/DojoAdminCommands.java")
+    buy486 = ds486.split("public static String buy(", 1)[1].split("\n    }\n", 1)[0]
+    check("B: the check runs DojoPlacer.plan for the purchase and scans only the cells the plan writes",
+          "DojoPlacer.plan(was, now)" in br486 and "overlay(steps, put, l)" in br486
+          and "overlay(DojoPlacer.plan(null, was), had, l)" in br486 and "if (next == null || code[i])" in br486)
+    check("B: air, blocks put back the same, the shell, trophy plinths, banner spots and self-changing blocks are not the master's builds",
+          "if (st.m_60795_())" in br486 and "b == had || b == next || b == Blocks.f_50375_" in br486
+          and "codePlaced(l)" in br486 and "AbstractBannerBlock" in br486 and "GrowingPlantBlock" in br486)
+    check("B: the check is cached per (dojo, built signature, purchase) and dropped when the master changes a block in the plot",
+          'd.masterUuid + "|" + d.builtSignature + "|" + key' in br486
+          and wr486.count("DojoBuildRisk.touched(event.getPos())") == 2)
+    check("B: the upgrade, style, banner picker and banner editor pages show the Notice warning (none when nothing is at risk)",
+          "static String buildWarning(" in uds486 and "DojoBuildRisk.upgradeKey(up)" in uds486
+          and "DojoBuildRisk.styleKey(" in uds486 and uds486.count("UltraStyle.notice(risk)") >= 3
+          and "DojoBuildRisk.BANNER_KEY" in be486 and "UltraStyle.notice(risk)" in be486
+          and "DojoBuildRisk.BANNER_KEY" in fd486 and "UltraStyle.notice(risk)" in fd486
+          and "if (r == null || !r.any()) {" in br486)
+    check("B: warning copy (whole hall / the named room, about N blocks)",
+          '"This " + what + " refits the whole hall, and " + whose + " in the dojo will be destroyed" + count' in br486
+          and '"This " + what + " rebuilds the " + where + ", and " + whose + " there will be destroyed" + count' in br486
+          and '"meditation room"' in br486 and '"spectator balcony"' in br486 and '"ring " + part.substring(6)' in br486)
+    check("B: buy, style and banner re-check against what the page showed before anything is spent; a stale page is refused and reopened",
+          buy486.index("DojoBuildRisk.recheck(") < buy486.index("d.points -= cost;")
+          and "DojoBuildRisk.recheck(p, d, DojoBuildRisk.styleKey(" in ds486
+          and "DojoBuildRisk.recheck(p, d, DojoBuildRisk.BANNER_KEY)" in ds486
+          and "covers(s != null && s.builtSignature().equals(d.builtSignature) ? s.risk() : null, now)" in br486
+          and "DojoBuildRisk.STALE.equals(msg)" in uds486 and "DojoBuildRisk.STALE.equals(msg)" in fd486)
+    check("B: a purchase keeps the built signature, so it rebuilds only its part (or the whole plot across a hall tier)",
+          'd.builtSignature = "";' not in buy486)
+    check("B: admin rebuild logs the at-risk count; the self-test runs at boot",
+          "DojoBuildRisk.forRebuild(" in adm486 and "risk.logText()" in adm486
+          and "DojoBuildRisk.selfTest()" in read(SRC / "gui/ultra/UltraScreenSelfTest.java"))
+    v486b = ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V486BuildWarn.java"
+    check("B: probe V486BuildWarn (room, unaffected room, refit, style, banner, stale buy, blocks gone, 300 px fit)",
+          v486b.exists() and "stale page buy is refused" in v486b.read_text(encoding="utf-8")
+          and '"v486buildwarn".equals(set)' in read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java"))
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")

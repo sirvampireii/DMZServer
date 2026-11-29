@@ -248,6 +248,9 @@ public final class UiProbe {
             if (System.getProperty("uiprobe.norender") == null) {
                 finalSteps = V485Design.FINAL;
             }
+        } else if ("v486".equals(set) || "v486buildwarn".equals(set)) {
+            // 4.8.6 B: dojo upgrades, the style page and the banner picker warn before destroying the master's builds.
+            V486BuildWarn.run(player, this::note, this::keepAll);
         } else if ("v484menus".equals(set)) {
             // 4.8.4 (H, I, J, N) alone: maxed upgrade page, tap-a-name promote, banner with no item, dojo navigation.
             V484Menus.run(player, this::note, this::keepAll);
@@ -727,6 +730,8 @@ public final class UiProbe {
         V484Hall.run(player, this::note);
         // 4.8.4 (H, I, J): maxed upgrade page, tap-a-name promote, banner with no item (also -Duiprobe.only=v484menus).
         V484Menus.run(player, this::note, this::keepAll);
+        // 4.8.6 B: the build warning on the upgrade, style and banner pages (also -Duiprobe.only=v486buildwarn or v486).
+        V486BuildWarn.run(player, this::note, this::keepAll);
         // 4.8.5 E2, E3, E5, E6: dojo HUD toasts and spar chip lines (also -Duiprobe.only=v485hud or v485).
         V485Hud.run(player, this::note);
         // 4.8.5 A3, A4, B, C, E1, E4 (also -Duiprobe.only=v485fights or v485); its tick steps run before the shots.

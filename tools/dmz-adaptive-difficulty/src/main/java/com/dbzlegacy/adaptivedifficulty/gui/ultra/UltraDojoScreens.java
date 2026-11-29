@@ -170,7 +170,7 @@ public final class UltraDojoScreens {
         } else if (lower.equals(PAGE_STYLE_PICK)) {
             openStylePick(player, notice);
         } else if (lower.startsWith("dojo_style_ask:")) {
-            openStyleAsk(player, p.substring("dojo_style_ask:".length()));
+            openStyleAsk(player, p.substring("dojo_style_ask:".length()), notice);
         } else if (lower.startsWith("dojo_bonus_ask:")) {
             openBonusAsk(player, p.substring("dojo_bonus_ask:".length()));
         } else if (base.equals(PAGE_MEMBERS) || lower.equals("dojo_elites") || lower.equals("dojo_roster")) {
@@ -1251,10 +1251,22 @@ public final class UltraDojoScreens {
                 }
             }
         }
+        boolean canBuy = !maxed && manage && d.points >= cost;
+        // 4.8.6 (B): the builds this purchase would destroy, before the Buy button (nothing at risk: no line). A
+        // whole-hall warning takes the refit line's place and keeps its look.
+        String risk = canBuy ? buildWarning(player, d, com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.upgradeKey(up),
+                "upgrade") : null;
+        if (risk != null && refit != null && risk.startsWith("This upgrade refits the whole hall,")) {
+            risk = risk.replace("refits the whole hall,", "refits the whole hall in the " + DojoCatalog.lookName(hallAfter)
+                    + " look,");
+            refit = null;
+        }
         if (refit != null) {
             spec.line(refit);
         }
-        boolean canBuy = !maxed && manage && d.points >= cost;
+        if (risk != null) {
+            spec.line(UltraStyle.notice(risk));
+        }
         if (maxed) {
             spec.line(UltraStyle.LABEL + "Fully built. Nothing more to buy here.");
         } else if (!manage) {
@@ -1280,6 +1292,18 @@ public final class UltraDojoScreens {
         yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
+    }
+
+    /**
+     * 4.8.6 (B): the warning body for buying {@code key} on {@code d} (cached check), or null when none of the
+     * master's builds is at risk. What the page shows is stashed for the buy's re-check.
+     */
+    static String buildWarning(ServerPlayer player, Dojo d, String key, String what) {
+        com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.Risk r =
+                com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.check(player.m_20194_(), d, key);
+        com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.shown(player, d, key, r);
+        return com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.warning(r, what,
+                DojoService.isMaster(player.m_20148_(), d));
     }
 
     // ------------------------------------------------------------------ style and bonus
@@ -1380,6 +1404,21 @@ public final class UltraDojoScreens {
                 spec.line(UltraStyle.labelValue(s.label, s.covers));
             }
         }
+        if (first) {
+            // 4.8.6 (B): the first pick applies at once (no ask page): any style rebuilds the whole plot the same
+            // way, so one check covers every button and is stashed for each
+            com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.Risk r = com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk
+                    .check(player.m_20194_(), d, com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.styleKey(
+                            DojoCatalog.Style.values()[0].name()));
+            for (DojoCatalog.Style s : DojoCatalog.Style.values()) {
+                com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.shown(player, d,
+                        com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.styleKey(s.name()), r);
+            }
+            String risk = com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.warning(r, "style change", true);
+            if (risk != null) {
+                spec.line(UltraStyle.notice(risk));
+            }
+        }
         spec.buttonsAfterLines();
         int placed = 0;
         for (DojoCatalog.Style s : DojoCatalog.Style.values()) {
@@ -1415,10 +1454,10 @@ public final class UltraDojoScreens {
     }
 
     /** 4.7.73: changing style ends the paid bonus; 4.7.84 (DJ-5) says the total to switch and get a bonus back. */
-    static void openStyleAsk(ServerPlayer player, String styleId) {
+    static void openStyleAsk(ServerPlayer player, String styleId, String notice) {
         Dojo d = viewed(player);
         DojoCatalog.Style to = DojoCatalog.Style.of(styleId);
-        UltraScreenSpec spec = dojoSub("dojo_style_ask:" + styleId, null);
+        UltraScreenSpec spec = dojoSub("dojo_style_ask:" + styleId, notice);   // 4.8.6 (B): a refused change says why
         if (d == null || to == null || !DojoService.isMaster(player.m_20148_(), d)) {
             spec.line(UltraStyle.LABEL + "Only your dojo's master can change its style.").buttonsAfterLines();
             spec.back();
@@ -1443,8 +1482,16 @@ public final class UltraDojoScreens {
                             + DojoCatalog.BONUS_COST) + " Dojo Points (you have " + d.points + ").")
                     .line(UltraStyle.LABEL + "After this, the name, style and banner are locked for 12 hours.");
         }
-        spec.buttonsAfterLines();
         String blocked = first ? null : DojoService.identityChangeProblem(d, DojoCatalog.STYLE_CHANGE_COST);
+        if (blocked == null) {
+            // 4.8.6 (B): a new style rebuilds the whole plot; warn when the master's builds stand in it
+            String risk = buildWarning(player, d, com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.styleKey(
+                    to.name()), "style change");
+            if (risk != null) {
+                spec.line(UltraStyle.notice(risk));
+            }
+        }
+        spec.buttonsAfterLines();
         if (blocked != null) {
             long cd = DojoService.identityCooldownLeft(d);
             spec.lockedButton(cd > 0L ? "Changes again in " + DojoService.cooldownText(cd)
@@ -2240,8 +2287,12 @@ public final class UltraDojoScreens {
                 page = "dojo_up:" + a;
             }
             case "dojo_style" -> {
+                Dojo before = DojoService.viewedDojo(p);
+                boolean firstPick = before != null && (before.style == null || before.style.isBlank());
                 msg = DojoService.setStyle(p, a);
-                page = "dojo_style";
+                // 4.8.6 (B): builds changed since the page opened: back to that page with the fresh warning
+                page = com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.STALE.equals(msg)
+                        ? (firstPick ? PAGE_STYLE_PICK : "dojo_style_ask:" + a) : "dojo_style";
             }
             case "dojo_bonus" -> {
                 msg = DojoService.pickBonus(p, a);

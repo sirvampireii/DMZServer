@@ -513,6 +513,12 @@ public final class DojoService {
             if (bad != null) {
                 return bad;
             }
+        }
+        String stale = DojoBuildRisk.recheck(p, d, DojoBuildRisk.BANNER_KEY);   // 4.8.6 (B)
+        if (stale != null) {
+            return stale;
+        }
+        if (!first) {
             chargeIdentityChange(d, DojoCatalog.BANNER_CHANGE_COST);
         }
         d.bannerBase = bannerBase;
@@ -820,9 +826,15 @@ public final class DojoService {
         if (d.points < cost) {
             return "That costs " + cost + " Dojo Points. Your dojo has " + d.points + ".";
         }
+        // 4.8.6 (B): never destroy builds the page did not warn about (a fresh check against what it showed)
+        String stale = DojoBuildRisk.recheck(p, d, DojoBuildRisk.upgradeKey(upgrade));
+        if (stale != null) {
+            return stale;
+        }
         d.points -= cost;
         d.upgrades.put(upgrade, t + 1);
-        d.builtSignature = "";
+        // 4.8.6 (B): the built signature stays, so the build places only what changed (the part, or the whole plot
+        // for a new hall tier), as the upgrade page's warning says. Clearing it (4.7.68) rebuilt the whole plot.
         store().markDirty();
         DojoWorld.ensureBuilt(p.m_20194_(), d);
         String now = DojoCatalog.ARENA.equals(upgrade) ? (t + 1) + " rings"
@@ -847,11 +859,18 @@ public final class DojoService {
         }
         // 4.7.78: changing a picked style costs Dojo Points and starts the shared 12-hour identity cooldown; the first
         // pick (an older dojo with no style yet) is free.
-        if (d.style != null && !d.style.isBlank()) {
+        boolean charge = d.style != null && !d.style.isBlank();
+        if (charge) {
             String bad = identityChangeProblem(d, DojoCatalog.STYLE_CHANGE_COST);
             if (bad != null) {
                 return bad;
             }
+        }
+        String stale = DojoBuildRisk.recheck(p, d, DojoBuildRisk.styleKey(s.name()));   // 4.8.6 (B)
+        if (stale != null) {
+            return stale;
+        }
+        if (charge) {
             chargeIdentityChange(d, DojoCatalog.STYLE_CHANGE_COST);
         }
         boolean had = !d.bonus.isBlank();

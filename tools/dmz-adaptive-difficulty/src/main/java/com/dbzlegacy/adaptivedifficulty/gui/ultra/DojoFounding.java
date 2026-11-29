@@ -98,6 +98,7 @@ public final class DojoFounding {
         if (id != null) {
             DRAFTS.remove(id);
             DojoBannerEditor.forget(id);
+            com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.forget(id);   // 4.8.6 (B): what the pages warned
         }
     }
 
@@ -326,6 +327,12 @@ public final class DojoFounding {
         } else {
             spec.line(UltraStyle.labelValue("Now", "default (" + describeColour(DojoService.bannerColour(d)) + ")"))
                     .line(UltraStyle.LABEL + "Your first banner is free.");
+        }
+        // 4.8.6 (B): a new banner rebuilds the whole plot; warn when the master's builds stand in it
+        String risk = UltraDojoScreens.buildWarning(p, d, com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.BANNER_KEY,
+                "new banner");
+        if (risk != null) {
+            spec.line(UltraStyle.notice(risk));
         }
         bannerPicker(spec, p, "do:" + ACT_SET_BANNER + ":", first ? "Use" : "Use for " + DojoCatalog.BANNER_CHANGE_COST);
         spec.back();
@@ -564,6 +571,10 @@ public final class DojoFounding {
                 Banner b = bannerAt(p, a);
                 String msg = b == null ? "That banner isn't in your inventory any more. Design one in the editor instead."
                         : DojoService.setBanner(p, b.base(), b.patterns());
+                if (com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.STALE.equals(msg)) {
+                    openPickBanner(p, msg);             // 4.8.6 (B): back to the picker with the fresh warning
+                    return true;
+                }
                 UltraDojoScreens.openDojoNotice(p, msg);
                 return true;
             }
