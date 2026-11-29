@@ -105,6 +105,10 @@ public final class UltraDojoScreens {
     public static void openSystem(ServerPlayer player, String page) {
         String raw = page == null || page.isBlank() ? "main" : page.trim();
         String lower = raw.toLowerCase(Locale.ROOT);
+        // 4.8.6 (E): not done, Dojo Home opens the guide's Step 1; dojo_guide always opens Step 4. No other page.
+        if (SparringTutorial.openStep(player, SparringTutorial.route(lower, SparringTutorial.done(player)))) {
+            return;
+        }
         if (lower.equals("main")) {
             // 4.7.88: opening the Dojo system (hub tile, open:dojo) asks which dojo first when there are two.
             openDojoEntry(player);
@@ -799,7 +803,8 @@ public final class UltraDojoScreens {
                 spec.line(UltraStyle.VALUE + own.name + " is closed.")
                         .line(UltraStyle.LABEL + "Reopening keeps your members and style, but every upgrade drops one tier.")
                         .buttonsAfterLines();
-                spec.button("do:dojo_reopen", UltraStyle.confirm("Reopen " + own.name), UltraStyle.STYLE_CONFIRM).rowGap();
+                spec.button("do:dojo_reopen", UltraStyle.confirm("Reopen " + own.name), UltraStyle.STYLE_CONFIRM);
+                guideButton(spec, false).rowGap();
             } else {
                 spec.line(UltraStyle.VALUE + "A dojo is your team's home: you spar in its rings, fight wars as a team, and"
                                 + " train with a master.")
@@ -809,7 +814,8 @@ public final class UltraDojoScreens {
                 DojoFounding.grantLine(spec, player);
                 spec.buttonsAfterLines();
                 spec.button("page:" + DojoFounding.PAGE_NAME, UltraStyle.confirm("Found a dojo (free)"),
-                        UltraStyle.STYLE_CONFIRM).rowGap();
+                        UltraStyle.STYLE_CONFIRM);
+                guideButton(spec, false).rowGap();
             }
             spec.buttonLeft("page:dojo_list", "Browse dojos", UltraStyle.STYLE_NORMAL);
             spec.buttonRight("page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL).rowGap();
@@ -898,15 +904,34 @@ public final class UltraDojoScreens {
         }
         spec.rowGap();
         // 4.8.4: the last row: "Your dojos" (2+ dojos, left, the N2 place) and Trophies with the count (right).
-        if (DojoService.affiliations(me).size() > 1) {
+        boolean twoDojos = DojoService.affiliations(me).size() > 1;
+        if (twoDojos) {
             spec.buttonLeft("page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL);
+        } else {
+            // 4.8.6 (E): the guide replay takes the free left cell of the last row.
+            guideButton(spec, true);
         }
         spec.buttonRight("page:" + PAGE_TROPHIES, "Trophies - "
                 + com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.count(d) + " of "
                 + com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.Trophy.values().length,
                 UltraStyle.STYLE_NORMAL).rowGap();
+        if (twoDojos) {
+            // 4.8.6 (E): "Your dojos" keeps its N2 place, so the guide replay gets a row of its own.
+            guideButton(spec, true).rowGap();
+        }
         spec.back();
         spec.send(player);
+    }
+
+    /**
+     * 4.8.6 (E): "How sparring and dojos work" on Dojo Home replays the Sparring &amp; Dojo guide from Step 1 and never
+     * clears the done mark ({@link SparringTutorial}). {@code left}: the left cell of the row, else the right.
+     */
+    static UltraScreenSpec guideButton(UltraScreenSpec spec, boolean left) {
+        String action = "page:" + SparringTutorial.PAGE_STEP1;
+        String label = UltraStyle.plain("How sparring and dojos work");
+        return left ? spec.buttonLeft(action, label, UltraStyle.STYLE_NORMAL)
+                : spec.buttonRight(action, label, UltraStyle.STYLE_NORMAL);
     }
 
     /**

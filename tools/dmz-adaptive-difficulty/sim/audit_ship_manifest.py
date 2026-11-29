@@ -2579,6 +2579,77 @@ def main() -> int:
     check("D: probe V485Design reads every checks485 spot back from the placed blocks and records the in-game shots",
           v485d.exists() and "checks485" in v485d.read_text(encoding="utf-8")
           and '"v485design".equals(set)' in read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java"))
+    print("\n--- § lm 4.8.6 E ---")
+    e86_tut = read(SRC / "gui/ultra/SparringTutorial.java")
+    e86_guide = read(SRC / "gui/ultra/DifficultyGuide.java")
+    e86_spar = read(SRC / "gui/ultra/UltraSparScreens.java")
+    e86_dojo = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    e86_act = read(SRC / "gui/ultra/UltraGuiActions.java")
+    e86_reg = read(SRC / "gui/ultra/PageRegistry.java")
+    e86_gui = read(SRC / "net/gui/LmGuiNetwork.java")
+    e86_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V486Guide.java")
+    e86_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("manifest row for lm 4.8.6 E (sparring and dojo guide)", "lm-486-spar-dojo-tutorial" in manifest)
+    check("E: guide done is per account in the LM record (account UUID, not the character id), written at once",
+          has(e86_tut, 'KEY = "lm_sparring_tutorial";', "LmPlayerStore.root(account)", "UUID id = player.m_20148_();",
+              "LmPlayerStore.flush(id);") and "PrestigeCharacter" not in e86_tut and '"done", false' not in e86_tut)
+    check("E: route cases: the four guide ids always open their step; only the Homes follow the guide state",
+          has(e86_tut, 'PAGE_STEP1 = "spar_guide";', 'PAGE_STEP2 = "spar_guide_first";',
+              'PAGE_STEP3 = "spar_guide_ring";', 'PAGE_STEP4 = "dojo_guide";', 'ACT_DONE = "spar_guide_done";',
+              'case "", "main", "home", "dojo", "dojo_home": return done ? View.HOME : View.STEP1;',
+              "default: return View.OTHER;"))
+    check("E: Sparring and Dojo route through the guide first (server side, every client the same)",
+          has(e86_spar, "if (SparringTutorial.openStep(player, SparringTutorial.route(lower, SparringTutorial.done(player)))) {")
+          and has(e86_dojo, "if (SparringTutorial.openStep(player, SparringTutorial.route(lower, SparringTutorial.done(player)))) {")
+          and ordered(e86_spar, "SparringTutorial.route(lower", "UltraDojoScreens.open(player, raw, null)")
+          and ordered(e86_dojo, "SparringTutorial.route(lower", 'if (lower.equals("main")) {'))
+    check("E: the board, the challenge page and every Dojo page are never rerouted (self-test pins them OTHER)",
+          has(e86_tut, '"sparboard", "sparboard:1", "board", "pick_challenge", "pick_challenge:2",',
+              '"dojo_upgrades",', '"dojo_wars",', 'bad.add("other pages are never rerouted ('))
+    check("E: four steps: Step N of 4 header and [x] [x] [ ] [ ] dots from new DifficultyGuide overloads (the Difficulty calls unchanged)",
+          has(e86_guide, "public static String stepLabel(int step, int total) {", "public static String dots(int step, int total) {",
+              '"[x] [x] [ ] [ ]".equals(dots(2, 4))', "public static String stepLabel(int step) {")
+          and has(e86_tut, 'DifficultyGuide.stepLabel(n, STEPS) + " - "', 'DifficultyGuide.dots(n, STEPS)'))
+    check("E: each step has its Next, Skip guide on every step, Got it on Step 4; Step 3 crosses to the Dojo, Step 4 Back returns",
+          has(e86_tut, 'UltraStyle.confirm("Next: Your first spar")', 'UltraStyle.confirm("Next: In the ring")',
+              'UltraStyle.confirm("Open the Spar Board")', '"go:dojo|" + PAGE_STEP4', 'UltraStyle.confirm("Next: Your dojo")',
+              'UltraStyle.confirm("Got it - take me to Dojo Home")', 'spec.footerGuide("nav:hub", "main menu", GUIDE_DONE);',
+              'spec.footerGuide("go:spar|" + PAGE_STEP3, "Step 3", GUIDE_DONE);')
+          and e86_tut.count("spec.footerGuide(") == 4)
+    check("E: Skip / Got it mark done and land on that system's Home (Dojo Home from Step 4)",
+          has(e86_tut, "markDone(data == null ? viewer : data);", 'UltraGui.open(viewer, "dojo", "home");',
+              'UltraGui.open(viewer, "spar", "main");')
+          and ordered(e86_act, "SparringTutorial.handle(viewer, data, safeScreen, parts.action)",
+                      "DojoFounding.handle(viewer, parts.action, sparArg, args)"))
+    check("E: copy numbers come from the code (ranked gate, bout clock, Friendly Fist saves, war sign-up, founding grant)",
+          has(e86_tut, "long gate = DojoCatalog.RANKED_GATE;", "DojoCatalog.BOUT_TIMEOUT_MS / 60_000L",
+              "long saves = BoardSpar.FF_SAVES;", "DojoWar.SIGNUP_MS / 1000L", "long grant = DojoCatalog.FOUNDING_GRANT;")
+          and '" that count."' in e86_tut and " 3 friendly" not in e86_tut and "up to 10" not in e86_tut)
+    check("E: every label row fits one line and every step its line budget (boot self-test)",
+          has(e86_tut, 'bad.add("Step " + n + " row wraps: " + row[0]);', "MAX_BODY_LINES = 10;"))
+    check("E: replay buttons: How sparring works on Sparring Home, How sparring and dojos work on Dojo Home (both Step 1)",
+          has(e86_spar, '"page:" + SparringTutorial.PAGE_STEP1, UltraStyle.plain("How sparring works")')
+          and has(e86_dojo, 'String action = "page:" + SparringTutorial.PAGE_STEP1;',
+                  'UltraStyle.plain("How sparring and dojos work")')
+          and e86_dojo.count("guideButton(spec, ") == 4 and "markDone" not in e86_spar and "markDone" not in e86_dojo)
+    check("E: the guide pages are registered, never a parent, only Step 1 searchable (how sparring works, guide, tutorial)",
+          has(e86_reg, 'p("spar", "spar_guide", "How sparring works", "spar|main",', 'item("spar", "spar_guide_first",',
+              'item("spar", "spar_guide_ring",', 'item("dojo", "dojo_guide",', '"spar|spar_guide", "spar|spar_guide_first",',
+              '{"how sparring works", "spar|spar_guide"}', '{"tutorial", "spar|spar_guide"}',
+              'REPLAY_SPAR = java.util.Set.of("spar|spar_guide",', 'replays(up[0] + "|" + up[1])'))
+    e86_keyers = sorted(f.name for f in SRC.rglob("*.java")
+                        if f.name != "SparringTutorial.java"
+                        and ("SparringTutorial.KEY" in f.read_text(encoding="utf-8")
+                             or "lm_sparring_tutorial" in f.read_text(encoding="utf-8")))
+    check("E: nothing else touches the guide record (a slot switch, race change, DMZ reset or LM clear never clears it)",
+          not e86_keyers, ", ".join(e86_keyers))
+    check("E: SparringTutorial.selfTest runs at boot beside DifficultyTutorial.selfTest",
+          ordered(e86_gui, "DifficultyTutorial.selfTest()", "SparringTutorial.selfTest()"))
+    check("E: probe V486Guide walks the guide (fresh account, steps, skip, replay, slot switch, board never rerouted, fit)",
+          '"V486 GUIDE " + area' in e86_probe
+          and all(('line(note, "' + t + '"') in e86_probe for t in ("FRESH", "WALK", "SKIP", "GOT IT", "DONE", "REPLAY",
+                                                                    "SLOT", "BOARD", "FIT"))
+          and '"v486guide".equals(set)' in e86_up and "V486Guide.run(player" in e86_up)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")

@@ -269,6 +269,8 @@ public final class LmGuiNetwork {
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.DifficultyGuide.selfTest());
         // 4.7.63: the guide shows once per account, then Difficulty opens on Home.
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.DifficultyTutorial.selfTest());
+        // 4.8.6 (E): the Sparring & Dojo guide shows once per account; only the two Homes are rerouted.
+        guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.SparringTutorial.selfTest());
         // 4.7.64: hub dashboard text and the spar board.
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.HubDashboard.selfTest());
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.sparring.SparBoard.selfTest());

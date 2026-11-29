@@ -136,6 +136,10 @@ public final class UiProbe {
 
     private void crawl() {
         addFakes();
+        // 4.8.6 (E): the Sparring & Dojo guide shows once per account and reroutes Sparring and Dojo Home until it is
+        // done. The probe account has seen it, so every older check still opens the Homes; V486Guide clears the mark
+        // for its own checks and puts it back.
+        com.dbzlegacy.adaptivedifficulty.gui.ultra.SparringTutorial.markDone(player);
         try {
             String only = System.getProperty("uiprobe.only");
             if (only != null && !only.isBlank()) {
@@ -248,6 +252,13 @@ public final class UiProbe {
             if (System.getProperty("uiprobe.norender") == null) {
                 finalSteps = V485Design.FINAL;
             }
+        } else if ("v486".equals(set)) {
+            // 4.8.6: every V486 set together (each part adds its line here; the lead merges them).
+            V486Guide.run(player, this::note, this::keepAll);
+        } else if ("v486guide".equals(set)) {
+            // 4.8.6 E alone: the Sparring & Dojo guide; with a real client (no -Duiprobe.norender) the four steps and
+            // the Homes are screenshotted at GUI 2, 3 and 4 (the kept pages).
+            V486Guide.run(player, this::note, this::keepAll);
         } else if ("v484menus".equals(set)) {
             // 4.8.4 (H, I, J, N) alone: maxed upgrade page, tap-a-name promote, banner with no item, dojo navigation.
             V484Menus.run(player, this::note, this::keepAll);
@@ -733,6 +744,8 @@ public final class UiProbe {
         V485Fights.run(player, this::note);
         // 4.8.5 D: the dojo room design (also alone with -Duiprobe.only=v485design, with screenshots, or v485).
         V485Design.run(player, this::note);
+        // 4.8.6 E: the Sparring & Dojo guide (also alone with -Duiprobe.only=v486guide, with screenshots, or v486).
+        V486Guide.run(player, this::note, this::keepAll);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
