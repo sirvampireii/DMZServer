@@ -2631,7 +2631,7 @@ def main() -> int:
           a86_v.exists() and "PlayerLoggedInEvent" in a86_v.read_text(encoding="utf-8")
           and '"v486client".equals(set)' in read(a86_probe / "src/com/dbzlegacy/uiprobe/UiProbe.java"))
     check("A: rig: run.sh has no REQUIRE toggle, can write the stale live line, waits on either turn-away; matrix has a mismatch stage",
-          "REQUIRE:-" not in a86_run and "STALE_REQUIRE" in a86_run
+          "\"${REQUIRE:-}\"" not in a86_run and "STALE_REQUIRE" in a86_run
           and "LM client (required|version mismatch): turning away" in a86_run
           and "OLD_LM_JAR" in read(a86_probe / "matrix.sh")
           and "an LM client on another version is turned away (hello version check)" in read(a86_probe / "report.py"))
