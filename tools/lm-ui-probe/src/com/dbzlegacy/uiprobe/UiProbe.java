@@ -255,11 +255,15 @@ public final class UiProbe {
         } else if ("v486".equals(set)) {
             // 4.8.6: every V486 set together (each part adds its line here; the lead merges them).
             V486Client.run(player, this::note);
+            V486BuildWarn.run(player, this::note, this::keepAll);
             V486Guide.run(player, this::note, this::keepAll);
         } else if ("v486guide".equals(set)) {
             // 4.8.6 E alone: the Sparring & Dojo guide; with a real client (no -Duiprobe.norender) the four steps and
             // the Homes are screenshotted at GUI 2, 3 and 4 (the kept pages).
             V486Guide.run(player, this::note, this::keepAll);
+        } else if ("v486buildwarn".equals(set)) {
+            // 4.8.6 B: dojo upgrades, the style page and the banner picker warn before destroying the master's builds.
+            V486BuildWarn.run(player, this::note, this::keepAll);
         } else if ("v484menus".equals(set)) {
             // 4.8.4 (H, I, J, N) alone: maxed upgrade page, tap-a-name promote, banner with no item, dojo navigation.
             V484Menus.run(player, this::note, this::keepAll);
@@ -742,6 +746,8 @@ public final class UiProbe {
         V484Hall.run(player, this::note);
         // 4.8.4 (H, I, J): maxed upgrade page, tap-a-name promote, banner with no item (also -Duiprobe.only=v484menus).
         V484Menus.run(player, this::note, this::keepAll);
+        // 4.8.6 B: the build warning on the upgrade, style and banner pages (also -Duiprobe.only=v486buildwarn or v486).
+        V486BuildWarn.run(player, this::note, this::keepAll);
         // 4.8.5 E2, E3, E5, E6: dojo HUD toasts and spar chip lines (also -Duiprobe.only=v485hud or v485).
         V485Hud.run(player, this::note);
         // 4.8.5 A3, A4, B, C, E1, E4 (also -Duiprobe.only=v485fights or v485); its tick steps run before the shots.

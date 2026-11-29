@@ -111,6 +111,8 @@ public final class DojoWorldRules {
         if (why != null) {
             event.setCanceled(true);
             notice(event.getPlayer(), why);
+        } else if (isDojoLevel(event.getLevel())) {
+            DojoBuildRisk.touched(event.getPos());     // 4.8.6 (B): the master changed their plot; recheck pages
         }
     }
 
@@ -131,6 +133,8 @@ public final class DojoWorldRules {
         if (why != null) {
             event.setCanceled(true);
             notice(p, why);
+        } else if (isDojoLevel(event.getLevel())) {
+            DojoBuildRisk.touched(event.getPos());     // 4.8.6 (B): the master changed their plot; recheck pages
         }
     }
 

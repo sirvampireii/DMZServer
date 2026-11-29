@@ -1,0 +1,29 @@
+staff=true
+V486 BUILDWARN boot self-test (covers rule, warning copy, block rule): PASS | OK (covers, warning copy, block rule)
+V486 BUILDWARN test dojo built, basic, a training or quarters upgrade stays basic: PASS | v2|t=1|s=ki|a=1|1|1|0|1|0|0|b=-|h=3
+V486 BUILDWARN a freshly built hall with no builds: every check finds nothing (whole plot too): PASS | []
+V486 BUILDWARN no builds anywhere: no warning on the upgrade, style, banner picker or editor pages: PASS | []
+PACKET v486buildwarn upgrade-room-warning -> dojo|dojo_up:training_hall buttons=[Buy for 60 points][Visit dojo][Back to Banner editor][Main menu] lines={Drills and dummies. Maxed: 2x TP in your dojo, not spars.}{Training hall}{Now basic}{After refined look}{Cost 60 points}{You have 5000}{Notice This upgrade rebuilds the training hall, and your}{builds there will be destroyed (about 3 blocks).}{Points are spent at once. An upgrade can't be undone.}
+V486 BUILDWARN 3 blocks placed in the training hall: its upgrade page names the room and the count: PASS | Notice This upgrade rebuilds the training hall, and your builds there will be destroyed (about 3 blocks).
+V486 BUILDWARN the warning sits before the Buy button (the page still offers Buy): PASS
+V486 BUILDWARN an unaffected room (master quarters) shows no warning: PASS
+V486 BUILDWARN the room check scans the room only, the whole-plot check every part (same 3 blocks): PASS | 3 blocks of the master's builds at risk ({training_hall=3}) / 3 blocks of the master's builds at risk (whole hall: {training_hall=3})
+V486 BUILDWARN upgrade page opens fast: a cached reopen does not rescan: PASS | first open 13 ms, cached reopen 0 ms, room scan 16 ms, whole-plot scan 13 ms
+PACKET v486buildwarn style-warning -> dojo|dojo_style_ask:MELEE buttons=[Change style for 40 points][Back to Master quarters][Main menu] lines={Change style to Melee?}{New style Melee (punches and kicks)}{Changing style costs 40 Dojo Points.}{A new bonus costs 40 more, and you can buy it right away.}{Total to switch and get a bonus back: 80 Dojo Points (you}{have 5000).}{After this, the name, style and banner are locked for 12}{hours.}{Notice This style change refits the whole hall, and your}{builds in the dojo will be destroyed (about 3 blocks).}
+V486 BUILDWARN style page: a style change with builds in the plot shows the whole-hall warning: PASS | Notice This style change refits the whole hall, and your builds in the dojo will be destroyed (about 3 blocks).
+PACKET v486buildwarn banner-picker-warning -> dojo|dojo_banner buttons=[Design a banner here][Back to Change style][Main menu] lines={Choose your dojo's banner}{Now default (Light blue)}{Your first banner is free.}{Notice This new banner refits the whole hall, and your}{builds in the dojo will be destroyed (about 3 blocks).}{Design your banner here: any base colour and up to 6}{pattern layers. No banner item needed.}
+V486 BUILDWARN banner picker: the whole-hall warning: PASS | Notice This new banner refits the whole hall, and your builds in the dojo will be destroyed (about 3 blocks).
+V486 BUILDWARN banner editor (Save): the whole-hall warning (the design differs from the hall's): PASS | Notice This new banner refits the whole hall, and your builds in the dojo will be destroyed (about 3 blocks).
+V486 BUILDWARN buy after the warning goes ahead (one tap) and rebuilds only the room: PASS | true v2|t=1|s=ki|a=1|2|1|0|1|0|0|b=-|h=3
+V486 BUILDWARN the 3 warned blocks are gone after the build: PASS | 0 of 3 still stand
+V486 BUILDWARN blocks in the quarters: the training hall page (a room that doesn't touch it) shows no warning: PASS
+V486 BUILDWARN ... and buying it leaves the quarters' blocks standing: PASS | 2 of 2
+PACKET v486buildwarn stale-buy-refused -> dojo|dojo_up:quarters buttons=[Buy for 60 points][Visit dojo][Back to Banner editor][Main menu] lines={Notice The builds in your dojo changed since this page}{opened. The page now shows what this will destroy - check}{it before you buy.}{The master's own room in the hall (decoration).}{Master quarters}{Now basic}{After refined look}{Cost 60 points}{You have 4820}{Notice This upgrade rebuilds the master quarters, and}{your builds there will be destroyed (about 2 blocks).}{Points are spent at once. An upgrade can't be undone.}
+V486 BUILDWARN stale page buy is refused with the plain message, nothing spent, nothing built: PASS |  Notice The builds in your dojo changed since this page opened. The page now shows what this will destroy - chec
+V486 BUILDWARN ... and the upgrade page reopens with the fresh warning: PASS | Notice This upgrade rebuilds the master quarters, and your builds there will be destroyed (about 2 blocks).
+V486 BUILDWARN ... buying from the reopened page goes ahead and the 2 blocks are gone: PASS | 0 left
+PACKET v486buildwarn hall-refit-warning -> dojo|dojo_up:capacity buttons=[Buy for 75 points][Visit dojo][Back to Banner editor][Main menu] lines={Room for 5 more disciples.}{Disciple capacity}{Now 15 disciples}{After 20 disciples}{Cost 75 points}{You have 4760}{Notice This upgrade refits the whole hall in the refined}{look, and your builds in the dojo will be destroyed}{(about 2 blocks).}{Points are spent at once. An upgrade can't be undone.}
+V486 BUILDWARN an upgrade that crosses a hall tier (capacity 2 -> 3) with builds in the plot: the whole-hall warning, with the new look: PASS | Notice This upgrade refits the whole hall in the refined look, and your builds in the dojo will be destroyed (about 2 blocks).
+V486 BUILDWARN ... and the refit line is not repeated (one line says both): PASS
+V486 BUILDWARN admin rebuild: the at-risk count for its log line: PASS | 2 blocks of the master's builds at risk (whole hall: {meditation=2})
+V486 BUILDWARN FIT every upgrade, style and banner page these checks opened fits the 300 px height budget: PASS | 20 pages
