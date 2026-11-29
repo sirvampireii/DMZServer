@@ -65,7 +65,33 @@ be reworded to match what ships.
 
 ### Rig results
 
-RESULTS_PLACEHOLDER
+Rig: `C:\Users\antho\DMZRig\results\v486-client\` (Forge 47.4.10 test server, not Mohist). Committed copies in
+`docs/lm486-rig/client/` (`uiprobe-script.txt`, plus server-log excerpts for the reject and mismatch stages). Three
+stages, run by `run.sh` with the 4.8.6 Part A jar on the server:
+
+- **join** (`v486client`, the same LM jar on the client, `STALE_REQUIRE=1`): **8 PASS / 0 FAIL.** A matching client
+  joins and stays (handshake lists LM, hello 4.8.6 = server 4.8.6). A Forge fake player is turned away by
+  `rejectWithoutClient`, and LM's `onLogin` called with its login event stops at the gate (no first-login bookkeeping,
+  "LM client required: turning away V486Jin2" logged). Hello mismatch logic and message. The toggle field is gone and
+  the stale `"requireLmClient": false` line (written by run.sh) loaded without error; LM's re-save drops it. Boot line:
+  `the Legacy Mechanics client 4.8.6 is required (no toggle; other versions are turned away)`. Boot self-test OK.
+- **reject** (KaiPath only, no LM client, stale line written): every join attempt was turned away:
+  `LM client required: turning away LTProbe (no LM client)`, then `lost connection: This server needs the Legacy
+  Mechanics client mod. Add LegacyMechanics-4.8.6.jar to your mods folder, then join again.` **PASS.**
+- **mismatch** (the real `LegacyMechanics-4.8.5.jar` as the client): the Forge handshake let it in (no "mismatched mod
+  list" line, as expected from the source reading above); its hello said 4.8.5 and the server disconnected it within a
+  second: `lost connection: Your Legacy Mechanics client is version 4.8.5, but this server runs version 4.8.6. Add
+  LegacyMechanics-4.8.6.jar to your mods folder (remove the old one), then join again.` **PASS for the hello check;
+  the brief's "rejected at the handshake with the Forge mismatched-mod-list error" does not happen (see deviation).**
+
+First join run: the fake-player login check posted the event on the whole Forge bus. Another mod's login listener
+threw on the fake player's missing netty channel, and UiProbe's own login listener took the fake as the probe player,
+so the client never got `uiquit` (I stopped it by hand). The probe now calls LM's `onLogin` directly with the same event;
+the rerun above is the result that counts.
+
+Not verified: a real DUK fake player (jin, VampireIII, ...) logging in. The rig has no DUK, so a Forge `FakePlayer`
+stands in (no handshake data, the same thing the gate keys on). Not run on Mohist. The server-list red X from
+MATCH_VERSION was not checked; it would not show anyway, because the constructor's DisplayTest overrides it.
 
 ### Concept doc updates
 

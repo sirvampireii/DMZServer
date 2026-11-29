@@ -1,0 +1,9 @@
+staff=true
+V486 CLIENT JOIN a client with the matching LM jar joins and stays (handshake lists LM, hello names this version): PASS | lmClient=true hello=true clientVersion=4.8.6 server=4.8.6 connected=true
+V486 CLIENT FAKE a fake player (no handshake) is turned away by the login gate: PASS | hasNativeClient=false rejectWithoutClient=true
+V486 CLIENT FAKE a fake player's login (LM onLogin) stops at the gate (rest of onLogin never runs): PASS | pastGate=false turnAwayLogged=true probePlayerPastGate=true
+V486 CLIENT HELLO another LM version is a mismatch, the same or blank is not: PASS
+V486 CLIENT HELLO the mismatch message names both versions and the install line: PASS | Your Legacy Mechanics client is version 4.8.5, but this server runs version 4.8.6. Add LegacyMechanics-4.8.6.jar to your mods folder (remove the old one), then join again.
+V486 CLIENT TOGGLE requireLmClient is gone; a stale "requireLmClient": false line loads and changes nothing: PASS | fieldGone=true staleLineLeftAfterLoad=false
+V486 CLIENT BOOT the boot line says the client is required with no toggle: PASS | ov2026 14:57:48.820] [modloading-worker-0/INFO] [LegacyMechanics/]: [legacymechanics] LM menus ready on legacymechanics:native_ui protocol=1: the Legacy Mechanics client 4.8.6 is required (no toggle; other versions are turned away); the KaiPath bridge is gone.
+V486 CLIENT BOOT native client self-test (no toggle, gate, hello, MATCH_VERSION pins) passed: PASS
