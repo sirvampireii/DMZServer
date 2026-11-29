@@ -41,6 +41,11 @@ public final class UltraSparScreens {
         }
         String raw = page == null || page.isBlank() ? "main" : page.trim();
         String lower = raw.toLowerCase(Locale.ROOT);
+        // 4.8.6 (E): the Sparring & Dojo guide shows once per account. Not done: Home opens Step 1. The guide's own ids
+        // always open their step (replay). Nothing else is rerouted: the board and challenge links open as they are.
+        if (SparringTutorial.openStep(player, SparringTutorial.route(lower, SparringTutorial.done(player)))) {
+            return;
+        }
         // 4.7.68: the Spar Board tab, results, and the Dojo tab (upgrades, style, elites, wars) live in
         // UltraDojoScreens. The 4.7.64 dojo-challenge pages are gone: wars are declared from the Dojo tab.
         if (lower.startsWith("dojo_war_pending") || lower.startsWith("pick_dojo_challenge")) {
@@ -185,7 +190,10 @@ public final class UltraSparScreens {
             spec.line(UltraStyle.VALUE + streak);
         }
         spec.buttonsAfterLines();
-        spec.button("page:sparboard", UltraStyle.confirm("Open the Spar Board"), UltraStyle.STYLE_CONFIRM).rowGap();
+        spec.button("page:sparboard", UltraStyle.confirm("Open the Spar Board"), UltraStyle.STYLE_CONFIRM);
+        // 4.8.6 (E): replay the Sparring & Dojo guide on demand (paired with the board); never clears the done mark.
+        spec.buttonRight("page:" + SparringTutorial.PAGE_STEP1, UltraStyle.plain("How sparring works"),
+                UltraStyle.STYLE_NORMAL).rowGap();
         // 4.7.78: Hall of Infamy and Your stats moved to the Leaderboard tab.
         UltraPickHelper.placePageButtons(
                 spec,

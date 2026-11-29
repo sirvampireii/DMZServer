@@ -384,6 +384,10 @@ public final class UltraGuiActions {
         // 4.7.68: Spar Board (post, challenge, accept, forfeit, rematch), dojo (found, upgrades, style, elites,
         // visit, watch) and war buttons. Menu first: the result shows on the reopened page.
         String sparArg = parts.arg == null || parts.arg.isBlank() ? stringArg(args, "arg") : parts.arg;
+        // 4.8.6 (E): Skip guide / Got it on the Sparring & Dojo guide: mark it done, land on that system's Home.
+        if (SparringTutorial.handle(viewer, data, safeScreen, parts.action)) {
+            return;
+        }
         // 4.7.78: dojo founding (name, style, banner) and identity changes (rename, banner).
         if (DojoFounding.handle(viewer, parts.action, sparArg, args)) {
             return;
