@@ -53,6 +53,12 @@ public final class LmScreens {
                     "[kaipath] GuiOpenPacket null on channel={} — opening empty shell", channel);
             packet = GuiOpenPacket.emptyHub();
         }
+        // LM 4.8.6: a page the server re-sent on its own ("refreshOnly": true in layoutJson) draws only over the same
+        // page (same screen, same page id apart from a trailing :<n>); a closed menu or another page drops it.
+        if (refreshOnly(packet) && !(mc.f_91080_ instanceof LmDynamicScreen shown
+                && sameFamily(shown.packet(), packet))) {
+            return;
+        }
         try {
             UltraUiBridge.LOGGER.info(
                     "[kaipath] GuiOpenPacket ← channel={} screenId={} title={} buttons≈{} panel={}x{}",
@@ -105,6 +111,25 @@ public final class LmScreens {
             UltraUiBridge.LOGGER.warn("[kaipath] Ultra screen {} failed", id, e);
             mc.m_91152_(new MissingScreen(id, e.getMessage()));
         }
+    }
+
+    private static boolean refreshOnly(GuiOpenPacket p) {
+        String l = p.layoutJson();
+        return l != null && l.replace(" ", "").contains("\"refreshOnly\":true");
+    }
+
+    private static boolean sameFamily(GuiOpenPacket shown, GuiOpenPacket incoming) {
+        return shown != null && shown.screenId().equals(incoming.screenId())
+                && pageBase(shown.pageId()).equals(pageBase(incoming.pageId()));
+    }
+
+    private static String pageBase(String page) {
+        if (page == null) {
+            return "";
+        }
+        int colon = page.lastIndexOf(':');
+        return colon > 0 && colon < page.length() - 1 && page.substring(colon + 1).chars().allMatch(Character::isDigit)
+                ? page.substring(0, colon) : page;
     }
 
     private static int approxButtonCount(String buttonsJson) {

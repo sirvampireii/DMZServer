@@ -48,6 +48,11 @@ public class LmDynamicScreen extends UltraScreen {
     private static final int FRAME_EDGE_ARGB = 0x66E8C840;
 
     private final GuiOpenPacket packet;
+
+    /** LM 4.8.6: the packet this screen shows (a refreshOnly packet draws only over the same page). */
+    GuiOpenPacket packet() {
+        return packet;
+    }
     private final String channelId;
     private int panelX;
     private int panelY;
