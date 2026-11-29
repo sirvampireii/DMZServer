@@ -420,62 +420,134 @@ public final class V485Fights {
         return lines.contains(l);
     }
 
-    /** The disciple stands in the master's meditation room on the maxed plot (both room rules hold). */
+    /** 4.8.6 (Part C): the meditation line for the setup's room (tier 1: x1.25) and the hall's (tier 3: 3x). */
+    private static String medLine() {
+        return DojoRoomEffects.meditationLine(DojoRoomEffects.meditationAmp(1));
+    }
+
+    private static String trainLine() {
+        return DojoRoomEffects.trainingLine(DojoRoomEffects.trainingAmp(DojoCatalog.MAX_ROOM_TIER));
+    }
+
+    /** 4.8.6: any meditation room line / any training hall line, whatever its multiplier. */
+    private static boolean anyMed(java.util.List<String> lines) {
+        return lines.stream().anyMatch(s -> s.startsWith("Meditation "));
+    }
+
+    private static boolean anyTrain(java.util.List<String> lines) {
+        return lines.stream().anyMatch(s -> s.startsWith("Training hall "));
+    }
+
+    /**
+     * The disciple stands in the master's meditation room on the maxed plot (both room rules hold). 4.8.6 (Part C):
+     * the setup's meditation room is tier 1 (x1.25, amp 0) and the hall tier 3 (3x, amp 7); the tier-1 / tier-2 cases
+     * set the tiers for a moment and put them back.
+     */
     private static void boostVsBought(MobEffect mg, MobEffect tg) {
         // No bought boost: both lines, and they stay on the next pulse (the room's own instance keeps them).
         clearFx(pupil);
         DojoRoomEffects.apply(pupil);
         DojoRoomEffects.apply(pupil);
         java.util.List<String> none = DojoRoomEffects.hudLines(pupil);
-        line("BOOSTFIX no bought boost: the meditation and training hall lines show, and stay on the next pulse",
-                has(none, DojoRoomEffects.HUD_MEDITATION) && has(none, DojoRoomEffects.HUD_TRAINING)
-                        && Integer.valueOf(1).equals(amp(pupil, mg)) && Integer.valueOf(3).equals(amp(pupil, tg)),
+        line("BOOSTFIX no bought boost: \"Meditation \u00d71.25 mastery\" (tier 1) and \"Training hall 3x TP\" (tier 3)"
+                + " show, and stay on the next pulse",
+                has(none, medLine()) && has(none, trainLine()) && "Meditation \u00d71.25 mastery".equals(medLine())
+                        && "Training hall 3x TP".equals(trainLine())
+                        && Integer.valueOf(0).equals(amp(pupil, mg)) && Integer.valueOf(7).equals(amp(pupil, tg)),
                 none + " " + fx(pupil));
-        // Mastery: a bought 2x (amp 3, stronger) and a bought 1.5x (amp 1, equal) both block the meditation line.
+        // Mastery: a bought 2x (amp 3, stronger) and a bought 1.5x (amp 1, stronger than tier 1) both block the line.
         clearFx(pupil);
         MobEffectInstance m2 = bought(pupil, mg, 3);
         DojoRoomEffects.apply(pupil);
         java.util.List<String> l = DojoRoomEffects.hudLines(pupil);
         line("BOOSTFIX bought 2x mastery in the meditation room: no meditation line, the bought effect stays",
-                !has(l, DojoRoomEffects.HUD_MEDITATION) && pupil.m_21124_(mg) == m2, l + " " + fx(pupil));
+                !anyMed(l) && pupil.m_21124_(mg) == m2, l + " " + fx(pupil));
         // The pill is the global (bought) lines then the room lines (Momentum.boostLines). With bought 2x mastery and
-        // bought 2x TP on, in the meditation room of a maxed plot, it is exactly the bought lines: no room line.
+        // bought 3x TP on (both at least the rooms'), in the meditation room of a maxed plot, it is exactly the bought
+        // lines: no room line.
         clearFx(pupil);
         bought(pupil, mg, 3);
-        bought(pupil, tg, 3);
+        bought(pupil, tg, 7);
         DojoRoomEffects.apply(pupil);
-        java.util.List<String> boughtLines = java.util.List.of("TP boost 2x 9:59", "Mastery boost 2x 9:59");
+        java.util.List<String> boughtLines = java.util.List.of("TP boost 3x 9:59", "Mastery boost 2x 9:59");
         java.util.List<String> pill = com.dbzlegacy.adaptivedifficulty.progression.Momentum.boostLines(boughtLines,
                 DojoRoomEffects.hudLines(pupil));
-        line("BOOSTFIX the pill with bought 2x mastery and 2x TP in the meditation room shows only the bought lines",
+        line("BOOSTFIX the pill with bought 2x mastery and 3x TP in the meditation room shows only the bought lines",
                 pill.equals(boughtLines), pill + " " + fx(pupil));
         clearFx(pupil);
         MobEffectInstance m15 = bought(pupil, mg, 1);
         DojoRoomEffects.apply(pupil);
         l = DojoRoomEffects.hudLines(pupil);
-        line("BOOSTFIX bought 1.5x mastery (equal to the room's): no meditation line, the bought effect stays",
-                !has(l, DojoRoomEffects.HUD_MEDITATION) && pupil.m_21124_(mg) == m15, l + " " + fx(pupil));
-        // TP on the maxed plot: a bought 2x (amp 3, equal) and a stronger one (amp 5) block the training hall line;
-        // a weaker bought 1.5x (amp 1) is replaced by the room's 2x and the line shows.
+        line("BOOSTFIX bought 1.5x mastery (stronger than the tier-1 room's 1.25x): no meditation line, the bought"
+                + " effect stays", !anyMed(l) && pupil.m_21124_(mg) == m15, l + " " + fx(pupil));
         clearFx(pupil);
-        MobEffectInstance t2 = bought(pupil, tg, 3);
+        MobEffectInstance m125 = bought(pupil, mg, 0);
         DojoRoomEffects.apply(pupil);
         l = DojoRoomEffects.hudLines(pupil);
-        line("BOOSTFIX bought 2x TP (equal to the hall's): no training hall line, the bought effect stays",
-                !has(l, DojoRoomEffects.HUD_TRAINING) && pupil.m_21124_(tg) == t2, l + " " + fx(pupil));
+        line("BOOSTFIX bought 1.25x mastery (equal to the tier-1 room's): no meditation line, the bought effect stays",
+                !anyMed(l) && pupil.m_21124_(mg) == m125, l + " " + fx(pupil));
+        // TP on the maxed plot (3x, amp 7): a bought 3x (equal) and a stronger one (amp 9) block the training hall line;
+        // a weaker bought 2x (amp 3) or 1.5x (amp 1) is replaced by the room's 3x and the line shows.
         clearFx(pupil);
-        MobEffectInstance t3 = bought(pupil, tg, 5);
+        MobEffectInstance t2 = bought(pupil, tg, 7);
         DojoRoomEffects.apply(pupil);
         l = DojoRoomEffects.hudLines(pupil);
-        line("BOOSTFIX a stronger TP boost (amp 5): no training hall line, the boost stays",
-                !has(l, DojoRoomEffects.HUD_TRAINING) && pupil.m_21124_(tg) == t3, l + " " + fx(pupil));
+        line("BOOSTFIX bought 3x TP (equal to the tier-3 hall's): no training hall line, the bought effect stays",
+                !anyTrain(l) && pupil.m_21124_(tg) == t2, l + " " + fx(pupil));
+        clearFx(pupil);
+        MobEffectInstance t3 = bought(pupil, tg, 9);
+        DojoRoomEffects.apply(pupil);
+        l = DojoRoomEffects.hudLines(pupil);
+        line("BOOSTFIX a stronger TP boost (amp 9): no training hall line, the boost stays",
+                !anyTrain(l) && pupil.m_21124_(tg) == t3, l + " " + fx(pupil));
+        clearFx(pupil);
+        bought(pupil, tg, 3);
+        DojoRoomEffects.apply(pupil);
+        DojoRoomEffects.apply(pupil);
+        l = DojoRoomEffects.hudLines(pupil);
+        line("BOOSTFIX a weaker bought 2x TP: the tier-3 hall's 3x lands and \"Training hall 3x TP\" shows (and stays)",
+                has(l, "Training hall 3x TP") && Integer.valueOf(7).equals(amp(pupil, tg)), l + " " + fx(pupil));
         clearFx(pupil);
         bought(pupil, tg, 1);
         DojoRoomEffects.apply(pupil);
-        DojoRoomEffects.apply(pupil);
         l = DojoRoomEffects.hudLines(pupil);
-        line("BOOSTFIX a weaker bought 1.5x TP: the hall's 2x lands and its line shows (and stays)",
-                has(l, DojoRoomEffects.HUD_TRAINING) && Integer.valueOf(3).equals(amp(pupil, tg)), l + " " + fx(pupil));
+        line("BOOSTFIX a weaker bought 1.5x TP: the hall's 3x lands and its line shows",
+                has(l, trainLine()) && Integer.valueOf(7).equals(amp(pupil, tg)), l + " " + fx(pupil));
+        // 4.8.6: tier 1 and tier 2 (the tiers set for a moment, the room box is the same at every tier).
+        Integer savedTrain = mine.upgrades.get(DojoCatalog.TRAINING);
+        Integer savedMed = mine.upgrades.get(DojoCatalog.MEDITATION);
+        try {
+            mine.upgrades.put(DojoCatalog.TRAINING, 1);
+            clearFx(pupil);
+            MobEffectInstance t15 = bought(pupil, tg, 1);
+            DojoRoomEffects.apply(pupil);
+            l = DojoRoomEffects.hudLines(pupil);
+            line("BOOSTFIX training tier 1 (1.5x) against an equal bought 1.5x TP: no training hall line, the bought"
+                    + " effect stays", !anyTrain(l) && pupil.m_21124_(tg) == t15, l + " " + fx(pupil));
+            clearFx(pupil);
+            DojoRoomEffects.apply(pupil);
+            l = DojoRoomEffects.hudLines(pupil);
+            line("BOOSTFIX training tier 1 with no bought boost: TP_GAIN amp 1 and \"Training hall 1.5x TP\"",
+                    has(l, "Training hall 1.5x TP") && Integer.valueOf(1).equals(amp(pupil, tg)), l + " " + fx(pupil));
+            mine.upgrades.put(DojoCatalog.TRAINING, 2);
+            mine.upgrades.put(DojoCatalog.MEDITATION, 2);
+            clearFx(pupil);
+            DojoRoomEffects.apply(pupil);
+            l = DojoRoomEffects.hudLines(pupil);
+            line("BOOSTFIX tier 2: MASTERY_GAIN amp 1 \"Meditation \u00d71.5 mastery\" and TP_GAIN amp 3 \"Training"
+                    + " hall 2x TP\"", has(l, "Meditation \u00d71.5 mastery") && has(l, "Training hall 2x TP")
+                    && Integer.valueOf(1).equals(amp(pupil, mg)) && Integer.valueOf(3).equals(amp(pupil, tg)),
+                    l + " " + fx(pupil));
+            clearFx(pupil);
+            MobEffectInstance m15b = bought(pupil, mg, 1);
+            DojoRoomEffects.apply(pupil);
+            l = DojoRoomEffects.hudLines(pupil);
+            line("BOOSTFIX meditation tier 2 (1.5x) against an equal bought 1.5x mastery: no meditation line",
+                    !anyMed(l) && pupil.m_21124_(mg) == m15b, l + " " + fx(pupil));
+        } finally {
+            mine.upgrades.put(DojoCatalog.TRAINING, savedTrain == null ? DojoCatalog.MAX_ROOM_TIER : savedTrain);
+            mine.upgrades.put(DojoCatalog.MEDITATION, savedMed == null ? 1 : savedMed);
+        }
         // The pill never disagrees with the effect: whenever a room line shows, the effect at the room's level is on.
         clearFx(pupil);
         DojoRoomEffects.apply(pupil);
@@ -492,10 +564,11 @@ public final class V485Fights {
         inRoom(pupil, mine);
         DojoRoomEffects.apply(pupil);
         var a = DojoRoomEffects.active(pupil);
-        line("ROOMS a disciple in the master's meditation room gets mastery x1.5 (MASTERY_GAIN amp 1)",
-                Integer.valueOf(DojoRoomEffects.MEDITATION_AMP).equals(amp(pupil, mg)) && a.meditation(), fx(pupil));
-        line("ROOMS a disciple on the master's plot with the hall maxed gets 2x TP (TP_GAIN amp 3)",
-                Integer.valueOf(DojoRoomEffects.TRAINING_AMP).equals(amp(pupil, tg)) && a.training(), fx(pupil));
+        line("ROOMS a disciple in the master's tier-1 meditation room gets mastery x1.25 (MASTERY_GAIN amp 0)",
+                Integer.valueOf(DojoRoomEffects.meditationAmp(1)).equals(amp(pupil, mg)) && a.meditation(), fx(pupil));
+        line("ROOMS a disciple on the master's plot with the hall maxed gets 3x TP (TP_GAIN amp 7)",
+                Integer.valueOf(DojoRoomEffects.trainingAmp(DojoCatalog.MAX_ROOM_TIER)).equals(amp(pupil, tg))
+                        && a.training(), fx(pupil));
         boostVsBought(mg, tg);
         // A member who runs a dojo of their own too (the case the 4.8.4 lookup missed): the plot decides.
         SparStore s = SparStore.get();
@@ -505,7 +578,7 @@ public final class V485Fights {
         inRoom(mate, mine);
         DojoRoomEffects.apply(mate);
         line("ROOMS a disciple who is also master of another dojo gets both on this master's plot (resolved by plot)",
-                Integer.valueOf(1).equals(amp(mate, mg)) && Integer.valueOf(3).equals(amp(mate, tg))
+                Integer.valueOf(0).equals(amp(mate, mg)) && Integer.valueOf(7).equals(amp(mate, tg))
                         && DojoService.dojoOf(mate) == theirs, fx(mate));
         s.bond(mate.m_20148_()).mentorUuid = "";
         s.bond(mate.m_20148_()).mentorName = "";
@@ -534,7 +607,7 @@ public final class V485Fights {
             Momentum.boostHudPulse(server, 10);
             String off = hud(player, LmHud.BOOST);
             line("BOOST off any dojo plot: no room lines (the pill hides when nothing else is boosted)", off == null
-                    || (!off.contains(DojoRoomEffects.HUD_MEDITATION) && !off.contains(DojoRoomEffects.HUD_TRAINING)),
+                    || (!off.contains("Meditation ") && !off.contains("Training hall ")),
                     String.valueOf(off) + " " + fx(player));
             inRoom(player, mine);
         });
@@ -543,7 +616,7 @@ public final class V485Fights {
             warFighters().put(pupil.m_20148_(), "probe485");
             DojoRoomEffects.apply(pupil);
             var f = DojoRoomEffects.active(pupil);
-            line("ROOMS a disciple who is fighting gets no 2x TP (the room takes back its own effect)", !f.training()
+            line("ROOMS a disciple who is fighting gets no 3x TP (the room takes back its own effect)", !f.training()
                     && f.meditation() && amp(pupil, tg) == null, fx(pupil));
         } catch (Throwable t) {
             line("ROOMS fighting disciple " + t, false);
@@ -560,17 +633,17 @@ public final class V485Fights {
             DojoRoomEffects.apply(player);
             Momentum.boostHudPulse(server, 10);
             String in = hud(player, LmHud.BOOST);
-            line("BOOST in the meditation room on a maxed plot: \"Meditation ×1.5 mastery\" and \"Training hall 2x"
-                    + " TP\"", in != null && in.contains(DojoRoomEffects.HUD_MEDITATION) && in.contains(
-                    DojoRoomEffects.HUD_TRAINING), String.valueOf(in));
+            line("BOOST in the tier-1 meditation room on a maxed plot: \"Meditation ×1.25 mastery\" and \"Training"
+                    + " hall 3x TP\"", in != null && in.contains(medLine()) && in.contains(trainLine()),
+                    String.valueOf(in));
             outOfRoom(player, mine);
         });
         later(40, () -> {
             Momentum.boostHudPulse(server, 10);
             String plot = hud(player, LmHud.BOOST);
             line("BOOST one step out of the room (still on the plot): the meditation line goes, the hall line stays",
-                    plot != null && !plot.contains(DojoRoomEffects.HUD_MEDITATION) && plot.contains(
-                            DojoRoomEffects.HUD_TRAINING), String.valueOf(plot));
+                    plot != null && !plot.contains("Meditation ") && plot.contains(trainLine()),
+                    String.valueOf(plot));
             clearFx(player);
             inRoom(player, mine);
             // Build the hall again now that the player stands on the plot (its chunks are loaded): on a fresh rig
@@ -614,8 +687,8 @@ public final class V485Fights {
         // In a bout on the own maxed plot the BOOST pill carries no training hall line.
         Momentum.boostHudPulse(player.m_20194_(), 10);
         String boost = hud(player, LmHud.BOOST);
-        line("BOOST no \"Training hall 2x TP\" in an active bout on the own plot", boost == null || !boost.contains(
-                DojoRoomEffects.HUD_TRAINING), String.valueOf(boost));
+        line("BOOST no \"Training hall 3x TP\" in an active bout on the own plot", boost == null || !boost.contains(
+                "Training hall "), String.valueOf(boost));
         later(30, () -> {
             String fight = hud(player, LmHud.FIGHT);
             line("FIGHT pill in a guarded board bout shows \"Friendly Fist saves left: 10\"", fight != null
@@ -930,8 +1003,8 @@ public final class V485Fights {
         String want = tag.contains("boost") ? LmHud.BOOST : LmHud.FIGHT;
         boolean ok = ("," + drawn + ",").contains("," + want + ",");
         String text = player == null ? "" : String.valueOf(hud(player, want));
-        boolean words = tag.contains("boost") ? text.contains(DojoRoomEffects.HUD_MEDITATION)
-                && text.contains(DojoRoomEffects.HUD_TRAINING) : text.contains("Friendly Fist saves left: 9");
+        boolean words = tag.contains("boost") ? text.contains(medLine())
+                && text.contains(trainLine()) : text.contains("Friendly Fist saves left: 9");
         return "V485 HUD CLIENT " + tag + " drew the " + want + " pill with " + (tag.contains("boost")
                 ? "the room lines" : "the saves line") + ": " + (ok && words ? "PASS" : "FAIL") + " | drew " + drawn
                 + " | " + want + " = " + text + " | " + layout;

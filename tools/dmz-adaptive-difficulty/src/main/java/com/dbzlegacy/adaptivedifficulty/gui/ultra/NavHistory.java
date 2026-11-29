@@ -186,6 +186,32 @@ public final class NavHistory {
         return prev;
     }
 
+    /**
+     * 4.8.6 (Part F): players whose current page (the top of their trail) is {@code screen} page {@code pageBase} or a
+     * paged form of it ({@code pageBase:<n>}), with that page id. The Spar Board asks this when a post leaves it.
+     */
+    public static Map<UUID, String> viewing(String screen, String pageBase) {
+        Map<UUID, String> out = new java.util.LinkedHashMap<>();
+        if (screen == null || pageBase == null) {
+            return out;
+        }
+        for (Map.Entry<UUID, Deque<String>> e : STACKS.entrySet()) {
+            Deque<String> d = e.getValue();
+            String top;
+            synchronized (d) {
+                top = d.peekFirst();
+            }
+            if (top == null) {
+                continue;
+            }
+            String[] k = split(top);
+            if (k[0].equals(screen) && UltraPickHelper.pageBase(k[1]).equals(pageBase)) {
+                out.put(e.getKey(), k[1]);
+            }
+        }
+        return out;
+    }
+
     /** Logout: the history ends with the session. */
     public static void clear(UUID player) {
         if (player != null) {
@@ -247,6 +273,13 @@ public final class NavHistory {
         fresh(u);
         record(u, "lm_selftest", "wars");
         ok &= snapshot(u).size() == 1 && previous(u, "lm_selftest", "wars") == null;
+        // 4.8.6 (Part F): who is on a page right now (the top of the trail), paged forms included.
+        fresh(u);
+        record(u, "lm_selftest", "board:1");
+        ok &= "board:1".equals(viewing("lm_selftest", "board").get(u)) && !viewing("lm_selftest", "boar").containsKey(u)
+                && !viewing("hub", "board").containsKey(u);
+        record(u, "lm_selftest", "board_accept:1");
+        ok &= !viewing("lm_selftest", "board").containsKey(u);
         TAB_PAGES.remove(key("lm_selftest", "home"));
         TAB_PAGES.remove(key("lm_selftest", "wars"));
         String result = ok ? "OK" : "FAIL " + snapshot(u);

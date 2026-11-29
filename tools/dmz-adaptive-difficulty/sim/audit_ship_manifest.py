@@ -2172,8 +2172,11 @@ def main() -> int:
     r84_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V484Rules.java")
     r84_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
     # B + C: potion effects from one class, driven by the server pulse after the bought boosts refresh.
-    check("B/C: room boosts are DMZ potion effects (MASTERY_GAIN amp 1 = 1.5x, TP_GAIN amp 3 = 2x), short and refreshed",
-          "MEDITATION_AMP = 1;" in r84_fx and "TRAINING_AMP = 3;" in r84_fx and "DURATION_TICKS = 60;" in r84_fx
+    # 4.8.6 (Part C): the flat amps (meditation 1 = 1.5x, training 3 = 2x) became per-tier tables.
+    check("B/C: room boosts are DMZ potion effects (4.8.6: amps by tier from the bought boosts' mapping), short and "
+          "refreshed",
+          "MEDITATION_MULT = {1.0, 1.25, 1.5, 2.0};" in r84_fx and "TRAINING_MULT = {1.0, 1.5, 2.0, 3.0};" in r84_fx
+          and "DURATION_TICKS = 60;" in r84_fx
           and "MainEffects.MASTERY_GAIN.get()" in r84_fx and "MainEffects.TP_GAIN.get()" in r84_fx
           and "new MobEffectInstance(effect, DURATION_TICKS, amp, false, true, true)" in r84_fx)
     check("B/C: driven from the server tick after ProgressionSystem (global boosts), not AdaptiveDifficultyMod",
@@ -2205,16 +2208,18 @@ def main() -> int:
           and "Momentum.scale(entity, scaled);" in r84_mix
           and "if (attacker != null && remainingMillis(attacker) > 0L) {" in r84_mom
           and "long next = Math.min(Math.max(0L, maxBank) * 1000L, left + Math.max(0L, perKill) * 1000L);" in r84_mom)
-    check("C: maxed training hall, own plot, not in a board bout or war, not under the death TP penalty",
-          "return member && ownPlot && trainingTier >= TRAINING_MAX_TIER && !inBout && !deathPenalty;" in r84_fx
-          and "TRAINING_MAX_TIER = DojoCatalog.MAX_ROOM_TIER;" in r84_fx
+    check("C: training hall (4.8.6: any built tier, was maxed only), own plot, not in a board bout or war, not under "
+          "the death TP penalty",
+          "return member && ownPlot && trainingTier >= 1 && !inBout && !deathPenalty;" in r84_fx
+          and "TRAINING_MAX_TIER" not in r84_fx
           and "return BoardSpar.inBout(id) || DojoWar.fighting(id);" in r84_fx
           and "DeathTpPenalty.active(p)" in r84_fx)
     check("C: a bout start takes back only the room's own TP_GAIN (no doubled spar payout from a leftover)",
           "DojoRoomEffects.boutStarted(poster);" in r84_board and "DojoRoomEffects.boutStarted(acceptor);" in r84_board)
-    check("B/C: upgrade lines say what the rooms do (57 characters at most)",
-          '"A quiet room. Members standing in it gain 1.5x mastery."' in r84_cat
-          and '"Drills and dummies. Maxed: 2x TP in your dojo, not spars."' in r84_cat)
+    check("B/C: upgrade lines say what the rooms do (57 characters at most; 4.8.6: the tier's multiplier)",
+          '"A quiet room. Members in it gain up to 2x mastery."' in r84_cat
+          and '"Drills and dummies. Up to 3x TP in your dojo, not spars."' in r84_cat
+          and '"A quiet room. Next level: "' in r84_cat and '"Drills. Next level: "' in r84_cat)
     # G: ranked gate 5, copy reads the constant.
     check("G: ranked gate is 5 and every gate line reads the constant (no 30 left in the copy)",
           "public static final int RANKED_GATE = 5;" in r84_cat
@@ -2458,8 +2463,9 @@ def main() -> int:
           and "return memberOf(p.m_20148_(), d) ? d : null;" in f85_fx
           and "return id != null && d != null && DojoService.affiliation(id, d) != null;" in f85_fx
           and "DojoService.dojoOf(p)" not in f85_fx
-          and "return member && ownPlot && trainingTier >= TRAINING_MAX_TIER && !inBout && !deathPenalty;" in f85_fx
-          and "MEDITATION_AMP = 1;" in f85_fx and "TRAINING_AMP = 3;" in f85_fx)
+          # 4.8.6 (Part C): training from tier 1, the amps by tier.
+          and "return member && ownPlot && trainingTier >= 1 && !inBout && !deathPenalty;" in f85_fx
+          and "return new Active(med ? meditationAmp(medTier) : -1, train ? trainingAmp(trainTier) : -1);" in f85_fx)
     # B1/B2: ten heals per fighter per bout.
     check("B1: up to 10 Friendly Fist heals per fighter per bout, the 11th knockdown is the KO; FF off: first is the KO;"
           " same-tick ABSORB stays",
@@ -2498,17 +2504,19 @@ def main() -> int:
     # E1/E4: HUD lines on existing elements, no new element id.
     check("E1: BOOST pill room lines from DojoRoomEffects' public query, in Momentum's once-a-second pulse",
           "com.dbzlegacy.adaptivedifficulty.dojo.DojoRoomEffects.hudLines(player)" in f85_mom
-          and 'HUD_MEDITATION = "Meditation \\u00d71.5 mastery";' in f85_fx
-          and 'HUD_TRAINING = "Training hall 2x TP";' in f85_fx
+          # 4.8.6 (Part C): the fixed lines became per-tier lines naming the multiplier really on.
+          and 'return "Meditation \\u00d7" + multText(multiplierOf(amp)) + " mastery";' in f85_fx
+          and 'return "Training hall " + multText(multiplierOf(amp)) + "x TP";' in f85_fx
           and "public static Active active(ServerPlayer p) {" in f85_fx
           and "LmHud.hide(player, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.BOOST);" in f85_mom)
     check("E1 fix: a room line only where the room effect really landed (an equal or stronger bought boost blocks it)",
           "return currentIsRoomOwn || shouldApply(currentAmp, amp);" in f85_fx
-          and "rule.meditation() && landed(p, MainEffects.MASTERY_GAIN.get(), MEDITATION_AMP, OWN_MASTERY)" in f85_fx
-          and "rule.training() && landed(p, MainEffects.TP_GAIN.get(), TRAINING_AMP, OWN_TP)" in f85_fx
+          and "landedAmp(p, MainEffects.MASTERY_GAIN.get(), rule.meditationAmp(), OWN_MASTERY)" in f85_fx
+          and "landedAmp(p, MainEffects.TP_GAIN.get(), rule.trainingAmp(), OWN_TP)" in f85_fx
           and "Active a = ruleActive(p);" in f85_fx
-          and "refresh(p, mastery, MEDITATION_AMP, OWN_MASTERY);" in f85_fx
-          and '"BOOSTFIX ' in f85_probe and f85_probe.count('line("BOOSTFIX ') == 7)
+          and "refresh(p, mastery, a.meditationAmp(), OWN_MASTERY);" in f85_fx
+          # 4.8.6: the BOOSTFIX cases re-pinned to the tier values, plus tier-1 / tier-2 cases.
+          and '"BOOSTFIX ' in f85_probe and f85_probe.count('line("BOOSTFIX ') >= 7)
     check("E4: FIGHT pill line \"Friendly Fist saves left: N\" per fighter in a guarded board bout; none when FF is off",
           '"Friendly Fist saves left: " + left' in f85_board and '"No Friendly Fist saves left"' in f85_board
           and "String saves = com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.savesLine(player);" in f85_ss
@@ -2753,6 +2761,98 @@ def main() -> int:
     check("B: probe V486BuildWarn (room, unaffected room, refit, style, banner, stale buy, blocks gone, 300 px fit)",
           v486b.exists() and "stale page buy is refused" in v486b.read_text(encoding="utf-8")
           and '"v486buildwarn".equals(set)' in read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java"))
+    print("\n--- § lm 4.8.6 C F ---")
+    c86_fx = read(SRC / "dojo/DojoRoomEffects.java")
+    c86_cat = read(SRC / "dojo/DojoCatalog.java")
+    c86_board = read(SRC / "dojo/BoardSpar.java")
+    c86_nav = read(SRC / "gui/ultra/NavHistory.java")
+    c86_ref = read(SRC / "gui/ultra/BoardRefresh.java")
+    c86_mr = read(SRC / "net/gui/MenuRefresh.java")
+    c86_client = read(SRC / "client/LmClient.java")
+    c86_st = read(SRC / "gui/ultra/UltraScreenSelfTest.java")
+    c86_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V486RoomsBoard.java")
+    c86_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    c86_f85 = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V485Fights.java")
+    c86_rules = read(ROOT / "docs/lm484-notes/rules.md")
+    # C: tier tables through the bought boosts' mapping, no new multiplier code.
+    check("C: room boost tier tables: meditation 1.25x/1.5x/2x, training 1.5x/2x/3x, amps via amplifierFor",
+          "MEDITATION_MULT = {1.0, 1.25, 1.5, 2.0};" in c86_fx and "TRAINING_MULT = {1.0, 1.5, 2.0, 3.0};" in c86_fx
+          and "return amplifierFor(multAt(MEDITATION_MULT, tier));" in c86_fx
+          and "return amplifierFor(multAt(TRAINING_MULT, tier));" in c86_fx
+          and "MEDITATION_AMP" not in c86_fx and "TRAINING_AMP" not in c86_fx and "TRAINING_MAX_TIER" not in c86_fx)
+    check("C: training hall on from tier 1; meditation keeps its tier >= 1 gate; areas, membership, bout and death "
+          "penalty exclusions unchanged",
+          "return member && ownPlot && trainingTier >= 1 && !inBout && !deathPenalty;" in c86_fx
+          and "return member && ownPlot && inRoom && meditationTier >= 1;" in c86_fx
+          and "fighting(p.m_20148_()), DeathTpPenalty.active(p));" in c86_fx)
+    check("C: the pulse feeds each room's current tier amp; shouldApply, landed, OWN_* identity and boutStarted unchanged",
+          "return new Active(med ? meditationAmp(medTier) : -1, train ? trainingAmp(trainTier) : -1);" in c86_fx
+          and "refresh(p, mastery, a.meditationAmp(), OWN_MASTERY);" in c86_fx
+          and "refresh(p, tp, a.trainingAmp(), OWN_TP);" in c86_fx
+          and "return current == null || current < amp;" in c86_fx
+          and "return currentIsRoomOwn || shouldApply(currentAmp, amp);" in c86_fx
+          and "if (p.m_21124_(effect) == mine) {" in c86_fx and c86_fx.count("p.m_21195_(effect);") == 2
+          and "takeBack(p, MainEffects.TP_GAIN.get(), OWN_TP);" in c86_fx)
+    check("C: Active carries the amp; the BOOST pill line names the multiplier really on (E1 landed rule at every tier)",
+          "public record Active(int meditationAmp, int trainingAmp) {" in c86_fx
+          and 'return "Meditation \\u00d7" + multText(multiplierOf(amp)) + " mastery";' in c86_fx
+          and 'return "Training hall " + multText(multiplierOf(amp)) + "x TP";' in c86_fx
+          and "public static int landedAmp(Integer currentAmp, boolean currentIsRoomOwn, int amp) {" in c86_fx
+          and "landedAmp(p, MainEffects.TP_GAIN.get(), rule.trainingAmp(), OWN_TP)" in c86_fx)
+    check("C: self-test pins the round-trips, every tier's amp and line, training at tiers 1-3, the tier-drop step-down",
+          "amplifierFor(1.25) != 0 || amplifierFor(1.5) != 1 || amplifierFor(2.0) != 3 || amplifierFor(3.0) != 7"
+          in c86_fx and "trainingAmp(1) != 1 || trainingAmp(2) != 3 || trainingAmp(3) != 7" in c86_fx
+          and "!trainingApplies(true, true, 1, false, false)" in c86_fx
+          and 'equals("Training hall 1.5x TP")' in c86_fx and 'equals("Meditation \\u00d71.25 mastery")' in c86_fx
+          and "landedAmp(7, true, trainingAmp(2)) != 7" in c86_fx
+          and "bad.addAll(DojoRoomEffects.selfTest());" in c86_board)
+    check("C: upgrade page lines say the next level's multiplier (one 57-character line); rules notes updated",
+          '"A quiet room. Next level: "' in c86_cat and '"Drills. Next level: "' in c86_cat
+          and "DojoRoomEffects.MEDITATION_MULT[tier + 1]" in c86_cat and "DojoRoomEffects.TRAINING_MULT[tier + 1]" in c86_cat
+          and "1.5x mastery" not in c86_cat and "Maxed: 2x TP" not in c86_cat
+          and "4.8.6" in c86_rules and "Maxed: 2x TP" not in c86_rules)
+    check("C: the Momentum max rule is untouched (base x max(effect, Momentum), never both)",
+          "return factor > e ? value / e * factor : value;" in read(SRC / "progression/Momentum.java"))
+    check("C: the 4.8.5 BOOSTFIX probe is re-pinned to the tier values with tier-1 and tier-2 cases",
+          'has(l, "Training hall 3x TP") && Integer.valueOf(7).equals(amp(pupil, tg))' in c86_f85
+          and "BOOSTFIX training tier 1 (1.5x) against an equal bought 1.5x TP" in c86_f85
+          and "BOOSTFIX tier 2: MASTERY_GAIN amp 1" in c86_f85 and "HUD_MEDITATION" not in c86_f85)
+    # F: a post that leaves the board leaves every open board.
+    check("F: NavHistory knows who is on a page now (top of the trail, paged forms included), self-tested",
+          "public static Map<UUID, String> viewing(String screen, String pageBase) {" in c86_nav
+          and "UltraPickHelper.pageBase(k[1]).equals(pageBase)" in c86_nav
+          and '"board:1".equals(viewing("lm_selftest", "board").get(u))' in c86_nav)
+    c86_hooks = c86_board.count("postGone();")
+    check("F: every removal re-sends the board: logout, the expiry sweep (on open and in the 1 s pulse), accept, unpost, "
+          "staff removal; no removal rule changed",
+          c86_hooks >= 6
+          and "if (POSTS.remove(id) != null) {\n                postGone();" in c86_board
+          and "if (POSTS.values().removeIf(p -> now - p.at() > POST_MS)) {\n            postGone();" in c86_board
+          and "POSTS.remove(acceptor.m_20148_());\n        postGone();" in c86_board
+          and "if (id != null && POSTS.remove(id) != null) {\n            postGone();" in c86_board
+          and "postGone();\n                return \"Your post is off the board.\";" in c86_board
+          and "        // 4.8.6 (Part F): an expired post leaves the open boards too, not only the next one opened.\n"
+              "        sweepExpired();" in c86_board
+          and "public static final long POST_MS = 15L * 60L * 1000L;" in c86_board
+          and "DRAFTS.remove(id);" in c86_board)
+    check("F: the refresh runs once on the next tick (tell, never execute), only for Spar Board viewers, page kept",
+          "QUEUED.compareAndSet(false, true)" in c86_ref and "server.m_6937_(new net.minecraft.server.TickTask(" in c86_ref
+          and 'NavHistory.viewing("spar", UltraDojoScreens.TAB_BOARD)' in c86_ref
+          and "UltraDojoScreens.openBoard(v, page, null)" in c86_ref
+          and "UltraPickHelper.pageIndex(e.getValue())" in c86_ref
+          and "LmGuiNetwork.sendOpen(v, packet);" in c86_ref)
+    check("F: a re-sent page is marked refreshOnly; the LM client draws it only over the same page (closed menu or "
+          "another page: dropped); self-tested at boot",
+          'public static final String KEY = "refreshOnly";' in c86_mr
+          and "GuiOpenPacket packet = MenuRefresh.mark(" in c86_ref
+          and "MenuRefresh.keep(previous == null ? null : previous.packet()," in c86_client
+          and "for (String problem : BoardRefresh.selfTest()) {" in c86_st)
+    check("probe V486RoomsBoard covers C and F and runs under v486roomsboard, v486 and the full crawl",
+          'note.accept("V486RB " + what' in c86_probe
+          and all(('"' + t + ' ') in c86_probe for t in ("TIER", "BOUGHT", "BOUT", "PENALTY", "MOMENTUM", "STEPDOWN",
+                                                         "BOARD", "PAGE", "CHEAP"))
+          and '"v486roomsboard".equals(set)' in c86_up and '"v486".equals(set)' in c86_up
+          and c86_up.count("V486RoomsBoard.run(player, this::note);") == 3 and "V486RoomsBoard.tick(" in c86_up)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
