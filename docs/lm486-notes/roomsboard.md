@@ -71,7 +71,29 @@ Branch `lm-486-roomsboard` off 988e97b6. No version bump, no manifest row (the l
 
 ## Rig
 
-RIG_RESULTS_PLACEHOLDER
+One run, set `v486roomsboard` (`-Duiprobe.only=v486roomsboard -Duiprobe.norender=1`, real probe client + stand-ins):
+**42 PASS, 0 FAIL**. Results: `docs/lm486-rig/roomsboard/uiprobe-script.txt` (copied from
+`DMZRig/results/v486-roomsboard/v486roomsboard/`). Boot self-tests OK (Ultra screen builder self-test, which now
+includes `board-refresh:`; BoardSpar self-test with the room tier pins, re-run by the probe's SELFTEST line).
+
+- C: every tier's amp and pill line (1/2/3); bought equal / stronger / weaker at every tier; the brief's examples
+  (tier-1 hall vs bought 1.5x TP: no line; tier-3 hall vs bought 2x TP: lands, "Training hall 3x TP"); a war fighter
+  loses only the room's own TP instance, a bout start never takes a bought one; the death TP penalty blocks the hall;
+  Momentum takes the max at every tier (DMZ's own effect reader: 1.25 / 1.5 / 2); a reopen (tiers 3 -> 2) on the real
+  player: the stronger room instance stays until it runs out, then within one pulse cycle amp 1 / amp 3 and the
+  "×1.5" / "2x" lines; a bought 3x over the tier-2 hall is never touched.
+- F (viewers are server-side stand-ins that opened the real board through `UltraDojoScreens.open`, which records
+  NavHistory the way a click does; the probe player is the real-client viewer): the board re-renders without the post
+  for poster logout, expiry (swept by the 1 s pulse), unpost, staff removal and accept; the accept-ask and Sparring
+  Home viewers are never re-rendered; a fresh board after the logout never shows the post; a viewer on page 2 stays
+  on page 2, then clamps to page 1 when it empties; two removals in one tick refresh once; a new post and a
+  Looking-for change refresh nothing; the probe player's re-sent page went on the wire (native client) marked
+  refreshOnly.
+
+Not verified in the rig: the client-side drop of a refreshOnly page when the player closed the menu or is on another
+page (pure rule, boot self-tested in `MenuRefresh.selfTest`; no in-game screenshot run); the updated `V485Fights` and
+`V484Rules` probes compile but were not re-run (their sets take the full bout flow); the kit change in
+`tools/ultra-gui-kit` is not compiled (needs a KaiPath base jar).
 
 ## Concept doc updates
 

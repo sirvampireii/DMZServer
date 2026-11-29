@@ -1,0 +1,50 @@
+staff=true
+V486RB SELFTEST room tiers (DojoRoomEffects), board refresh (MenuRefresh) and NavHistory.viewing self-tests: PASS | clean
+V486RB SETUP dojo LTProbe's Dojo plot 0
+V486RB TIER 1 meditation room: MASTERY_GAIN amp 0 and the pill reads "Meditation ×1.25 mastery": PASS | [Meditation ×1.25 mastery, Training hall 1.5x TP] mastery=0 tp=1
+V486RB TIER 1 training hall: TP_GAIN amp 1 and the pill reads "Training hall 1.5x TP": PASS | [Meditation ×1.25 mastery, Training hall 1.5x TP] mastery=0 tp=1
+V486RB TIER 2 meditation room: MASTERY_GAIN amp 1 and the pill reads "Meditation ×1.5 mastery": PASS | [Meditation ×1.5 mastery, Training hall 2x TP] mastery=1 tp=3
+V486RB TIER 2 training hall: TP_GAIN amp 3 and the pill reads "Training hall 2x TP": PASS | [Meditation ×1.5 mastery, Training hall 2x TP] mastery=1 tp=3
+V486RB TIER 3 meditation room: MASTERY_GAIN amp 3 and the pill reads "Meditation ×2 mastery": PASS | [Meditation ×2 mastery, Training hall 3x TP] mastery=3 tp=7
+V486RB TIER 3 training hall: TP_GAIN amp 7 and the pill reads "Training hall 3x TP": PASS | [Meditation ×2 mastery, Training hall 3x TP] mastery=3 tp=7
+V486RB BOUGHT tier 1: a bought boost equal to the room's (mastery amp 0, TP amp 1) blocks both rooms and hides both lines: PASS | [] mastery=0 tp=1
+V486RB BOUGHT tier 1: a stronger bought boost blocks both rooms and hides both lines: PASS | [] mastery=2 tp=3
+V486RB BOUGHT tier 1: a weaker bought boost is replaced by the room's amp and the room line shows: PASS | [Meditation ×1.25 mastery, Training hall 1.5x TP] mastery=0 tp=1
+V486RB BOUGHT tier 2: a bought boost equal to the room's (mastery amp 1, TP amp 3) blocks both rooms and hides both lines: PASS | [] mastery=1 tp=3
+V486RB BOUGHT tier 2: a stronger bought boost blocks both rooms and hides both lines: PASS | [] mastery=3 tp=5
+V486RB BOUGHT tier 2: a weaker bought boost is replaced by the room's amp and the room line shows: PASS | [Meditation ×1.5 mastery, Training hall 2x TP] mastery=1 tp=3
+V486RB BOUGHT tier 3: a bought boost equal to the room's (mastery amp 3, TP amp 7) blocks both rooms and hides both lines: PASS | [] mastery=3 tp=7
+V486RB BOUGHT tier 3: a stronger bought boost blocks both rooms and hides both lines: PASS | [] mastery=5 tp=9
+V486RB BOUGHT tier 3: a weaker bought boost is replaced by the room's amp and the room line shows: PASS | [Meditation ×2 mastery, Training hall 3x TP] mastery=3 tp=7
+V486RB BOUGHT training tier 1 (1.5x) against an equal bought 1.5x TP: no training line: PASS | [Meditation ×1.25 mastery] mastery=0 tp=1
+V486RB BOUGHT training tier 3 (3x) against a bought 2x TP: the room lands and shows "Training hall 3x TP": PASS | [Meditation ×1.25 mastery, Training hall 3x TP] mastery=0 tp=7
+V486RB BOUT a fighting disciple: the pulse takes back the hall's own 3x, no training line (no doubled payout), meditation stays: PASS | mastery=3 tp=null [Meditation ×2 mastery]
+V486RB BOUT a bout start takes back only the room's own TP instance, never a bought one: PASS | mastery=3 tp=3
+V486RB PENALTY under the death TP penalty: no training boost at tier 3 and no training line: PASS | [Meditation ×2 mastery] mastery=3 tp=null
+V486RB MOMENTUM banked Momentum and the meditation room take the higher of the two at every tier, never both: PASS |  t1 e=1.25 x1.1->125.0 x2.5->250.0 t2 e=1.5 x1.1->150.0 x2.5->250.0 t3 e=2.0 x1.1->200.0 x2.5->250.0
+V486RB STEPDOWN the master in their tier-3 room carries mastery amp 3 and TP amp 7 (×2, 3x): PASS | [Meditation ×2 mastery, Training hall 3x TP] mastery=3 tp=7
+V486RB STEPDOWN right after the reopen (tiers 2): the room's stronger instance stays until it runs out, the line names what is really on: PASS | [Meditation ×2 mastery, Training hall 3x TP] mastery=3 tp=7
+V486RB STEPDOWN within one pulse cycle after it ran out: mastery amp 1 and TP amp 3, the pill reads "Meditation ×1.5 mastery" and "Training hall 2x TP": PASS | [Meditation ×1.5 mastery, Training hall 2x TP] mastery=1 tp=3
+V486RB STEPDOWN a bought 3x TP over the tier-2 hall stays as it is (no line, never downgraded): PASS | mastery=1 tp=7
+V486RB BOARD logout: posted=Posted a friendly spar, no wager for 15 minutes. The fight happens in your dojo's arena.
+V486RB BOARD poster logs out: the open board of a viewer re-renders without the post, no navigation: PASS | runs 0->1 viewers 1 page sparboard
+V486RB BOARD poster logs out: the accept-ask viewer and the Sparring Home viewer are not re-rendered: PASS | [6d44f685-1618-3853-b20c-5dd2fee0c9a0]
+V486RB BOARD a board opened fresh after the poster logged out never shows the post (regression): PASS | 1499 chars
+V486RB BOARD expiry: the 15-minute post is swept by the once-a-second pulse: PASS | runs 1->2
+V486RB BOARD the post expires (15 min): the open board of a viewer re-renders without the post, no navigation: PASS | runs 1->2 viewers 2 page sparboard
+V486RB BOARD the post expires (15 min): the accept-ask viewer and the Sparring Home viewer are not re-rendered: PASS | [6d44f685-1618-3853-b20c-5dd2fee0c9a0, 3dad7a77-f3d7-33c4-ae79-c0736b05db02]
+V486RB BOARD unpost: Your post is off the board.
+V486RB BOARD the poster takes the post down: the open board of a viewer re-renders without the post, no navigation: PASS | runs 2->3 viewers 2 page sparboard
+V486RB BOARD the poster takes the post down: the accept-ask viewer and the Sparring Home viewer are not re-rendered: PASS | [6d44f685-1618-3853-b20c-5dd2fee0c9a0, 3dad7a77-f3d7-33c4-ae79-c0736b05db02]
+V486RB BOARD staff remove: true
+V486RB BOARD staff removes the post: the open board of a viewer re-renders without the post, no navigation: PASS | runs 3->4 viewers 2 page sparboard
+V486RB BOARD staff removes the post: the accept-ask viewer and the Sparring Home viewer are not re-rendered: PASS | [6d44f685-1618-3853-b20c-5dd2fee0c9a0, 3dad7a77-f3d7-33c4-ae79-c0736b05db02]
+V486RB BOARD accept: post=Posted a friendly spar, no wager for 15 minutes. The fight happens in your dojo's arena. accept=Accepted. Friendly spar in LTProbe's Dojo, ring 1. KO or the 5-minute clock decides it. Step out and you go back in the ring. bout=true
+V486RB BOARD a third player accepts the post: the open board of a viewer re-renders without it: PASS | viewers 3
+V486RB BOARD the probe player (real LM client, on the board) gets the re-sent page on the wire, marked refreshOnly (the poster now sees "You're fighting"): PASS | native=true lines ["§lYou\u0027re fighting","§7Opponent §fV486Acc","§7Where §fLTProbe\u0027s Dojo, ring 1","§7Time left §f5:00","§7Forfeiting hands the win and any wager to your opponent."]
+V486RB PAGE the pager opened page 2: sparboard:1
+V486RB PAGE a viewer on page 2 stays on page 2 when a post goes and the page still exists (5 posts): PASS | sparboard:1
+V486RB PAGE page 2 emptied (4 posts): the viewer clamps to the last page (page 1): PASS | sparboard
+V486RB CHEAP two posts gone in one tick: one refresh, not two: PASS | runs 7->8
+V486RB CHEAP a new post and a Looking-for change (no post left the board): no refresh, across a pulse: PASS | runs 8->8
+V486RB cleanup done
