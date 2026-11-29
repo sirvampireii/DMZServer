@@ -248,6 +248,10 @@ public final class UiProbe {
             if (System.getProperty("uiprobe.norender") == null) {
                 finalSteps = V485Design.FINAL;
             }
+        } else if ("v486".equals(set) || "v486challenge".equals(set)) {
+            // 4.8.6 D: the challenge page's Kind and Wants, ranked gate 3, PU challenge notice, PU bouts need no
+            // damage (some checks need ticks). The lead merges the other v486 parts into "v486".
+            V486Challenge.run(player, this::note, this::keepAll);
         } else if ("v484menus".equals(set)) {
             // 4.8.4 (H, I, J, N) alone: maxed upgrade page, tap-a-name promote, banner with no item, dojo navigation.
             V484Menus.run(player, this::note, this::keepAll);
@@ -733,6 +737,8 @@ public final class UiProbe {
         V485Fights.run(player, this::note);
         // 4.8.5 D: the dojo room design (also alone with -Duiprobe.only=v485design, with screenshots, or v485).
         V485Design.run(player, this::note);
+        // 4.8.6 D: challenge Kind / Wants, gate 3, PU bouts (also -Duiprobe.only=v486challenge or v486); tick steps.
+        V486Challenge.run(player, this::note, this::keepAll);
     }
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
@@ -4772,6 +4778,10 @@ public final class UiProbe {
         }
         // 4.8.5: V485Fights checks that need real ticks (heals, KOs, the HUD pulses).
         if (V485Fights.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.6 D: V486Challenge bouts that need real ticks (the grace, the distance grace, the clock).
+        if (V486Challenge.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         if (System.getProperty("uiprobe.norender") != null) {

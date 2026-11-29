@@ -391,12 +391,22 @@ public final class BoardSpar {
         }
         POSTS.put(id, new Post(id, p.m_7755_().getString(), d.ranked(), kind, amount, levelRange(d.range()), target,
                 t == null ? "" : t.m_7755_().getString(), System.currentTimeMillis(), d.want()));
-        String what = (d.ranked() ? "ranked" : "friendly") + " spar, " + wagerText(kind, amount);
+        String what = sparWhat(d.ranked(), d.want(), kind, amount);
         if (t != null) {
             postNotice(t, p.m_7755_().getString(), what);
             return "Challenged " + t.m_7755_().getString() + " to a " + what + ". 15 minutes to accept.";
         }
         return "Posted a " + what + " for 15 minutes. The fight happens in your dojo's arena.";
+    }
+
+    /**
+     * 4.8.6 (D): what a post or challenge offers: "friendly spar for PU training, no wager". The want is named when it
+     * isn't plain TP (PU training only on a friendly spar, since ranked spars never train it).
+     */
+    public static String sparWhat(boolean ranked, Want want, String kind, long amount) {
+        String forWhat = want == Want.POTENTIAL && !ranked ? " for PU training"
+                : want == Want.ANY ? ", open to anything" : "";
+        return (ranked ? "ranked" : "friendly") + " spar" + forWhat + ", " + wagerText(kind, amount);
     }
 
     /** 4.7.87: the Spar Board, where a challenge is accepted. */
@@ -1126,7 +1136,10 @@ public final class BoardSpar {
                             + unranked(id) + ".";
                 }
                 DRAFTS.put(id, new Draft(!d.ranked(), d.wager(), d.range(), d.want()));
-                return "Next post: " + (!d.ranked() ? "ranked" : "friendly") + ".";
+                // 4.8.6 (D): tapped on the challenge page (its arg names the page), the notice says "challenge".
+                String next = arg != null && arg.trim().toLowerCase(java.util.Locale.ROOT).startsWith("pick_challenge")
+                        ? "Next challenge: " : "Next post: ";
+                return next + (!d.ranked() ? "ranked" : "friendly") + ".";
             }
             case ACT_WAGER_SET -> {
                 int step;
@@ -1255,9 +1268,17 @@ public final class BoardSpar {
             bad.add("Friendly Fist saves: the pill counts down from 10, one line once they are spent, none when off");
         }
         bad.addAll(SparringSystem.friendlyFistSelfTest());
-        if (DojoCatalog.RANKED_GATE != 5) {
-            bad.add("ranked unlocks after 5 friendly spars");
+        if (DojoCatalog.RANKED_GATE != 3) {
+            bad.add("ranked unlocks after 3 friendly spars");
         }
+        // 4.8.6 (D): the challenge notice names the want; PU-training sessions skip the damage-exchange check.
+        if (!"friendly spar for PU training, no wager".equals(sparWhat(false, Want.POTENTIAL, "", 0L))
+                || !"friendly spar, no wager".equals(sparWhat(false, Want.TP, "", 0L))
+                || !"ranked spar, no wager".equals(sparWhat(true, Want.POTENTIAL, "", 0L))
+                || !sparWhat(false, Want.ANY, "", 0L).contains("anything")) {
+            bad.add("challenge text names the want: a friendly PU challenge reads as a spar for PU training");
+        }
+        bad.addAll(SparringSystem.activitySelfTest());
         bad.addAll(DojoRoomEffects.selfTest());
         return bad;
     }

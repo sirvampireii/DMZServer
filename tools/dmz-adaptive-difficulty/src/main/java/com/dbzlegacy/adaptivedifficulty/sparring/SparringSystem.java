@@ -1382,6 +1382,9 @@ public final class SparringSystem {
      * Prevents AFK box-farming: standing still punching still expires the move window.
      * Ki charge uses holdUntil/chargingUntil — not fake hits — so the match stays open
      * through charge-shot without idle release TP.
+     *
+     * <p>4.8.6 (D): a session where either fighter trains Potential Unlock skips the damage-exchange failure (no
+     * "Recover within" damage line, no grace from accept). Distance and movement failures are unchanged.
      */
     private static void tickActivity(ServerPlayer player, ServerPlayer partner, SparPlayerRuntime rt, long now) {
         SparPlayerRuntime pRt = runtime(partner.m_20148_());
@@ -1393,18 +1396,12 @@ public final class SparringSystem {
                 || isActivityHeld(rt, now)
                 || isActivityHeld(pRt, now);
 
-        String failure = "";
-        if (player.m_9236_() != partner.m_9236_() || player.m_20270_(partner) > MAX_SPAR_DISTANCE) {
-            failure = "fighters moved too far apart";
-        } else if (!held) {
-            boolean hitA = hasRecentOutgoingHit(rt, partner.m_7755_().getString(), now);
-            boolean hitB = hasRecentOutgoingHit(pRt, player.m_7755_().getString(), now);
-            if (!hitA || !hitB) {
-                failure = "both fighters must resume exchanging damage";
-            } else if (!hasRecentMovement(rt, now) || !hasRecentMovement(pRt, now)) {
-                failure = "both fighters must resume moving";
-            }
-        }
+        boolean apart = player.m_9236_() != partner.m_9236_() || player.m_20270_(partner) > MAX_SPAR_DISTANCE;
+        boolean hitA = !apart && !held && hasRecentOutgoingHit(rt, partner.m_7755_().getString(), now);
+        boolean hitB = !apart && !held && hasRecentOutgoingHit(pRt, player.m_7755_().getString(), now);
+        boolean potential = trainsPotentialInSession(player) || trainsPotentialInSession(partner);
+        String failure = activityFailure(apart, held, hitA, hitB, hasRecentMovement(rt, now),
+                hasRecentMovement(pRt, now), potential);
 
         if (!failure.isEmpty()) {
             handleRecoverableFailure(player, partner, rt, pRt, failure, now);
@@ -1424,6 +1421,54 @@ public final class SparringSystem {
         if (rt.momentumTier > 0 && now > rt.momentumUntil) {
             rt.momentumTier = 0;
         }
+    }
+
+    static final String FAIL_APART = "fighters moved too far apart";
+    static final String FAIL_DAMAGE = "both fighters must resume exchanging damage";
+    static final String FAIL_MOVING = "both fighters must resume moving";
+
+    /**
+     * The activity gate as a pure rule: "" when the session is fine, else the failure reason. Distance first; a ki /
+     * clash hold skips the rest; then damage exchange (skipped when {@code potential}: either fighter trains
+     * Potential Unlock in this session, 4.8.6 D), then movement, which runs where it always has: once both fighters
+     * have a recent hit.
+     */
+    static String activityFailure(boolean apart, boolean held, boolean hitA, boolean hitB, boolean movedA,
+            boolean movedB, boolean potential) {
+        if (apart) {
+            return FAIL_APART;
+        }
+        if (held) {
+            return "";
+        }
+        if (!hitA || !hitB) {
+            return potential ? "" : FAIL_DAMAGE;
+        }
+        return movedA && movedB ? "" : FAIL_MOVING;
+    }
+
+    /** 4.8.6 (D): pins for {@link #activityFailure}. */
+    public static java.util.List<String> activitySelfTest() {
+        java.util.List<String> bad = new java.util.ArrayList<>();
+        if (!FAIL_DAMAGE.equals(activityFailure(false, false, false, false, false, false, false))
+                || !FAIL_DAMAGE.equals(activityFailure(false, false, true, false, true, true, false))) {
+            bad.add("spar activity: a non-PU session with no damage exchange still fails the damage check");
+        }
+        if (!"".equals(activityFailure(false, false, false, false, false, false, true))
+                || !"".equals(activityFailure(false, false, true, false, true, true, true))) {
+            bad.add("spar activity: a PU-training session never fails the damage check");
+        }
+        if (!FAIL_APART.equals(activityFailure(true, false, false, false, false, false, true))
+                || !FAIL_APART.equals(activityFailure(true, true, true, true, true, true, false))) {
+            bad.add("spar activity: drifting apart still ends PU and non-PU sessions");
+        }
+        if (!FAIL_MOVING.equals(activityFailure(false, false, true, true, true, false, true))
+                || !FAIL_MOVING.equals(activityFailure(false, false, true, true, false, true, false))
+                || !"".equals(activityFailure(false, false, true, true, true, true, false))
+                || !"".equals(activityFailure(false, true, false, false, false, false, false))) {
+            bad.add("spar activity: the movement check and the ki/clash hold are unchanged");
+        }
+        return bad;
     }
 
     private static void handleRecoverableFailure(

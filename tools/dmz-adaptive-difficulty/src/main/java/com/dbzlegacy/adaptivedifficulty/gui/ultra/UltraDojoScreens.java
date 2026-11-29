@@ -638,12 +638,24 @@ public final class UltraDojoScreens {
         spec.send(player);
     }
 
+    /**
+     * 4.8.6 (D): the challenge page carries the same Kind and Wants buttons as Post a spar (the same draft actions,
+     * tagged with this page so the tap re-renders it, {@link #CHALLENGE_ORIGIN}); the line names kind, want and wager.
+     */
     static void openChallengePick(ServerPlayer player, int page, String notice) {
-        UltraScreenSpec spec = sub(UltraPickHelper.pageArg("pick_challenge", page), notice);
-        BoardSpar.Draft d = BoardSpar.draft(player.m_20148_());
-        spec.line(UltraStyle.LABEL + "Challenge one player to a " + (d.ranked() ? "ranked" : "friendly") + " spar with "
-                + BoardSpar.wagerText(BoardSpar.wagerKind(d.wager()), BoardSpar.wagerAmount(d.wager())) + ". To change"
-                + " that, set it on Post a spar first.");
+        UUID me = player.m_20148_();
+        UltraScreenSpec spec = sub(UltraPickHelper.pageArg(CHALLENGE_ORIGIN, page), notice);
+        BoardSpar.Draft d = BoardSpar.draft(me);
+        boolean unlocked = BoardSpar.rankedUnlocked(me);
+        List<String> text = new ArrayList<>();
+        text.add(UltraStyle.LABEL + "Challenge one player to a " + BoardSpar.sparWhat(d.ranked(), d.want(),
+                BoardSpar.wagerKind(d.wager()), BoardSpar.wagerAmount(d.wager())) + ".");
+        text.add(UltraStyle.LABEL + "Potential Unlock trains only in friendly spars, never in ranked ones.");
+        if (!unlocked) {
+            int left = DojoCatalog.RANKED_GATE - BoardSpar.unranked(me);
+            text.add(UltraStyle.LABEL + "Ranked unlocks after " + DojoCatalog.RANKED_GATE + " friendly spars: " + left
+                    + " to go.");
+        }
         List<ServerPlayer> others = new ArrayList<>();
         for (ServerPlayer o : player.m_20194_().m_6846_().m_11314_()) {
             if (o != player && DojoService.dojoOf(o) != null) {
@@ -651,10 +663,26 @@ public final class UltraDojoScreens {
             }
         }
         if (others.isEmpty()) {
-            spec.line(UltraStyle.LABEL + "Nobody online is in a dojo right now.");
+            text.add(UltraStyle.LABEL + "Nobody online is in a dojo right now.");
+        }
+        int textRows = 0;
+        for (String t : text) {
+            spec.line(t);
+            textRows += UltraStyle.wrapBody(t, UltraStyle.bodyTextFitPx(UltraStyle.MENU_W, -1)).size();
         }
         spec.buttonsAfterLines();
-        int per = 8;
+        String origin = UltraPickHelper.pageArg(CHALLENGE_ORIGIN, Math.max(0, page));
+        if (!unlocked && !d.ranked()) {
+            spec.lockedButton("Kind - Friendly");
+        } else {
+            spec.buttonLeft("do:" + BoardSpar.ACT_MODE + ":" + origin, "Kind - " + (d.ranked() ? "Ranked" : "Friendly"),
+                    UltraStyle.STYLE_NORMAL);
+        }
+        spec.buttonRight("do:" + BoardSpar.ACT_WANT + ":" + origin, "Wants - " + shortWant(d.want()),
+                UltraStyle.STYLE_NORMAL).rowGap();
+        // The 300 px budget: five text rows (a two-row challenge line, the PU note, the ranked gate) leave room for
+        // three name rows and the pager; otherwise the usual eight names.
+        int per = textRows > 4 ? 6 : 8;
         int pages = Math.max(1, (others.size() + per - 1) / per);
         int pg = Math.max(0, Math.min(page, pages - 1));
         int placed = 0;
@@ -671,9 +699,16 @@ public final class UltraDojoScreens {
         if (placed % 2 == 1) {
             spec.rowGap();
         }
-        pager(spec, "pick_challenge", pg, pages);
+        pager(spec, CHALLENGE_ORIGIN, pg, pages);
         spec.back();
         spec.send(player);
+    }
+
+    /** 4.8.6 (D): the challenge page id; as a Kind / Wants arg it says the tap came from that page. */
+    static final String CHALLENGE_ORIGIN = "pick_challenge";
+
+    static boolean fromChallenge(String arg) {
+        return arg != null && UltraPickHelper.pageBase(arg.trim().toLowerCase(Locale.ROOT)).equals(CHALLENGE_ORIGIN);
     }
 
     static void openWatch(ServerPlayer player, String notice) {
@@ -2203,6 +2238,11 @@ public final class UltraDojoScreens {
         if (board != null) {
             // 4.7.84 (SP-2): the post settings and the wager reopen Post a spar; a post that failed stays there with
             // the reason; everything else (posted, accepted, a challenge, a forfeit) goes to the board's first page.
+            // 4.8.6 (D): Kind and Wants tapped on the challenge page re-render the challenge page (its arg names it).
+            if ((BoardSpar.ACT_MODE.equals(action) || BoardSpar.ACT_WANT.equals(action)) && fromChallenge(a)) {
+                openChallengePick(p, UltraPickHelper.pageIndex(a), board);
+                return true;
+            }
             boolean compose = BoardSpar.ACT_MODE.equals(action) || BoardSpar.ACT_RANGE.equals(action)
                     || BoardSpar.ACT_WANT.equals(action) || BoardSpar.ACT_WAGER_SET.equals(action)
                     || (BoardSpar.ACT_POST.equals(action) && BoardSpar.postOf(p.m_20148_()) == null);
