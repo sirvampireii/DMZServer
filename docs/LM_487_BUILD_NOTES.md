@@ -1,0 +1,70 @@
+# LM 4.8.7 build notes
+
+An in-game changelog (key, `/lm changelog`, hub pages, one join chat line), 15 seconds to land the first hit in a spar,
+and mentor TP for PU training spars (the acceptor follows a PU post; mentor TP no longer stops at PU 30).
+
+| | |
+|---|---|
+| Branch | `lm-487` (off `main` at 92aa97ec) |
+| Manifest rows | `lm-487-changelog`, `lm-487-spar-first-hit-grace`, `lm-487-pu-mentor-tp-maxed`; checks in the `§ lm 4.8.7 A`, `B`, `C` blocks of `sim/audit_ship_manifest.py` |
+| Probes | `V487Changelog`, `V487Grace`, `V487Mentor`; all with `-Duiprobe.only=v487`, each alone with `v487changelog`, `v487grace`, `v487mentor` |
+| Part notes | `docs/lm487-notes/` (`changelog.md` A, `grace.md` B, `mentor.md` C) |
+| Rig results | `docs/lm487-rig/` (`changelog/`, `grace/`, `mentor/`, `all/` the combined run, `older-sets/`) |
+
+Part A was built by an agent on `lm-487-changelog`; Parts B and C by the lead on `lm-487-grace`; both merged here.
+
+## What shipped
+
+- **A. In-game changelog.** Built-in `assets/legacymechanics/changelog/changelog.json` (releases 4.8.5, 4.8.6, 4.8.7)
+  plus staff overrides in `config/legacymechanics/changelog/entries/*.json` (same id replaces, `hidden` hides,
+  `/lm changelog reload`). Hub pages What's new (list), version notes and categories; a What's new tile on hub More;
+  the "Open the LM changelog" key (Controls > Legacy Mechanics, unbound by default); `/lm changelog [version | search
+  <text>]`, staff `reload`, `status`, `notice <player>`, `forget <player>`. One clickable chat line at the first login
+  after an update (5 s after login, real players only, never a menu). Anti-rot audit: every manifest row introduced at
+  4.8.5 or newer needs a changelog release, and no entry may name a version newer than the jar.
+- **B. First-hit grace.** A damage lapse before either fighter has landed a hit gets 15 s (`sparFirstHitGraceMs`); once
+  a hit lands the 6 s grace applies (a running 15 s grace drops to 6 s from the hit). Distance 4 s, movement, PU
+  exemption and the 5-minute timeout unchanged.
+- **C. Mentor TP for PU spars.** Accepting a PU post trains the acceptor (no opt-out; ranked never trains). Mentor TP
+  (50 per event) pays for every event that passes the gates, even when the earner's PU is at 30; no PU accrues then.
+  The level-up bonus is unchanged.
+
+## Deviations and things to know
+
+- **A** (details in `changelog.md`): menu copy uses " - " for the em dashes in the seed text (menus are ASCII);
+  version notes step through pages with one button row ("Previous / Next page", "Newer: x" / "Older: x" at the ends);
+  list pages hold at most two releases with three changes each ("+N more in the notes") to keep 300 px; search and
+  category filters are page ids (one extra registry entry `changelog:categories:*`); the menu's standard Close is used.
+- **B:** the brief's "once the first hit lands the 6 s grace applies" needed one rule the brief did not spell out: a
+  one-sided first hit leaves the failure reason unchanged, so the running 15 s grace is cut to 6 s from that hit
+  (never lengthened).
+- **C:** the mentor call moved from just after `calculatePoints` to just before it (pure), so it precedes all accrual
+  as the audit pin asks. Older pins that encoded "each fighter's own want" (4.8.6 D, 4.7.68 audit checks;
+  V486Challenge's three PU checks) now follow the new accept rule.
+- **Probes:** V486Challenge's no-damage plain bout now expects the 15 s first-hit grace. The rig cannot drive a
+  two-sided exchange (a stand-in takes no hits through the damage path); the pure-rule self-tests pin those cases.
+- `ConfigFieldHelp.class` re-baselined in `reference/prestige-shop-228.1/` for the merged help lines (A's four, B's one).
+
+## Verification
+
+Per the owner's rule, only the edited menus (the three changelog pages, the hub More tile, the bout result's Potential
+Unlock line) and the changed flows were checked.
+
+- build.sh: every audit passes, including `§ lm 4.8.7 A` (17), `B` (7) and `C` (8).
+- Parts alone: `v487changelog` 32/0 (with screenshots, real key press on the client), `v487grace` 11/0,
+  `v487mentor` on the Part C jar, `v486challenge` 26/0 on the Part C jar, `v486` 128/0 on the Part A jar.
+- On the final merged jar: combined `v487` **53 / 0** (`all/`), `v485` **98 / 0**, `v484` **151 / 0** (`older-sets/`).
+- Not verified: a real relog across a restart for the join notice; clicking the chat line in the client; Mohist's
+  command bridge; live `/lm admin reload` of the new settings; the mentor subtitle on a real client; world PvP outside a
+  session; a real two-sided exchange and a real "Recover within 15s" chat line (the probe player has the HUD).
+
+## Deploy (when the owner asks)
+
+Upload the 4.8.7 jar to the server `mods/` and the modpack together (clients must match exactly), full restart, then
+confirm the boot line (4.8.7). Every player sees the join notice once at their next login. No live config edits: the
+new defaults ship in the jar and the override folder is empty.
+
+## Final jar
+
+`LegacyMechanics-4.8.7.jar`, SHA-256 `6e4f2568aca2416f64a890d819d4e21332bd1ebc340c2f7f16c838f4acf5f077`. Version 4.8.7 in
+`AdaptiveDifficultyMod.VERSION`, mods.toml, MANIFEST.MF and plugin.yml.
