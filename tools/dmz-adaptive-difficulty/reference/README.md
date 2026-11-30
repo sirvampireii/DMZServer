@@ -705,3 +705,6 @@ unchanged.
 `ConfigFieldHelp` re-baselined from the 4.8.6 Part A build: the `requireLmClient` help line is gone with the config
 field (the LM client is required with no toggle). Text only: no price, wallet, favor or purchase logic changed. The
 other 24 are unchanged.
+
+`ConfigFieldHelp` re-baselined from the 4.8.7 Part B build: one new help line (`sparFirstHitGraceMs`, the 15 s
+first-hit grace). The other 24 are unchanged.

@@ -2915,6 +2915,37 @@ def main() -> int:
     check("D: probe V486Challenge (set v486challenge, also in v486 and the full crawl)",
           d486_probe.exists() and '"v486challenge".equals(set)' in d486_up and "V486Challenge.run(" in d486_up
           and "V486Challenge.tick(" in d486_up)
+    print("\n--- § lm 4.8.7 B ---")
+    b487_sys = read(SRC / "sparring/SparringSystem.java")
+    b487_board = read(SRC / "dojo/BoardSpar.java")
+    b487_cfg = read(SRC / "config/DifficultyConfig.java")
+    b487_rule = _after(b487_sys, "static long graceMsFor(").split("\n    }\n", 1)[0]
+    b487_fail = _after(b487_sys, "private static void handleRecoverableFailure(").split("\n    }\n", 1)[0]
+    b487_land = _after(b487_sys, "private static boolean landedSinceStart(").split("\n    }\n", 1)[0]
+    check("manifest lm-487-spar-first-hit-grace row", "lm-487-spar-first-hit-grace" in manifest)
+    check("B: first-hit grace 15 s (constant + sparFirstHitGraceMs config, read through cfgMs); session 6 s and distance 4 s unchanged",
+          "public static final long FIRST_HIT_GRACE_PERIOD_MS = 15_000L;" in b487_sys
+          and "cfgMs(DifficultyConfig.get().sparFirstHitGraceMs, FIRST_HIT_GRACE_PERIOD_MS)" in b487_sys
+          and "public long sparFirstHitGraceMs = 15000L;" in b487_cfg
+          and "SESSION_GRACE_PERIOD_MS = 6000L;" in b487_sys and "DISTANCE_GRACE_PERIOD_MS = 4000L;" in b487_sys
+          and "public long sparSessionGraceMs = 6000L;" in b487_cfg)
+    check("B: the grace pick: distance -> 4 s; damage before the first hit -> 15 s; damage after a hit or movement -> 6 s",
+          'if (reason != null && reason.contains("far")) {\n            return distanceMs;' in b487_rule
+          and "if (FAIL_DAMAGE.equals(reason) && !firstHitLanded) {\n            return firstHitMs;" in b487_rule
+          and "return sessionMs;" in b487_rule
+          and "graceMsFor(reason, firstHit, DISTANCE_GRACE_PERIOD_MS, firstHitGraceMs(), sessionGraceMs())" in b487_fail
+          and "landedSinceStart(rt, partner) || landedSinceStart(pRt, player)" in b487_fail)
+    check("B: a hit counts as the first hit only when landed on this partner since the session started",
+          "rt.lastOutAt >= rt.startAt" in b487_land and "rt.lastOutPartner.equalsIgnoreCase(name)" in b487_land)
+    check("B: once the first hit lands during the 15 s grace, the remaining grace drops to the 6 s one (never longer)",
+          "} else if (rt.graceUntil > now + graceMs) {" in b487_fail)
+    check("B: the self-test pins the grace pick and runs at boot",
+          "public static java.util.List<String> graceSelfTest()" in b487_sys
+          and "bad.addAll(SparringSystem.graceSelfTest());" in b487_board)
+    b487_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("B: probe V487Grace (set v487grace, also in v487)",
+          (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V487Grace.java").exists()
+          and '"v487grace".equals(set)' in b487_up and "V487Grace." in b487_up)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
@@ -5802,12 +5833,15 @@ def main() -> int:
     check("timers: melee 8000, grace 6000, distance grace 4000, post-clash hold 6000; 30s / 5-min gates unchanged",
           "MELEE_HIT_ACTIVITY_WINDOW_MS = 8000L;" in sp_sys and "SESSION_GRACE_PERIOD_MS = 6000L;" in sp_sys
           and "DISTANCE_GRACE_PERIOD_MS = 4000L;" in sp_sys and "POST_CLASH_HOLD_MS = 6000L;" in sp_sys
-          and "MIN_COUNTED_SESSION_MS = 30_000L;" in sp_sys and "STREAK_MIN_SESSION_MS = 300_000L;" in sp_sys)
+          and "MIN_COUNTED_SESSION_MS = 30_000L;" in sp_sys and "STREAK_MIN_SESSION_MS = 300_000L;" in sp_sys
+          and "FIRST_HIT_GRACE_PERIOD_MS = 15_000L;" in sp_sys)
     check("timers are DifficultyConfig spar*Ms fields with help lines (config GUI Sparring section)",
           all(f"public long {f}" in sp_cfg and f"{f}=" in sp_help for f in (
               "sparMeleeHitWindowMs", "sparKiHitWindowMs", "sparMovementWindowMs", "sparSessionGraceMs",
+              "sparFirstHitGraceMs",
               "sparClashHoldMs", "sparPostClashHoldMs", "sparComboTimeoutMs", "sparMomentumDurationMs"))
-          and "public long sparMeleeHitWindowMs = 8000L;" in sp_cfg and "public long sparSessionGraceMs = 6000L;" in sp_cfg)
+          and "public long sparMeleeHitWindowMs = 8000L;" in sp_cfg and "public long sparSessionGraceMs = 6000L;" in sp_cfg
+          and "public long sparFirstHitGraceMs = 15000L;" in sp_cfg)
     check("stun / clash pause: Status.isStunned or any clash freezes the pair; expiry skipped; no faked stamps",
           "status.isStunned()" in sp_sys and "isStunned(player) || isAnyClashing(player.m_20148_())" in sp_frz
           and "rt.pairFrozenAt > 0L || pRt.pairFrozenAt > 0L" in sp_act

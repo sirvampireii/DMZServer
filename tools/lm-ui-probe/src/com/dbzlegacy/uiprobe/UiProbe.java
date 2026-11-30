@@ -270,6 +270,12 @@ public final class UiProbe {
         } else if ("v486buildwarn".equals(set)) {
             // 4.8.6 B: dojo upgrades, the style page and the banner picker warn before destroying the master's builds.
             V486BuildWarn.run(player, this::note, this::keepAll);
+        } else if ("v487".equals(set)) {
+            // 4.8.7: every V487 set together (each part adds its line here; the lead merges them).
+            pendingV487Grace = () -> V487Grace.run(player, this::note);
+        } else if ("v487grace".equals(set)) {
+            // 4.8.7 B: the spar first-hit grace (bouts need ticks).
+            V487Grace.run(player, this::note);
         } else if ("v486challenge".equals(set)) {
             // 4.8.6 D: the challenge page's Kind and Wants, ranked gate 3, PU challenge notice, PU bouts need no
             // damage (some checks need ticks). The lead merges the other v486 parts into "v486".
@@ -773,10 +779,14 @@ public final class UiProbe {
         // 4.8.6 D: challenge Kind / Wants, gate 3, PU bouts (also -Duiprobe.only=v486challenge or v486); tick steps.
         // Started after V486RoomsBoard's tick steps finish: that probe ends by staff-cancelling the probe player's bout.
         pendingV486Challenge = () -> V486Challenge.run(player, this::note, this::keepAll);
+        // 4.8.7 B: the spar first-hit grace (also -Duiprobe.only=v487grace or v487); after V486Challenge's bouts.
+        pendingV487Grace = () -> V487Grace.run(player, this::note);
     }
 
     /** 4.8.6: V486Challenge waits for V486RoomsBoard in the combined set and the crawl (see the tick chain). */
     private Runnable pendingV486Challenge;
+    /** 4.8.7 B: V487Grace waits for V486Challenge's bouts in the combined set and the crawl. */
+    private Runnable pendingV487Grace;
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
     /** Registry pages a fresh probe account cannot reach (the page needs state the crawl does not make). */
@@ -4830,6 +4840,17 @@ public final class UiProbe {
         }
         // 4.8.6 D: V486Challenge bouts that need real ticks (the grace, the distance grace, the clock).
         if (V486Challenge.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.7 B in the combined set / crawl: starts once V486Challenge's bouts are done (both use the probe player's ring).
+        if (pendingV487Grace != null) {
+            Runnable r = pendingV487Grace;
+            pendingV487Grace = null;
+            r.run();
+            return;
+        }
+        // 4.8.7 B: V487Grace bouts that need real ticks (the first-hit grace, the 6 s grace, the distance grace).
+        if (V487Grace.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         if (System.getProperty("uiprobe.norender") != null) {

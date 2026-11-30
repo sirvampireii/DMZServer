@@ -1312,6 +1312,7 @@ public final class BoardSpar {
             bad.add("challenge text names the want: a friendly PU challenge reads as a spar for PU training");
         }
         bad.addAll(SparringSystem.activitySelfTest());
+        bad.addAll(SparringSystem.graceSelfTest());
         bad.addAll(DojoRoomEffects.selfTest());
         return bad;
     }

@@ -614,7 +614,7 @@ public final class V486Challenge {
         });
     }
 
-    /** A plain friendly bout (both TP) with no damage still ends on the grace, about 9 s after accept. */
+    /** A plain friendly bout (both TP) with no damage still ends on the grace: since 4.8.7 the 15 s first-hit grace. */
     private static void plainBout() {
         UUID me = player.m_20148_();
         BoardSpar.setDraft(me, false, 0);
@@ -632,7 +632,7 @@ public final class V486Challenge {
         }
         place(f2, bout.cx + 6, bout.cz);
         final long[] endedAt = {-1L};
-        for (int i = 1; i <= 15; i++) {
+        for (int i = 1; i <= 20; i++) {
             later(20, () -> {
                 if (endedAt[0] < 0 && ended(bout)) {
                     endedAt[0] = System.currentTimeMillis() - boutAt;
@@ -645,8 +645,8 @@ public final class V486Challenge {
             });
         }
         later(1, () -> {
-            line("PLAIN a non-PU friendly bout with no damage still ends on the grace (no change for everyone else)",
-                    endedAt[0] > 0 && endedAt[0] <= 12_000L && resultText(player.m_20148_()).contains("time ran out"),
+            line("PLAIN a non-PU friendly bout with no damage still ends on the 15 s first-hit grace (4.8.7)",
+                    endedAt[0] >= 13_500L && endedAt[0] <= 17_500L && resultText(player.m_20148_()).contains("time ran out"),
                     "ended " + endedAt[0] + " ms after accept | " + resultText(player.m_20148_()));
             cleanup();
         });
