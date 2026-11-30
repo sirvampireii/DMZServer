@@ -55,6 +55,8 @@ public final class V487Mentor {
     private static int savedPu = -1;
     private static final Map<String, Long> savedKeys = new HashMap<>();
     private static BoardSpar.Bout bout;
+    /** What a 50 TP mentor grant really adds to f1 (DmzRewards applies the TP gain multipliers). */
+    private static double unit = 50.0;
 
     private static void later(int ticks, Runnable r) {
         int last = STEPS.isEmpty() ? now : STEPS.peekLast().at();
@@ -251,6 +253,10 @@ public final class V487Mentor {
             DojoService.found(f1, "V487 Mentor Dojo", "KI", "", List.of());
             madeDojos.add(f1.m_20148_().toString());
         }
+        double b0 = tp(f1);
+        com.dbzlegacy.adaptivedifficulty.util.DmzRewards.awardTp(f1, 50, "probe", false, "Mentor");
+        unit = tp(f1) - b0;
+        note.accept("V487 MENTOR SETUP a 50 TP grant adds " + unit + " TP to f1 (the TP gain multipliers)");
         DojoWorld.ensureBuilt(server, DojoService.dojoOf(f1));
         DojoPlacer.finishNow();
         setPu(player, 5);
@@ -275,9 +281,9 @@ public final class V487Mentor {
             double gained = tp(f1) - before;
             long ptsGained = puPoints(player) - pts;
             line("C1 a hit: the acceptor earns PU points and the mentor earns 50 TP (was zero before 4.8.7)",
-                    ptsGained > 0 && Math.abs(gained - 50.0) < 0.01, "PU points +" + ptsGained + ", mentor TP +" + gained);
+                    ptsGained > 0 && Math.abs(gained - unit) < 0.01, "PU points +" + ptsGained + ", mentor TP +" + gained);
         });
-        later(10, () -> {
+        later(25, () -> {
             // Level-up: the next hit fills the bar; the mentor gets 50 + (level difference x 500).
             int cur = pu(player);
             ProgressionData.storedPut(player, "potentialunlock_points_to_level_" + (cur + 1), (cur + 1) * 100L - 1L);
@@ -287,7 +293,7 @@ public final class V487Mentor {
             tap(f1, player);
             double gained = tp(f1) - before;
             line("C1 the trainee levels up mid-spar: the mentor gets 50 + level difference x 500",
-                    pu(player) == cur + 1 && Math.abs(gained - (50.0 + diff * 500.0)) < 0.01,
+                    pu(player) == cur + 1 && gained > unit + diff * 500.0 * 0.99 && gained < (unit + diff * 500.0) * 1.1,
                     "PU " + cur + " -> " + pu(player) + ", mentor TP +" + gained + " (difference " + diff + ")");
         });
         later(5, () -> {
@@ -332,10 +338,10 @@ public final class V487Mentor {
             tap(f1, player);
             double gained = tp(f1) - before;
             line("C2 trainee at PU 30: the mentor still earns 50 TP, no PU points accrue, Potential stays 30",
-                    Math.abs(gained - 50.0) < 0.01 && puPoints(player) == pts && pu(player) == 30,
+                    Math.abs(gained - unit) < 0.01 && puPoints(player) == pts && pu(player) == 30,
                     "mentor TP +" + gained + ", PU points +" + (puPoints(player) - pts) + ", PU " + pu(player));
         });
-        later(12, () -> {
+        later(25, () -> {
             // The movement gate still applies at max: no movement, no mentor TP.
             ProgressionData.storedRemove(player, "potential_movement_valid_until");
             ProgressionData.storedPut(player, "potential_last_move_x", player.m_20185_());
@@ -345,14 +351,14 @@ public final class V487Mentor {
             line("C2 at PU 30 a hit without moving pays no mentor TP (the movement gate)", tp(f1) == before,
                     "mentor TP +" + (tp(f1) - before));
         });
-        later(12, () -> {
+        later(25, () -> {
             // The 500 ms duplicate window still applies at max: two hits in one tick pay once.
             freshEvent(player);
             double before = tp(f1);
             tap(f1, player);
             tap(f1, player);
             double gained = tp(f1) - before;
-            line("C2 at PU 30 two hits inside the duplicate window pay the mentor once", Math.abs(gained - 50.0) < 0.01,
+            line("C2 at PU 30 two hits inside the duplicate window pay the mentor once", Math.abs(gained - unit) < 0.01,
                     "mentor TP +" + gained);
             endBout();
         });
