@@ -52,6 +52,11 @@ final class UiClient {
         if (s.startsWith("uiquit")) {
             done = true;
             Minecraft.m_91087_().m_91395_();
+        } else if (s.startsWith("uikeypress ")) {
+            // 4.8.7 A: bind the named LM key, press it the way the keyboard does, report what opened.
+            e.setCanceled(true);
+            keyCue = s.substring(11).trim();
+            keyStep = 0;
         } else if (s.startsWith("uiclick ")) {
             e.setCanceled(true);
             pendingClick = s.substring(8).trim();
@@ -120,6 +125,10 @@ final class UiClient {
     static final java.util.Set<String> POPUPS = java.util.Set.of("LineagePlateScreen");
 
     private String pendingClick;
+    /** 4.8.7 A: the key named by a "uikeypress" cue, the step it is on, and the ticks left to wait. */
+    private String keyCue;
+    private int keyStep, keyWait;
+    private String keyInfo = "";
     /** 4.8.4: a pending in-world shot (no menu open) and the frames to wait before it. */
     private String worldShot;
     private int worldWait;
@@ -153,6 +162,57 @@ final class UiClient {
     static boolean lmScreen(Screen s) {
         String n = s == null ? "" : s.getClass().getName();
         return n.contains("legacymechanics") || n.contains("adaptivedifficulty.client");
+    }
+
+    /**
+     * 4.8.7 A: the "uikeypress" cue. Read the key's Controls entry (name, category, default), bind it to F7 for the test,
+     * press it through vanilla's key path ({@code KeyMapping.click}), wait for the menu, report it as "uikeyrec ...",
+     * then unbind it again (nothing is saved to options.txt).
+     */
+    private void keyTick(Minecraft mc) {
+        net.minecraft.client.KeyMapping km = null;
+        for (net.minecraft.client.KeyMapping k : mc.f_91066_.f_92059_) {
+            if (k.m_90860_().equals(keyCue)) {
+                km = k;
+            }
+        }
+        if (km == null) {
+            keyReport(mc, "missing name=" + keyCue);
+            return;
+        }
+        if (keyStep == 0) {
+            keyInfo = "name=" + km.m_90860_() + " | cat=" + km.m_90858_() + " | defaultUnbound="
+                    + (km.m_90861_().m_84873_() == -1) + " | unbound=" + km.m_90862_();
+            mc.m_91152_(null);
+            com.mojang.blaze3d.platform.InputConstants.Key f7 =
+                    com.mojang.blaze3d.platform.InputConstants.m_84827_(GLFW.GLFW_KEY_F7, 0);
+            km.m_90848_(f7);
+            net.minecraft.client.KeyMapping.m_90854_();
+            net.minecraft.client.KeyMapping.m_90835_(f7);
+            keyStep = 1;
+            keyWait = 60;
+            return;
+        }
+        Screen sc = mc.f_91080_;
+        if (keyWait-- > 0 && !(sc != null && lmScreen(sc))) {
+            return;
+        }
+        String layout = String.join(" ", nativeLayout(sc));
+        String title = sc == null ? "none" : sc.m_96636_().getString();
+        Screenshot.m_92295_(mc.f_91069_, "ui-rec-v487-key.png", mc.m_91385_(), msg -> { });
+        km.m_90848_(com.mojang.blaze3d.platform.InputConstants.f_84822_);
+        net.minecraft.client.KeyMapping.m_90854_();
+        keyReport(mc, keyInfo + " | lm=" + lmScreen(sc) + " | screen=" + title + " | notes=" + layout.contains("Notes: ")
+                + " | unboundAfter=" + km.m_90862_());
+    }
+
+    private void keyReport(Minecraft mc, String text) {
+        UiProbe.write("uiprobe-client.txt", "KEYREC " + text + "\n", true);
+        if (mc.f_91074_ != null && mc.f_91074_.f_108617_ != null) {
+            String msg = "uikeyrec " + text;
+            mc.f_91074_.f_108617_.m_246175_(msg.length() > 250 ? msg.substring(0, 250) : msg);
+        }
+        keyCue = null;
     }
 
     /** Click a native button by "label:X" or "id:substring"; logs what it did. */
@@ -370,6 +430,10 @@ final class UiClient {
             String f = pendingShot;
             pendingShot = null;
             Screenshot.m_92295_(mc.f_91069_, f, mc.m_91385_(), msg -> { });
+        }
+        if (keyCue != null && mc.f_91074_ != null) {
+            keyTick(mc);
+            return;
         }
         if (!joined) {
             if (mc.f_91080_ == null || mc.f_91073_ != null || mc.m_91265_() != null || settle++ < 40) {

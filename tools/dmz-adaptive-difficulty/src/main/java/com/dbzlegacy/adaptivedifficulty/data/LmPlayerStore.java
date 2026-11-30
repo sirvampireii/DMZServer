@@ -114,6 +114,29 @@ public final class LmPlayerStore {
         return fallback;
     }
 
+    /** 4.8.7: a text record; {@code fallback} when missing or not text. */
+    public static String getString(Entity player, String key, String fallback) {
+        return getString(root(player), key, fallback);
+    }
+
+    /** 4.8.7: a text record from {@code tag}; {@code fallback} when missing or not text. */
+    public static String getString(CompoundTag tag, String key, String fallback) {
+        if (!tag.m_128441_(key)) {
+            return fallback;
+        }
+        try {
+            if (tag.m_128425_(key, 8)) { // TAG_STRING
+                return tag.m_128461_(key);
+            }
+        } catch (Throwable ignored) {
+        }
+        return fallback;
+    }
+
+    public static void putString(Entity player, String key, String value) {
+        root(player).m_128359_(key, value == null ? "" : value);
+    }
+
     public static void putInt(Entity player, String key, int value) {
         root(player).m_128405_(key, value);
     }

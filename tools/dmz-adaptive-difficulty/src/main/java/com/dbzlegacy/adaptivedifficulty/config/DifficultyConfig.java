@@ -438,6 +438,17 @@ public final class DifficultyConfig {
     public int momentumMaxBankSeconds = 300;
     /** Form mastery multiplier from hitting difficulty mobs while time is banked (1.5 = +50%). */
     public double momentumMasteryMultiplier = 1.5;
+    // LM 4.8.7 (A): the in-game changelog (ChangelogData, ChangelogNotice, the hub's What's new pages).
+    /** The default join notice text; {@code {version}} becomes the LM version. */
+    public static final String DEFAULT_CHANGELOG_NOTICE = "Legacy Mechanics updated to {version} - see what's new";
+    /** The What's new pages, /lm changelog and the More tile. Off: they say the changelog is off. */
+    public boolean changelogEnabled = true;
+    /** One clickable chat line at the first login after an update (never a menu). */
+    public boolean changelogJoinNotice = true;
+    /** Seconds after login before the join notice is sent (0 to 600). */
+    public int changelogNoticeDelaySeconds = 5;
+    /** The join notice text; {@code {version}} becomes the LM version. */
+    public String changelogNoticeText = DEFAULT_CHANGELOG_NOTICE;
     /** Staff {@code /lm admin testgui} — opens the Ultra hub (experimental flag). */
     public boolean enableStaffCnpcTestGui = true;
     /**

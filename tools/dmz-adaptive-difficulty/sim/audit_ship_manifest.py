@@ -2915,6 +2915,147 @@ def main() -> int:
     check("D: probe V486Challenge (set v486challenge, also in v486 and the full crawl)",
           d486_probe.exists() and '"v486challenge".equals(set)' in d486_up and "V486Challenge.run(" in d486_up
           and "V486Challenge.tick(" in d486_up)
+    print("\n--- § lm 4.8.7 A ---")
+    a87_hud = read(SRC / "client/HudOverlay.java")
+    a87_cmd = read(SRC / "command/MechanicsCommands.java")
+    a87_reg = read(SRC / "gui/ultra/PageRegistry.java")
+    a87_hub = read(SRC / "gui/ultra/UltraHubScreens.java")
+    a87_scr = read(SRC / "gui/ultra/UltraChangelogScreens.java")
+    a87_data = read(SRC / "data/ChangelogData.java")
+    a87_note = read(SRC / "data/ChangelogNotice.java")
+    a87_store = read(SRC / "data/LmPlayerStore.java")
+    a87_ev = read(SRC / "event/DifficultyEvents.java")
+    a87_gui = read(SRC / "net/gui/LmGuiNetwork.java")
+    a87_cfg = read(SRC / "config/DifficultyConfig.java")
+    a87_help = read(SRC / "config/editor/ConfigFieldHelp.java")
+    a87_json_path = MOD / "src/main/resources/assets/legacymechanics/changelog/changelog.json"
+    a87_mod = read(SRC / "AdaptiveDifficultyMod.java")
+    a87_ver_m = re.search(r'VERSION = "([0-9.]+)";', a87_mod)
+    a87_ver = a87_ver_m.group(1) if a87_ver_m else "0"
+    check("manifest row lm-487-changelog (in-game changelog)", "lm-487-changelog" in manifest)
+    check("A: the changelog key is registered unbound in HudOverlay (Open the LM changelog, Legacy Mechanics) and sends"
+          " page:changelog on the hub, like the HUD key",
+          has(a87_hud, 'changelogKey = new KeyMapping("Open the LM changelog", InputConstants.Type.KEYSYM,',
+              'GLFW.GLFW_KEY_UNKNOWN, "Legacy Mechanics");', "event.register(changelogKey);",
+              "while (changelogKey.m_90859_()) {", 'LmNativeNetwork.sendAction("hub", CHANGELOG_ACTION, "{}");',
+              'static final String CHANGELOG_ACTION = "page:changelog";')
+          and ordered(a87_hud, "private static void onClientTick(", "changelogKey.m_90859_()", "openKey.m_90859_()"))
+    check("A: /lm changelog is in the command tree beside /lm hud (version, search; staff reload, status, notice, forget)",
+          has(a87_cmd, ".then(hudLiteral())", ".then(changelogLiteral())", 'Commands.m_82127_("changelog")',
+              'Commands.m_82127_("search")', 'StringArgumentType.greedyString()', 'CommandAccess.staffLiteral("reload")',
+              'CommandAccess.staffLiteral("status")', 'CommandAccess.staffLiteral("notice")',
+              'CommandAccess.staffLiteral("forget")', 'Commands.m_82129_("version", StringArgumentType.word())')
+          and a87_cmd.count("StaffAccess.denyUnlessStaff(source) == 0") >= 4
+          and "Load problems" in a87_cmd)
+    check("A: three changelog pages on the hub (list, notes, categories) are registered with parents that resolve",
+          has(a87_reg, 'p(HUB, "changelog", "What\'s new", "hub|more",',
+              'p(HUB, "changelog:categories", "Categories", "hub|changelog",',
+              'item(HUB, "changelog:categories:*", "Categories", "hub|changelog");',
+              'item(HUB, "changelog:**", "What\'s new", "hub|changelog");', '{"changelog", "hub|changelog"}')
+          and ordered(a87_reg, 'p(HUB, "changelog:categories"', 'item(HUB, "changelog:**"')
+          and has(a87_hub, "if (UltraChangelogScreens.handles(p)) {", "UltraChangelogScreens.open(player, p);"))
+    check("A: the What's new tile on hub More opens hub|changelog through the tile mapping (free third cell; staff: next"
+          " row, or the last recent-search row when two are shown)",
+          has(a87_hub, 'new HubTile(UltraChangelogScreens.PAGE, "What\'s new", UltraStyle.STYLE_NORMAL, true)',
+              'case UltraChangelogScreens.PAGE -> "page:" + UltraChangelogScreens.PAGE;',
+              "placeTileAt(spec, Map.of(), whatsNew, 2);", "placeTileAt(spec, Map.of(), whatsNew, 0);",
+              "boolean inRecentsRow = staff && whatsNew != null && recents > 3 && recents < 6;")
+          and 'PAGE = "changelog";' in a87_scr)
+    check("A: pages: list (Category, Newest, Older, notes per release, staff Add entry hint), notes (Client update /"
+          " Server-side badge, Newer / All releases / Older stepping through pages), categories (counts, Show all)",
+          has(a87_scr, '"Category"', 'tile(spec, 1, page > 0 ? "page:" + listId(category, query, 0) : null, "Newest");',
+              '"Older");', '"Notes: " + r.version()', '"Add entry: config/legacymechanics/changelog/entries/"',
+              '"Client update" + UltraStyle.LABEL + " - players needed the new mod version."',
+              '"Server-side" + UltraStyle.LABEL + " - nothing to download."', '"All releases"',
+              '"Newer: " + newer.version()', '"Older: " + older.version()', '"Show all ("',
+              '" | id " + e.id()', ".fitMenu()")
+          and "sendOpen" not in a87_scr)
+    check("A: every changelog page fits the 300 px budget and every entry one notes page (boot self-test builds them all)",
+          has(a87_scr, "int h = height(build(id, staff));", "h > UltraScreenSelfTest.HEIGHT_BUDGET_PX",
+              "entryLines(e, staff) > NOTES_LINES", "static final int LIST_LINES = 9;",
+              "static final int NOTES_LINES = 10;"))
+    check("A: loader: built-in JSON in the jar plus config/legacymechanics/changelog/entries/*.json (same id replaces,"
+          " hidden hides), a bad file is skipped with a WARN and shown in status, reloadable",
+          a87_json_path.is_file()
+          and has(a87_data, 'BUILTIN = "assets/legacymechanics/changelog/changelog.json";',
+                  'resolve("changelog").resolve("entries")', "byId.put(e.id(), e);                    // same id replaces",
+                  "if (e.hidden()) {", "public static Loaded reload() {", 'AdaptiveDifficultyMod.LOGGER.warn("[{}] changelog: {}"')
+          and "throw " not in _after(a87_data, "static Loaded load(String builtin, Path dir) {").split("\n    }\n", 1)[0])
+    check("A: settings changelogEnabled / changelogJoinNotice / changelogNoticeDelaySeconds / changelogNoticeText with help"
+          " lines (live with /lm admin reload)",
+          has(a87_cfg, "public boolean changelogEnabled = true;", "public boolean changelogJoinNotice = true;",
+              "public int changelogNoticeDelaySeconds = 5;", "public String changelogNoticeText = DEFAULT_CHANGELOG_NOTICE;")
+          and all(f"\n{k}=" in a87_help for k in ("changelogEnabled", "changelogJoinNotice",
+                                                  "changelogNoticeDelaySeconds", "changelogNoticeText")))
+    a87_login = _after(a87_ev, "public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {").split("\n    }\n", 1)[0]
+    check("A: the join notice is one clickable chat line (RUN_COMMAND /lm changelog, hover), queued after the client gate"
+          " and sent from the server tick; no menu is ever opened on the login path",
+          has(a87_note, 'KEY = "lm_changelog_seen_version";', 'COMMAND = "/lm changelog";',
+              "new ClickEvent(ClickEvent.Action.RUN_COMMAND, COMMAND)", "new HoverEvent(HoverEvent.Action.f_130831_,",
+              "player.m_213846_(c);", "markSeen(player.m_20148_(), AdaptiveDifficultyMod.VERSION);",
+              "player instanceof net.minecraftforge.common.util.FakePlayer")
+          and not any(t in a87_note for t in ("sendOpen", "GuiOpenPacket", "UltraGui.open", "MechanicsMenu.open", ".send(player)"))
+          and ordered(a87_login, "rejectWithoutClient(player)", "ChangelogNotice.onLogin(player);")
+          and not any(t in a87_login for t in ("sendOpen", "GuiOpenPacket", "UltraGui.open", "MechanicsMenu.open"))
+          and 'safePulse("changelog-notice", () -> com.dbzlegacy.adaptivedifficulty.data.ChangelogNotice.pulse(server));'
+          in a87_ev and "ChangelogNotice.onLogout(player);" in a87_ev)
+    check("A: LmPlayerStore has getString / putString in the getLong / putLong shape",
+          has(a87_store, "public static String getString(Entity player, String key, String fallback) {",
+              "public static String getString(CompoundTag tag, String key, String fallback) {",
+              "public static void putString(Entity player, String key, String value) {"))
+    check("A: ChangelogData, ChangelogNotice and the pages self-test at boot beside the tutorial self-tests",
+          ordered(a87_gui, "SparringTutorial.selfTest()", "ChangelogData.selfTest()", "ChangelogNotice.selfTest()",
+                  "UltraChangelogScreens.selfTest()"))
+    # Requirement 9, the anti-rot rule: every version a manifest row introduces from 4.8.5 on has a changelog release,
+    # and no entry names a version newer than this build.
+    def _v(s: str) -> tuple:
+        m = re.match(r"\s*(\d+)\.(\d+)\.(\d+)", s or "")
+        return tuple(int(x) for x in m.groups()) if m else (0, 0, 0)
+    try:
+        import json as _json
+        a87_json = _json.loads(a87_json_path.read_text(encoding="utf-8"))
+        a87_entries = a87_json.get("entries", [])
+    except Exception as ex:  # noqa: BLE001
+        a87_entries = []
+        check("A: the built-in changelog.json parses", False, str(ex))
+    a87_versions = {e.get("version", "") for e in a87_entries}
+    a87_needed = set()
+    for row in manifest.splitlines():
+        cols = row.split("|")
+        if not row.startswith("| ") or len(cols) < 5 or row.startswith("| ID") or row.startswith("|--"):
+            continue
+        intro = cols[-3].strip()
+        if re.match(r"\d+\.\d+\.\d+", intro) and _v(intro) >= (4, 8, 5):
+            a87_needed.add(re.match(r"\d+\.\d+\.\d+", intro).group(0))
+    a87_missing = sorted(a87_needed - a87_versions, key=_v)
+    a87_future = sorted({e.get("id", "?") for e in a87_entries if _v(e.get("version", "")) > _v(a87_ver)})
+    check("A: anti-rot: every version a manifest row introduces (4.8.5 on) has a changelog release",
+          not a87_missing and {"4.8.5", "4.8.6", "4.8.7"} <= a87_needed,
+          "missing: " + ", ".join(a87_missing) if a87_missing else "versions " + ", ".join(sorted(a87_needed, key=_v)))
+    check("A: anti-rot: no changelog entry names a version newer than AdaptiveDifficultyMod.VERSION (" + a87_ver + ")",
+          not a87_future and bool(a87_entries), ", ".join(a87_future))
+    a87_ids = {e.get("version"): set() for e in a87_entries}
+    for e in a87_entries:
+        a87_ids[e.get("version")].add(e.get("id"))
+    check("A: seed releases 4.8.5 and 4.8.6 with the brief's entry ids, and the 4.8.7 release",
+          a87_ids.get("4.8.5") == {"485-war-ring-timeout", "485-disciple-room-boosts", "485-ff-heals", "485-ff-informal",
+                                   "485-dojo-rooms", "485-dojo-hud"}
+          and a87_ids.get("4.8.6") == {"486-client-required", "486-dojo-build-warning", "486-room-boost-tiers",
+                                       "486-spar-challenge-kind-pu", "486-spar-dojo-tutorial", "486-board-post-logout"}
+          and {"487-changelog", "487-spar-first-hit-grace"} <= a87_ids.get("4.8.7", set())
+          and all(e.get("clientUpdate") is True for e in a87_entries if e.get("version") in ("4.8.5", "4.8.6", "4.8.7"))
+          and len({e.get("id") for e in a87_entries}) == len(a87_entries)
+          and all(e.get("category") in ("Difficulty", "Sparring", "Dojo", "Prestige", "Character", "Rivals",
+                                        "Progression", "HUD & Menus", "Fixes", "Admin") for e in a87_entries)
+          and all(ord(ch) < 128 for e in a87_entries for ch in e.get("title", "") + "".join(e.get("points", [])))
+          and "teleport" not in a87_json_path.read_text(encoding="utf-8").lower())
+    check("A: docs: LM_CLIENT names the key (Controls > Legacy Mechanics) and /lm changelog",
+          "Open the LM changelog" in read(ROOT / "docs/LM_CLIENT.md") and "/lm changelog" in read(ROOT / "docs/LM_CLIENT.md"))
+    a87_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("A: probe V487Changelog (set v487changelog, also in v487 and the full crawl)",
+          (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V487Changelog.java").is_file()
+          and '"v487changelog".equals(set)' in a87_up and '"v487".equals(set)' in a87_up
+          and a87_up.count("V487Changelog.run(") >= 3)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
