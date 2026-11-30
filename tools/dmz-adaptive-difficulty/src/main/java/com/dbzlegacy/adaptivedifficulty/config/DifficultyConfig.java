@@ -204,6 +204,8 @@ public final class DifficultyConfig {
     public long sparMovementWindowMs = 10_000L;
     /** Sparring: ms the pair gets to resume fighting before the session ends (4.7.17: 6000, was 4000). */
     public long sparSessionGraceMs = 6000L;
+    /** Sparring: ms a new session gives the pair to land the first hit, before the 6 s grace applies (4.8.7). */
+    public long sparFirstHitGraceMs = 15000L;
     /** Sparring: ms a reported beam or strike clash holds the session open. */
     public long sparClashHoldMs = 2500L;
     /** Sparring: ms the session stays open after a clash ends (4.7.17; covers the loser's stun). */

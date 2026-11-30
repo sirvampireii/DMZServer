@@ -37,6 +37,11 @@ public final class SparringSystem {
     public static final long PAIR_RESTART_COOLDOWN_MS = 3000L;
     public static final long SESSION_GRACE_PERIOD_MS = 6000L;
     public static final long DISTANCE_GRACE_PERIOD_MS = 4000L;
+    /**
+     * 4.8.7: ms a new session gives the pair to land the first hit. Used only for the damage-exchange failure before
+     * either fighter has landed a hit since the session started; after that the 6 s session grace applies.
+     */
+    public static final long FIRST_HIT_GRACE_PERIOD_MS = 15_000L;
     public static final long MOVEMENT_ACTIVITY_WINDOW_MS = 10_000L;
     public static final double MIN_MOVEMENT_DISTANCE = 0.35;
     public static final double MIN_MOTION_SPEED = 0.08;
@@ -93,6 +98,10 @@ public final class SparringSystem {
 
     static long sessionGraceMs() {
         return cfgMs(DifficultyConfig.get().sparSessionGraceMs, SESSION_GRACE_PERIOD_MS);
+    }
+
+    static long firstHitGraceMs() {
+        return cfgMs(DifficultyConfig.get().sparFirstHitGraceMs, FIRST_HIT_GRACE_PERIOD_MS);
     }
 
     static long clashHoldMs() {
@@ -1479,9 +1488,8 @@ public final class SparringSystem {
             String reason,
             long now
     ) {
-        long graceMs = reason != null && reason.contains("far")
-                ? DISTANCE_GRACE_PERIOD_MS
-                : sessionGraceMs();
+        boolean firstHit = landedSinceStart(rt, partner) || landedSinceStart(pRt, player);
+        long graceMs = graceMsFor(reason, firstHit, DISTANCE_GRACE_PERIOD_MS, firstHitGraceMs(), sessionGraceMs());
         if (rt.graceUntil <= 0L || !reason.equals(rt.graceReason)) {
             rt.graceUntil = now + graceMs;
             rt.graceReason = reason;
@@ -1489,6 +1497,15 @@ public final class SparringSystem {
             if (pRt != null) {
                 pRt.graceUntil = rt.graceUntil;
                 pRt.graceReason = reason;
+                pRt.graceWarned = false;
+            }
+        } else if (rt.graceUntil > now + graceMs) {
+            // 4.8.7: the first hit landed while the 15 s first-hit grace was running; from here the 6 s exchange
+            // grace applies (never longer than what was left).
+            rt.graceUntil = now + graceMs;
+            rt.graceWarned = false;
+            if (pRt != null) {
+                pRt.graceUntil = rt.graceUntil;
                 pRt.graceWarned = false;
             }
         }
@@ -1510,6 +1527,46 @@ public final class SparringSystem {
         if (now >= rt.graceUntil) {
             endSession(player, partner, reason);
         }
+    }
+
+    /**
+     * 4.8.7: the grace a recoverable failure gets. Distance: 4 s. Damage exchange before either fighter has landed a
+     * hit since the session started: the first-hit grace (15 s). Anything else (damage after a hit, movement): 6 s.
+     */
+    static long graceMsFor(String reason, boolean firstHitLanded, long distanceMs, long firstHitMs, long sessionMs) {
+        if (reason != null && reason.contains("far")) {
+            return distanceMs;
+        }
+        if (FAIL_DAMAGE.equals(reason) && !firstHitLanded) {
+            return firstHitMs;
+        }
+        return sessionMs;
+    }
+
+    /** 4.8.7: has this fighter landed a hit on {@code partner} since the session started (stamps already kept). */
+    private static boolean landedSinceStart(SparPlayerRuntime rt, ServerPlayer partner) {
+        if (rt == null || partner == null || rt.startAt <= 0L) {
+            return false;
+        }
+        String name = partner.m_7755_().getString();
+        return rt.lastOutAt >= rt.startAt && name != null && rt.lastOutPartner.equalsIgnoreCase(name);
+    }
+
+    /** 4.8.7: pins for {@link #graceMsFor}. */
+    public static java.util.List<String> graceSelfTest() {
+        java.util.List<String> bad = new java.util.ArrayList<>();
+        long d = DISTANCE_GRACE_PERIOD_MS, f = FIRST_HIT_GRACE_PERIOD_MS, s = SESSION_GRACE_PERIOD_MS;
+        if (graceMsFor(FAIL_DAMAGE, false, d, f, s) != 15_000L) {
+            bad.add("spar grace: a damage lapse before the first hit gets 15 s");
+        }
+        if (graceMsFor(FAIL_DAMAGE, true, d, f, s) != 6000L || graceMsFor(FAIL_MOVING, true, d, f, s) != 6000L
+                || graceMsFor(FAIL_MOVING, false, d, f, s) != 6000L) {
+            bad.add("spar grace: a damage lapse after the first hit, or a movement lapse, gets 6 s");
+        }
+        if (graceMsFor(FAIL_APART, false, d, f, s) != 4000L || graceMsFor(FAIL_APART, true, d, f, s) != 4000L) {
+            bad.add("spar grace: drifting apart gets 4 s, before or after the first hit");
+        }
+        return bad;
     }
 
     private static boolean hasRecentOutgoingHit(SparPlayerRuntime rt, String partnerName, long now) {

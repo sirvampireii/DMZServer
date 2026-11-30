@@ -39,6 +39,7 @@ sparMeleeHitWindowMs=Milliseconds after a landed melee hit that a sparring fight
 sparKiHitWindowMs=Milliseconds after a landed ki or beam hit that a sparring fighter still counts as fighting.
 sparMovementWindowMs=Milliseconds after real movement that a sparring fighter still counts as moving.
 sparSessionGraceMs=Milliseconds a sparring pair gets to start fighting again before the session ends.
+sparFirstHitGraceMs=Milliseconds a new spar gives the pair to land the first hit before the session ends.
 sparClashHoldMs=Milliseconds a beam or strike clash keeps a sparring session open after it is last seen.
 sparPostClashHoldMs=Milliseconds a sparring session stays open after a clash ends, so the loser can recover from the stun.
 sparComboTimeoutMs=Milliseconds between hits before a sparring combo resets. Paused while the fighter is stunned or clashing.

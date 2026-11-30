@@ -712,3 +712,9 @@ other 24 are unchanged.
 `changelogJoinNotice`, `changelogNoticeDelaySeconds`, `changelogNoticeText`) in the text block. Text only: no price,
 wallet, favor or purchase logic changed. The other 24 are unchanged. (Part B adds its own help line; the lead
 re-baselines again after merging.)
+
+`ConfigFieldHelp` re-baselined from the 4.8.7 Part B build: one new help line (`sparFirstHitGraceMs`, the 15 s
+first-hit grace). The other 24 are unchanged.
+
+`ConfigFieldHelp` re-baselined again from the merged 4.8.7 build (Part A's four help lines plus Part B's
+`sparFirstHitGraceMs` line). The other 24 are unchanged.

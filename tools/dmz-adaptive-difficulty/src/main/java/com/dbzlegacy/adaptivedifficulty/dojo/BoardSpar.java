@@ -497,9 +497,10 @@ public final class BoardSpar {
         b.wagerKind = post.wagerKind() == null ? "" : post.wagerKind();
         b.wager = post.wager();
         b.startAt = System.currentTimeMillis();
-        // Potential Unlock opt-ins as each fighter has them at accept time (ranked spars never train it).
+        // Potential Unlock: the poster trains on their own post's Wants; the acceptor trains when the post is a PU post
+        // or their own draft is PU (accepting a PU post means training PU; 4.8.7 C). Ranked spars never train it.
         b.potentialA = !b.ranked && post.want() == Want.POTENTIAL;
-        b.potentialB = !b.ranked && draft(acceptor.m_20148_()).want() == Want.POTENTIAL;
+        b.potentialB = acceptorTrainsPu(b.ranked, post.want(), draft(acceptor.m_20148_()).want());
         double[] c = DojoWorld.ringCenter(host, arena);
         b.cx = c[0];
         b.cz = c[1];
@@ -1255,6 +1256,15 @@ public final class BoardSpar {
         return (s / 60L) + ":" + String.format(java.util.Locale.ROOT, "%02d", s % 60L);
     }
 
+    /**
+     * 4.8.7 C: does the acceptor train Potential Unlock in this bout? Yes when the post is a PU post (accepting it
+     * means training PU; there is no opt-out, a player who does not want PU accepts a TP post) or the acceptor's own
+     * draft is PU; never in a ranked spar.
+     */
+    static boolean acceptorTrainsPu(boolean ranked, Want postWant, Want acceptorWant) {
+        return !ranked && (postWant == Want.POTENTIAL || acceptorWant == Want.POTENTIAL);
+    }
+
     public static List<String> selfTest() {
         List<String> bad = new ArrayList<>();
         if (!"".equals(wagerKind(0)) || !"COINS".equals(wagerKind(1)) || !"POINTS".equals(wagerKind(wagerSteps() - 1))) {
@@ -1312,6 +1322,12 @@ public final class BoardSpar {
             bad.add("challenge text names the want: a friendly PU challenge reads as a spar for PU training");
         }
         bad.addAll(SparringSystem.activitySelfTest());
+        bad.addAll(SparringSystem.graceSelfTest());
+        if (!acceptorTrainsPu(false, Want.POTENTIAL, Want.TP) || !acceptorTrainsPu(false, Want.TP, Want.POTENTIAL)
+                || acceptorTrainsPu(false, Want.TP, Want.TP) || acceptorTrainsPu(false, Want.ANY, Want.ANY)
+                || acceptorTrainsPu(true, Want.POTENTIAL, Want.POTENTIAL)) {
+            bad.add("board spar: the acceptor trains PU on a PU post or their own PU draft, never in a ranked spar");
+        }
         bad.addAll(DojoRoomEffects.selfTest());
         return bad;
     }
