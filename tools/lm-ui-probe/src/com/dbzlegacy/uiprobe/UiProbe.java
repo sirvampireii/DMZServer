@@ -280,6 +280,10 @@ public final class UiProbe {
             V487Changelog.run(player, this::note, this::keepAll);
             pendingV487Grace = () -> V487Grace.run(player, this::note);
             pendingV487Mentor = () -> V487Mentor.run(player, this::note);
+            pendingV487Duk = () -> V487Duk.run(player, this::note);
+        } else if ("v487duk".equals(set)) {
+            // 4.8.7 D: DUK agents pass the LM client gate (needs DUK on the rig server; the agent's stay needs ticks).
+            V487Duk.run(player, this::note);
         } else if ("v487mentor".equals(set)) {
             // 4.8.7 C: mentor TP for PU training spars (bouts need ticks).
             V487Mentor.run(player, this::note);
@@ -800,6 +804,8 @@ public final class UiProbe {
         pendingV487Grace = () -> V487Grace.run(player, this::note);
         // 4.8.7 C: mentor TP for PU training spars (also -Duiprobe.only=v487mentor or v487); after V487Grace.
         pendingV487Mentor = () -> V487Mentor.run(player, this::note);
+        // 4.8.7 D: DUK agents pass the LM client gate (also -Duiprobe.only=v487duk or v487); after V487Mentor.
+        pendingV487Duk = () -> V487Duk.run(player, this::note);
     }
 
     /** 4.8.6: V486Challenge waits for V486RoomsBoard in the combined set and the crawl (see the tick chain). */
@@ -808,6 +814,8 @@ public final class UiProbe {
     private Runnable pendingV487Grace;
     /** 4.8.7 C: V487Mentor waits for V487Grace's bouts in the combined set and the crawl. */
     private Runnable pendingV487Mentor;
+    /** 4.8.7 D: V487Duk waits for V487Mentor's bouts in the combined set and the crawl. */
+    private Runnable pendingV487Duk;
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
     /** Registry pages a fresh probe account cannot reach (the page needs state the crawl does not make). */
@@ -4883,6 +4891,17 @@ public final class UiProbe {
         }
         // 4.8.7 C: V487Mentor bouts (mentor TP per hit, the maxed trainee, the gates).
         if (V487Mentor.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.7 D in the combined set / crawl: starts once V487Mentor's bouts are done.
+        if (pendingV487Duk != null) {
+            Runnable r = pendingV487Duk;
+            pendingV487Duk = null;
+            r.run();
+            return;
+        }
+        // 4.8.7 D: the DUK agent's login, stay and logout.
+        if (V487Duk.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         // 4.8.7 A: wait for the probe client's changelog key report (uikeyrec) before quitting or taking shots.

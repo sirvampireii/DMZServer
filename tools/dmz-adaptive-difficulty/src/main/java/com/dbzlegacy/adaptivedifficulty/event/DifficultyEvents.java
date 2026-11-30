@@ -264,8 +264,9 @@ public final class DifficultyEvents {
     @SubscribeEvent
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            // 4.8.6: the LM client is required, no toggle. Turn away every login whose Forge handshake lacks LM.
-            // This gate stays even with displayTest MATCH_VERSION: server-side fake players never handshake.
+            // 4.8.6: the LM client is required, no toggle. The gate stops real players without the LM client (it stays
+            // even with displayTest MATCH_VERSION, which never reaches a login). 4.8.7 (D): DUK agents pass it: they fire
+            // this event but never do the Forge network handshake, and have no client to mismatch.
             if (com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.rejectWithoutClient(player)) {
                 return;
             }
@@ -296,7 +297,8 @@ public final class DifficultyEvents {
             SparringSystem.onLogin(player);
             com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.onLogin(player);
             // 4.8.7 (A): the first login after an update queues one clickable chat line (never a menu); the pulse below
-            // sends it a few seconds later. Past the LM client gate above, so fake players never get here.
+            // sends it a few seconds later. Real players only: ChangelogNotice keys on the LM client (hasNativeClient),
+            // not on passing the gate above, since DUK agents pass it (4.8.7 D).
             com.dbzlegacy.adaptivedifficulty.data.ChangelogNotice.onLogin(player);
             ProgressionSystem.onLogin(player);
             // One-time God Ki Effects refund (4.7.22): marker-guarded, retried until DMZ attaches.

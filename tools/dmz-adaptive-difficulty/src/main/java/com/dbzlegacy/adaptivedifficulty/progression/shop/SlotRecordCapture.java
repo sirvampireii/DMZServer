@@ -47,7 +47,9 @@ public final class SlotRecordCapture {
     public static void beforeLogout(Entity entity) {
         LOGOUT_INDEX.remove();
         try {
-            if (!(entity instanceof ServerPlayer player) || player instanceof FakePlayer || StandAside.active()) {
+            // 4.8.7 (D): DUK agents too: an AgentPlayer is not a FakePlayer and has no Ultra slot record to save.
+            if (!(entity instanceof ServerPlayer player) || player instanceof FakePlayer
+                    || com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.isDukAgent(player) || StandAside.active()) {
                 return;
             }
             SlotIndex index = SlotService.index(player.m_20194_(), player.m_20148_());
@@ -78,7 +80,7 @@ public final class SlotRecordCapture {
                 return;
             }
             for (ServerPlayer player : new ArrayList<>(server.m_6846_().m_11314_())) {
-                if (player instanceof FakePlayer) {
+                if (player instanceof FakePlayer || com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.isDukAgent(player)) {
                     continue;
                 }
                 try {

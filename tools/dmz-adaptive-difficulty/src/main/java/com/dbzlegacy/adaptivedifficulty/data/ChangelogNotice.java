@@ -54,11 +54,13 @@ public final class ChangelogNotice {
     }
 
     /**
-     * Login ({@code DifficultyEvents.onLogin}, after the LM client gate, so fake players and turned-away logins never
+     * Login ({@code DifficultyEvents.onLogin}, after the LM client gate). Real players only, keyed on the LM client
+     * ({@code hasNativeClient}), not on passing the gate: DUK agents pass the gate (4.8.7 D) but have no client to show
+     * the line on, so nothing is queued or written for them. Turned-away logins never
      * reach it): queue the line when this account has not seen this version. Only a chat line is ever queued.
      */
     public static void onLogin(ServerPlayer player) {
-        if (player == null || player instanceof net.minecraftforge.common.util.FakePlayer) {
+        if (player == null || !com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.hasNativeClient(player)) {
             return;
         }
         DifficultyConfig cfg = DifficultyConfig.get();

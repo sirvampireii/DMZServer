@@ -76,8 +76,8 @@ version notes / category filter, join notice as a chat line), on LM's own native
   load problem), `notice <player>` (send the line now), `forget <player>` (online player, or an offline one through
   Forge's `UsernameCache`). `/lm help` lists `/lm changelog`; Mohist tab completion knows the two player slots.
 - **Join notice (`data/ChangelogNotice.java`, new)**: record key `lm_changelog_seen_version` in `LmPlayerStore`
-  (account UUID). `DifficultyEvents.onLogin`, after the `rejectWithoutClient` gate (fake players never get there;
-  `ChangelogNotice` also refuses a `FakePlayer`), queues the line when the stored version is missing or older
+  (account UUID). `DifficultyEvents.onLogin`, after the `rejectWithoutClient` gate (Part D: real players only,
+  keyed on the LM client with `hasNativeClient`, since DUK agents pass the gate; agents never get a notice), queues the line when the stored version is missing or older
   (`UltraVersion.compare`); the 1 s server pulse in `onServerTick` sends it once `changelogNoticeDelaySeconds` have
   passed. The line: "Legacy Mechanics updated to 4.8.7 - see what's new [Open]", the whole line clickable
   (`RUN_COMMAND /lm changelog`, hover "Click to see what changed (runs /lm changelog)"). Marked seen and flushed at

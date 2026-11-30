@@ -205,6 +205,11 @@ public final class LmNativeNetwork {
         LmGuiNetwork.handleGuiAction(msg, ctx);
     }
 
+    /*
+     * 4.8.7 (D): no DUK agent exemption is needed here. The hello (and its version check) runs only when a real network
+     * packet arrives from a connected client; a DUK agent is a server-side player that never sends one. The only gate an
+     * agent can meet is the login gate, rejectWithoutClient, which exempts it.
+     */
     private static void onServerHello(NativeHelloPacket msg, Supplier<NetworkEvent.Context> ctx) {
         NetworkEvent.Context context = ctx.get();
         ServerPlayer sender = context.getSender();
@@ -437,14 +442,74 @@ public final class LmNativeNetwork {
         return !hasLmClient;
     }
 
+    /** 4.8.7 (D): DUK's own agent check, called reflectively (LM never imports DUK code). */
+    static final String DUK_AGENTS_CLASS = "com.dmzlegacy.ultimatekey.agent.Agents";
+    static final String DUK_IS_AGENT_METHOD = "isAgent";
+    /** The resolved {@code Agents.isAgent(Entity)}; null until the first lookup. */
+    private static volatile java.lang.reflect.Method dukIsAgent;
+    /** True once a lookup failed (DUK absent or changed), so the gate never retries the lookup per login. */
+    private static volatile boolean dukLookupFailed;
+
+    /**
+     * 4.8.7 (D): true when {@code player} is a DUK agent, by DUK's own {@code Agents.isAgent(Entity)} (today exactly
+     * is it an AgentPlayer). Not {@code instanceof FakePlayer}: DUK's AgentPlayer extends ServerPlayer directly, so that
+     * check misses every agent. Any failure (DUK absent, method missing, the call throws) answers false, so an agent that
+     * cannot be detected is turned away exactly as before 4.8.7. A real network login is never an AgentPlayer (Forge
+     * builds that player from the handshake), so this cannot open the gate to a client.
+     */
+    public static boolean isDukAgent(ServerPlayer player) {
+        if (player == null) {
+            return false;
+        }
+        java.lang.reflect.Method m = dukIsAgentMethod();
+        if (m == null) {
+            return false;
+        }
+        try {
+            return Boolean.TRUE.equals(m.invoke(null, player));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** The cached {@code Agents.isAgent(Entity)}, or null when DUK is absent or the method is not there. */
+    static java.lang.reflect.Method dukIsAgentMethod() {
+        java.lang.reflect.Method m = dukIsAgent;
+        if (m != null || dukLookupFailed) {
+            return m;
+        }
+        try {
+            m = Class.forName(DUK_AGENTS_CLASS).getMethod(DUK_IS_AGENT_METHOD, net.minecraft.world.entity.Entity.class);
+            if (!java.lang.reflect.Modifier.isStatic(m.getModifiers()) || m.getReturnType() != boolean.class) {
+                dukLookupFailed = true;
+                return null;
+            }
+            dukIsAgent = m;
+            return m;
+        } catch (Throwable t) {
+            dukLookupFailed = true;
+            return null;
+        }
+    }
+
     /**
      * Disconnect a player whose Forge login handshake lacks the LM client, with the install message.
      * Returns true when the player was turned away. 4.8.6: always on, no toggle. It stays next to
-     * {@code displayTest = "MATCH_VERSION"} because it is what stops server-side fake players, which log in
-     * without any network handshake.
+     * {@code displayTest = "MATCH_VERSION"} because displayTest never reaches a login: the gate stops real players
+     * without the LM client. 4.8.7 (D): DUK agents pass it (a server-side agent has no client to mismatch; it fires
+     * the login event but never does the Forge network handshake). Every other player without the handshake, Forge
+     * FakePlayers included, is still turned away.
      */
     public static boolean rejectWithoutClient(ServerPlayer player) {
-        if (player == null || !mustReject(hasNativeClient(player))) {
+        if (player == null) {
+            return false;
+        }
+        if (isDukAgent(player)) {
+            AdaptiveDifficultyMod.LOGGER.info("[{}] LM client required: exempting DUK agent {} (no LM client)",
+                    AdaptiveDifficultyMod.MOD_ID, player.m_7755_().getString());
+            return false;
+        }
+        if (!mustReject(hasNativeClient(player))) {
             return false;
         }
         AdaptiveDifficultyMod.LOGGER.info("[{}] LM client required: turning away {} (no LM client)",

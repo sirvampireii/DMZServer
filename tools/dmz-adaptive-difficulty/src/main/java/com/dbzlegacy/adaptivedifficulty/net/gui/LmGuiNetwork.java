@@ -199,7 +199,8 @@ public final class LmGuiNetwork {
                 LmNativeNetwork.CHANNEL_ID,
                 LmNativeProtocol.PROTOCOL_VERSION,
                 com.dbzlegacy.adaptivedifficulty.config.DifficultyConfig.get().guiBackend);
-        if (!lmClient) {
+        // 4.8.7 (D): a DUK agent is in without the client by design (the gate exempts it); the exemption line says so.
+        if (!lmClient && !LmNativeNetwork.isDukAgent(player)) {
             AdaptiveDifficultyMod.LOGGER.warn(
                     "[{}] player={} is in without the Legacy Mechanics client (the login gate was bypassed): "
                             + "menus will not open for them, each one answers with the install message",

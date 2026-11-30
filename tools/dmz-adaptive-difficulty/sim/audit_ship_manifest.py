@@ -2604,12 +2604,14 @@ def main() -> int:
     check("A: the requireLmClient toggle and its help line are gone (no replacement key)",
           "public boolean requireLmClient" not in a86_cfg and "requireLmClient=" not in a86_help
           and ".requireLmClient" not in a86_ev + a86_nn + a86_gn)
-    check("A: the login gate stays and is unconditional, first in onLogin (it stops fake players that never handshake)",
+    # 4.8.7 D: the gate exempts DUK agents first (isDukAgent), then the unchanged client check.
+    check("A: the login gate stays and is unconditional, first in onLogin (it stops real players without the LM client;"
+          " 4.8.7 D: DUK agents pass)",
           "LmNativeNetwork.rejectWithoutClient(player)) {" in a86_ev
           and a86_ev.find("rejectWithoutClient(player)") < a86_ev.find("logClientGuiCapability(player)")
           and "public static boolean rejectWithoutClient(ServerPlayer player) {" in a86_nn
           and "boolean required" not in a86_nn
-          and "if (player == null || !mustReject(hasNativeClient(player))) {" in a86_nn
+          and "if (!mustReject(hasNativeClient(player))) {" in a86_nn and "if (player == null) {" in a86_nn
           and "return !hasLmClient;" in a86_nn and "LmNativeNetwork.requiredClientMessage()" in a86_gn
           and "Component.m_237113_(requiredClientMessage())" in a86_nn)
     check("A: the native_ui channel registration is unchanged (acceptMissingOr on both predicates)",
@@ -2995,7 +2997,8 @@ def main() -> int:
           has(a87_note, 'KEY = "lm_changelog_seen_version";', 'COMMAND = "/lm changelog";',
               "new ClickEvent(ClickEvent.Action.RUN_COMMAND, COMMAND)", "new HoverEvent(HoverEvent.Action.f_130831_,",
               "player.m_213846_(c);", "markSeen(player.m_20148_(), AdaptiveDifficultyMod.VERSION);",
-              "player instanceof net.minecraftforge.common.util.FakePlayer")
+              # 4.8.7 D: real players only, keyed on the LM client (DUK agents pass the gate).
+              "!com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.hasNativeClient(player)")
           and not any(t in a87_note for t in ("sendOpen", "GuiOpenPacket", "UltraGui.open", "MechanicsMenu.open", ".send(player)"))
           and ordered(a87_login, "rejectWithoutClient(player)", "ChangelogNotice.onLogin(player);")
           and not any(t in a87_login for t in ("sendOpen", "GuiOpenPacket", "UltraGui.open", "MechanicsMenu.open"))
@@ -3040,13 +3043,14 @@ def main() -> int:
     for e in a87_entries:
         a87_ids[e.get("version")].add(e.get("id"))
     check("A: seed releases 4.8.5 and 4.8.6 with the brief's entry ids, and the 4.8.7 release (changelog-ui, first-hit grace,"
-          " PU mentor TP)",
+          " PU mentor TP, DUK agent exemption)",
           a87_ids.get("4.8.5") == {"485-war-ring-timeout", "485-disciple-room-boosts", "485-ff-heals", "485-ff-informal",
                                    "485-dojo-rooms", "485-dojo-hud"}
           and a87_ids.get("4.8.6") == {"486-client-required", "486-dojo-build-warning", "486-room-boost-tiers",
                                        "486-spar-challenge-kind-pu", "486-spar-dojo-tutorial", "486-board-post-logout"}
-          # 4.8.7: the owner's three entries (A changelog, B first-hit grace, C PU mentor TP).
-          and {"487-changelog-ui", "487-spar-first-hit-grace", "487-pu-mentor-tp-maxed"} <= a87_ids.get("4.8.7", set())
+          # 4.8.7: the owner's four entries (A changelog, B first-hit grace, C PU mentor TP, D DUK agent exemption).
+          and {"487-changelog-ui", "487-spar-first-hit-grace", "487-pu-mentor-tp-maxed",
+               "487-duk-agent-exemption"} <= a87_ids.get("4.8.7", set())
           and all(e.get("clientUpdate") is True for e in a87_entries if e.get("version") in ("4.8.5", "4.8.6", "4.8.7"))
           and len({e.get("id") for e in a87_entries}) == len(a87_entries)
           and all(e.get("category") in ("Difficulty", "Sparring", "Dojo", "Prestige", "Character", "Rivals",
@@ -3149,6 +3153,68 @@ def main() -> int:
     check("C: probe V487Mentor (set v487mentor, also in v487)",
           (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V487Mentor.java").exists()
           and '"v487mentor".equals(set)' in b487_up and "V487Mentor." in b487_up)
+    print("\n--- § lm 4.8.7 D ---")
+    check("D: the no-client login warning skips DUK agents (in by design; the exemption line says so)",
+          "if (!lmClient && !LmNativeNetwork.isDukAgent(player)) {" in read(SRC / "net/gui/LmGuiNetwork.java"))
+    d487_net = read(SRC / "net/gui/LmNativeNetwork.java")
+    d487_ev = read(SRC / "event/DifficultyEvents.java")
+    d487_slot = read(SRC / "progression/shop/SlotRecordCapture.java")
+    d487_cn = read(SRC / "data/ChangelogNotice.java")
+    d487_st = read(SRC / "net/gui/LmNativeSelfTest.java")
+    d487_gate = _after(d487_net, "public static boolean rejectWithoutClient(ServerPlayer player) {").split("\n    }\n", 1)[0]
+    d487_gate_doc = d487_net[max(0, d487_net.find("public static boolean rejectWithoutClient(") - 900):d487_net.find("public static boolean rejectWithoutClient(")]
+    d487_is = _after(d487_net, "public static boolean isDukAgent(ServerPlayer player) {").split("\n    }\n", 1)[0]
+    d487_hello_at = d487_net.find("private static void onServerHello(")
+    check("manifest lm-487-duk-agent-client-exemption row", "| lm-487-duk-agent-client-exemption | 4.8.7. DUK agents" in manifest)
+    i_is = d487_gate.find("if (isDukAgent(player)) {")
+    i_ex = d487_gate.find('"[{}] LM client required: exempting DUK agent {} (no LM client)"')
+    i_rf = d487_gate.find("return false;", i_ex)
+    i_mr = d487_gate.find("if (!mustReject(hasNativeClient(player))) {")
+    i_tw = d487_gate.find('"[{}] LM client required: turning away {} (no LM client)"')
+    check("D: rejectWithoutClient checks isDukAgent before mustReject, logs 'exempting DUK agent' and passes; the"
+          " 'turning away' line and disconnect stay after it",
+          -1 < i_is < i_ex < i_rf < i_mr < i_tw and "requiredClientMessage()" in d487_gate[i_tw:])
+    check("D: mustReject is still exactly return !hasLmClient (pure)",
+          "public static boolean mustReject(boolean hasLmClient) {\n        return !hasLmClient;\n    }" in d487_net)
+    check("D: isDukAgent calls DUK's Agents.isAgent(Entity) reflectively from string constants, cached, failing closed",
+          'static final String DUK_AGENTS_CLASS = "com.dmzlegacy.ultimatekey.agent.Agents";' in d487_net
+          and 'static final String DUK_IS_AGENT_METHOD = "isAgent";' in d487_net
+          and "Class.forName(DUK_AGENTS_CLASS).getMethod(DUK_IS_AGENT_METHOD, net.minecraft.world.entity.Entity.class)" in d487_net
+          and "private static volatile java.lang.reflect.Method dukIsAgent;" in d487_net
+          and "return Boolean.TRUE.equals(m.invoke(null, player));" in d487_is
+          and d487_is.count("return false;") >= 3
+          and "instanceof FakePlayer" not in d487_is and "AgentPlayer\"" not in d487_net)
+    d487_imports = [str(f.relative_to(SRC)) for f in SRC.rglob("*.java")
+                    if re.search(r"^\s*import\s+(static\s+)?com\.dmzlegacy\.ultimatekey", read(f), re.M)
+                    or "com.dmzlegacy.ultimatekey." in read(f).replace('"com.dmzlegacy.ultimatekey.agent.Agents"', "")]
+    check("D: no DUK (com.dmzlegacy.ultimatekey / dmzultimatekey) import or code reference anywhere in LM; the names"
+          " appear only as the string constant", not d487_imports, ", ".join(d487_imports))
+    check("D: the gate comments state the rule (real players without the LM client stopped; DUK agents pass)",
+          "the gate stops real players" in d487_gate_doc and "DUK agents pass it" in d487_gate_doc
+          and "DUK agents pass it: they fire" in d487_ev and "never do the Forge network handshake" in d487_ev
+          and "server-side fake players never handshake" not in d487_ev)
+    check("D: the hello handler says no exemption is needed there (a server-side agent never sends a packet)",
+          d487_hello_at > 0 and "no DUK agent exemption is needed here" in d487_net[d487_hello_at - 700:d487_hello_at])
+    check("D: SlotRecordCapture skips DUK agents beside FakePlayers at logout and at server stop",
+          "player instanceof FakePlayer\n                    || com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.isDukAgent(player) || StandAside.active()" in d487_slot
+          and "if (player instanceof FakePlayer || com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.isDukAgent(player)) {" in d487_slot)
+    check("D: the changelog join notice keys on the LM client (hasNativeClient), not on passing the gate",
+          "if (player == null || !com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.hasNativeClient(player)) {" in d487_cn)
+    check("D: self-test pins isDukAgent(null) false, the Agents.isAgent target, the fail-closed lookup; the gate and hello"
+          " pins unchanged",
+          "!LmNativeNetwork.isDukAgent(null)" in d487_st
+          and '"com.dmzlegacy.ultimatekey.agent.Agents".equals(LmNativeNetwork.DUK_AGENTS_CLASS)' in d487_st
+          and ": dukM == null && LmNativeNetwork.mustReject(false)," in d487_st
+          and "oneArgGate && LmNativeNetwork.mustReject(false) && !LmNativeNetwork.mustReject(true)" in d487_st
+          and '!LmNativeNetwork.helloVersionMismatch(AdaptiveDifficultyMod.VERSION)' in d487_st)
+    check("D: the 4.8.7 changelog release carries the four entries (anti-rot covers 4.8.7)",
+          {"487-changelog-ui", "487-spar-first-hit-grace", "487-pu-mentor-tp-maxed", "487-duk-agent-exemption"}
+          <= a87_ids.get("4.8.7", set()))
+    d487_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("D: probe V487Duk (set v487duk, also in v487)",
+          (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V487Duk.java").is_file()
+          and '"v487duk".equals(set)' in d487_up and "V487Duk." in d487_up)
+
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")

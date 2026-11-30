@@ -1,17 +1,19 @@
 # LM 4.8.7 build notes
 
-An in-game changelog (key, `/lm changelog`, hub pages, one join chat line), 15 seconds to land the first hit in a spar,
-and mentor TP for PU training spars (the acceptor follows a PU post; mentor TP no longer stops at PU 30).
+Four parts, one build. An in-game changelog (key, `/lm changelog`, hub pages, one join chat line), 15 seconds to land
+the first hit in a spar, mentor TP for PU training spars (the acceptor follows a PU post; mentor TP no longer stops at
+PU 30), and DUK agents exempt from the LM client login gate.
 
 | | |
 |---|---|
 | Branch | `lm-487` (off `main` at 92aa97ec) |
-| Manifest rows | `lm-487-changelog`, `lm-487-spar-first-hit-grace`, `lm-487-pu-mentor-tp-maxed`; checks in the `§ lm 4.8.7 A`, `B`, `C` blocks of `sim/audit_ship_manifest.py` |
-| Probes | `V487Changelog`, `V487Grace`, `V487Mentor`; all with `-Duiprobe.only=v487`, each alone with `v487changelog`, `v487grace`, `v487mentor` |
-| Part notes | `docs/lm487-notes/` (`changelog.md` A, `grace.md` B, `mentor.md` C) |
-| Rig results | `docs/lm487-rig/` (`changelog/`, `grace/`, `mentor/`, `all/` the combined run, `older-sets/`) |
+| Manifest rows | `lm-487-changelog`, `lm-487-spar-first-hit-grace`, `lm-487-pu-mentor-tp-maxed`, `lm-487-duk-agent-client-exemption`; checks in the `§ lm 4.8.7 A`, `B`, `C`, `D` blocks of `sim/audit_ship_manifest.py` |
+| Probes | `V487Changelog`, `V487Grace`, `V487Mentor`, `V487Duk`; all with `-Duiprobe.only=v487`, each alone with `v487changelog`, `v487grace`, `v487mentor`, `v487duk` |
+| Part notes | `docs/lm487-notes/` (`changelog.md` A, `grace.md` B, `mentor.md` C, `duk.md` D) |
+| Rig results | `docs/lm487-rig/` (`changelog/`, `grace/`, `mentor/`, `duk/`, `all/` the combined run, `older-sets/`) |
 
-Part A was built by an agent on `lm-487-changelog`; Parts B and C by the lead on `lm-487-grace`; both merged here.
+Part A was built by an agent on `lm-487-changelog`; Parts B and C by the lead on `lm-487-grace`; both merged here. Part D
+(a delta to the delivered brief) by the lead, directly on `lm-487`.
 
 ## What shipped
 
@@ -28,6 +30,12 @@ Part A was built by an agent on `lm-487-changelog`; Parts B and C by the lead on
 - **C. Mentor TP for PU spars.** Accepting a PU post trains the acceptor (no opt-out; ranked never trains). Mentor TP
   (50 per event) pays for every event that passes the gates, even when the earner's PU is at 30; no PU accrues then.
   The level-up bonus is unchanged.
+- **D. DUK agents pass the LM client gate.** `rejectWithoutClient` asks DUK's own `Agents.isAgent` (reflective, cached,
+  fails closed; no DUK import) before the client check, logs "exempting DUK agent <name>" and lets the agent in.
+  `mustReject`, the hello check and displayTest are unchanged; real players without the client or on another version
+  are still turned away, and so are Forge FakePlayers. The logout slot capture skips agents (the live "could not save
+  VampireIII's character slot 1 at logout" WARN). The changelog join notice now keys on `hasNativeClient`, so agents
+  never get one. Changelog entry `487-duk-agent-exemption` (Admin).
 
 ## Deviations and things to know
 

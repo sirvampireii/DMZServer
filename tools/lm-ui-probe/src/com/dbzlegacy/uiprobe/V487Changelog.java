@@ -127,7 +127,7 @@ public final class V487Changelog {
         line(note, "BOOT", "the built-in changelog loads with no problems: 3 releases (4.8.7, 4.8.6, 4.8.5), newest first",
                 l.errors().isEmpty() && l.releases().size() == 3 && "4.8.7".equals(l.releases().get(0).version())
                         && "4.8.6".equals(l.releases().get(1).version()) && "4.8.5".equals(l.releases().get(2).version())
-                        && l.entryCount() == 15,
+                        && l.entryCount() == 16,
                 l.releases().size() + " releases, " + l.entryCount() + " entries, errors=" + l.errors());
     }
 
@@ -291,7 +291,7 @@ public final class V487Changelog {
                     cat + " (" + n + ")");
         }
         line(note, "CATEGORIES", "the categories page lists all ten with counts (empty ones dim), Show all marked",
-                c != null && has(c, "Showing: all.") && counts && confirm(c, "Show all (15)"), det + buttons(c));
+                c != null && has(c, "Showing: all.") && counts && confirm(c, "Show all (16)"), det + buttons(c));
         GuiOpenPacket d = shot(keep, "list-dojo", click(p, "hub", "changelog:categories", "page:changelog:list:dojo"));
         boolean onlyDojo = d != null;
         for (String l : lines(d)) {
@@ -393,7 +393,7 @@ public final class V487Changelog {
         line(note, "STAFF", "/lm changelog status names the switch, the join notice, this version, releases, entries and"
                         + " load problems", rs == 1 && status.contains("Changelog: on") && status.contains("Join notice: on")
                         && status.contains("This version: " + AdaptiveDifficultyMod.VERSION) && status.contains("Releases: 3")
-                        && status.contains("Entries: 15") && status.contains("Load problems: none"),
+                        && status.contains("Entries: 16") && status.contains("Load problems: none"),
                 status.replace('\n', ' '));
     }
 
@@ -463,10 +463,12 @@ public final class V487Changelog {
             GuiOpenPacket list = shot(keep, "list-player", seen(UltraScreenSpec.captureSends(
                     () -> UltraGuiActions.dispatch(p, "hub", "page:changelog", "{}"))));
             GuiOpenPacket notes = shot(keep, "notes-486-player", open(p, "hub", "changelog:4.8.6"));
-            line(note, "PLAYER", "a player's More has What's new in the third cell of the Menu skins row; the list (4.8.7 and 4.8.6 on"
+            // 4.8.7 D: with four 4.8.7 entries page 1 fits only 4.8.7 (pages are cut by height); 4.8.6 follows on page 2.
+            line(note, "PLAYER", "a player's More has What's new in the third cell of the Menu skins row; the list (4.8.7 first on"
                     + " page 1) has no staff hint and the notes no entry ids", !staffNow && sameRow && isList(list)
-                    && !has(list, "Add entry:") && !has(notes, "| id ") && has(list, "Releases 1-2 of 3, newest first.")
-                    && has(list, "4.8.7 | 2026-11-30") && has(list, "4.8.6 | 2026-11-30"),
+                    && !has(list, "Add entry:") && !has(notes, "| id ")
+                    && (has(list, "Release 1 of 3, newest first.") || has(list, "Releases 1-2 of 3, newest first."))
+                    && has(list, "4.8.7 | 2026-11-30"),
                     "staff=" + staffNow + " " + String.join(" / ", lines(list)) + " " + buttons(more));
         } finally {
             if (wasOp) {
