@@ -264,6 +264,8 @@ public final class LmGuiNetwork {
         // 4.7.59: Momentum timer and hit rule, free trial revert, and the guide's recommendation rule.
         java.util.List<String> guideBroken = new java.util.ArrayList<>();
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.progression.Momentum.selfTest());
+        // 4.8.7 C: the mentor TP rule (higher-level partner) and its constants.
+        guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.progression.skills.PotentialProgression.selfTest());
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.service.DifficultyTrial.selfTest());
         // 4.7.80: weekly goals: three a week from three systems, reset text.
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.goals.WeeklyGoals.selfTest());

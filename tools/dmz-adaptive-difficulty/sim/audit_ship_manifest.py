@@ -2904,7 +2904,9 @@ def main() -> int:
     check("D: counted / credit unchanged (60 s and 10 damage each); ranked spars never train PU",
           "MIN_FIGHT_MS = 60_000L;" in d486_cat
           and "b.potentialA = !b.ranked && post.want() == Want.POTENTIAL;" in d486_board
-          and "b.potentialB = !b.ranked && draft(acceptor.m_20148_()).want() == Want.POTENTIAL;" in d486_board)
+          # 4.8.7 C: the acceptor also trains on a PU post (acceptorTrainsPu keeps the ranked guard).
+          and "b.potentialB = acceptorTrainsPu(b.ranked, post.want(), draft(acceptor.m_20148_()).want());" in d486_board
+          and "return !ranked && (postWant == Want.POTENTIAL || acceptorWant == Want.POTENTIAL);" in d486_board)
     check("D: ranked gate 5 -> 3; the self-tests pin the gate, the challenge text and the activity rule",
           "public static final int RANKED_GATE = 3;" in d486_cat
           and "if (DojoCatalog.RANKED_GATE != 3) {" in d486_board and '"ranked unlocks after 3 friendly spars"' in d486_board
@@ -2946,6 +2948,64 @@ def main() -> int:
     check("B: probe V487Grace (set v487grace, also in v487)",
           (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V487Grace.java").exists()
           and '"v487grace".equals(set)' in b487_up and "V487Grace." in b487_up)
+    print("\n--- § lm 4.8.7 C ---")
+    c487_board = read(SRC / "dojo/BoardSpar.java")
+    c487_pu = read(SRC / "progression/skills/PotentialProgression.java")
+    c487_net = read(SRC / "net/gui/LmGuiNetwork.java")
+    c487_acc = _after(c487_board, "private static String accept(").split("\n    }\n", 1)[0] if "private static String accept(" in c487_board else c487_board
+    c487_rule = _after(c487_board, "static boolean acceptorTrainsPu(").split("\n    }\n", 1)[0]
+    c487_apply = _after(c487_pu, "private static void apply(").split("\n    }\n", 1)[0]
+    c487_lvl = _after(c487_pu, "private static void giveMentorLevelUpTp(").split("\n    }\n", 1)[0]
+    c487_train = _after(c487_pu, "private static void giveMentorTrainingTp(").split("\n    }\n", 1)[0]
+    check("manifest lm-487-pu-mentor-tp-maxed row", "lm-487-pu-mentor-tp-maxed" in manifest)
+    check("C1: the poster still trains on their own post's want only; the acceptor follows a PU post or their own PU"
+          " draft; the ranked guard stays on both",
+          "b.potentialA = !b.ranked && post.want() == Want.POTENTIAL;" in c487_board
+          and "b.potentialB = acceptorTrainsPu(b.ranked, post.want(), draft(acceptor.m_20148_()).want());" in c487_board
+          and "return !ranked && (postWant == Want.POTENTIAL || acceptorWant == Want.POTENTIAL);" in c487_rule
+          and "the acceptor trains when the post is a PU post" in c487_board
+          and "or their own draft is PU (accepting a PU post means training PU; 4.8.7 C). Ranked spars never train it." in c487_board)
+    check("C1: one accept path: startBoardSession called once with b.potentialA, b.potentialB; the bout display reads"
+          " the flags per fighter (no UI change)",
+          c487_board.count("SparringSystem.startBoardSession(") == 1
+          and "SparringSystem.startBoardSession(poster, acceptor, b.id, b.ranked, b.potentialA, b.potentialB);" in c487_board
+          and 'UltraStyle.labelValue("Potential Unlock", (isA ? b.potentialA : b.potentialB)' in c487_board)
+    i_max = c487_apply.find("boolean maxed = current >= HARD_MAX;")
+    i_mov = c487_apply.find("if (!hasMovedEnough(player)) {")
+    i_dup = c487_apply.find("if (isDuplicate(player, method, other.m_19879_())) {")
+    i_met = c487_apply.find("if (!allowMethod(player, method)) {")
+    i_men = c487_apply.find("giveMentorTrainingTp(player, playerData, other, otherData);")
+    i_ret = c487_apply.find("if (maxed) {\n            return;\n        }")
+    i_calc = c487_apply.find("calculatePoints(player, basePoints)")
+    i_hud = c487_apply.find("potentialHud(player, progress, required, null);")
+    i_lvl = c487_apply.find("giveMentorLevelUpTp(player, playerData, other, otherData);")
+    i_conf = c487_apply.find('potentialSubtitle(player, "Increased to level " + confirmed + ".", ChatFormatting.YELLOW, 0L);')
+    check("C2: apply(): no HARD_MAX early return; the three gates, then mentor TP, then the maxed return, then accrual",
+          "if (current >= HARD_MAX) {\n            return;" not in c487_apply
+          and -1 < i_max < i_mov < i_dup < i_met < i_men < i_ret < i_calc < i_hud
+          and c487_apply.count("giveMentorTrainingTp(") == 1
+          and "return;" not in c487_apply[i_met + len("if (!allowMethod(player, method)) {\n            return;\n        }"):i_men])
+    check("C2: the level-up mentor TP still follows a confirmed level-up only",
+          -1 < i_hud < i_conf < i_lvl and c487_apply.count("giveMentorLevelUpTp(") == 1
+          and "int tp = (otherLevel - playerLevel) * TP_PER_LEVEL_DIFF;" in c487_lvl)
+    check("C: mentorTpDue (higher-level partner) used by both mentor awards; constants 50 / 500 / 30 unchanged",
+          "static boolean mentorTpDue(int earnerLevel, int otherLevel) {\n        return otherLevel > earnerLevel;" in c487_pu
+          and "if (!mentorTpDue(playerLevel, otherLevel)) {" in c487_train
+          and "if (!mentorTpDue(playerLevel, otherLevel)) {" in c487_lvl
+          and "private static final int MENTOR_TP = 50;" in c487_pu
+          and "private static final int TP_PER_LEVEL_DIFF = 500;" in c487_pu
+          and "private static final int HARD_MAX = 30;" in c487_pu
+          and 'DmzRewards.awardTp(other, MENTOR_TP, "potential mentor", false, "Mentor");' in c487_train
+          and "MENTOR_TP_MSG_CD_MS = 10_000L;" in c487_pu)
+    check("C: self-tests pin the mentor rule and the accept rule and run at boot",
+          "public static java.util.List<String> selfTest()" in c487_pu
+          and "!mentorTpDue(10, 40) || mentorTpDue(40, 10) || mentorTpDue(30, 30)" in c487_pu
+          and "PotentialProgression.selfTest()" in c487_net
+          and "!acceptorTrainsPu(false, Want.POTENTIAL, Want.TP) || !acceptorTrainsPu(false, Want.TP, Want.POTENTIAL)" in c487_board
+          and "|| acceptorTrainsPu(true, Want.POTENTIAL, Want.POTENTIAL)) {" in c487_board)
+    check("C: probe V487Mentor (set v487mentor, also in v487)",
+          (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V487Mentor.java").exists()
+          and '"v487mentor".equals(set)' in b487_up and "V487Mentor." in b487_up)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
@@ -3926,7 +3986,7 @@ def main() -> int:
           and "if (victimTrains) {\n                apply(victim, attacker, defMethod, defPoints);" in p68_pu
           and "return rt != null && rt.active && !rt.boardRanked && rt.boardPotential;" in p68_sys
           and "rt.boardPotential = !ranked && (p == a ? potentialA : potentialB);" in p68_sys
-          and "b.potentialB = !b.ranked && draft(acceptor.m_20148_()).want() == Want.POTENTIAL;" in p68_board
+          and "b.potentialB = acceptorTrainsPu(b.ranked, post.want(), draft(acceptor.m_20148_()).want());" in p68_board
           and 'TP("TP"), POTENTIAL("Potential Unlock"), ANY("Anything");' in p68_board
           and '", wants " + want' in p68_ui and 'w == BoardSpar.Want.POTENTIAL ? "PU"' in p68_ui)
     check("no dojo bonus, training session or arena touches Potential Unlock",

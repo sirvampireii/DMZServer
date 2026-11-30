@@ -524,9 +524,9 @@ public final class V486Challenge {
             return;
         }
         place(f1, bout.cx - 6, bout.cz);
-        line("NOTICE accept: the poster (PU) trains, the acceptor (TP) does not (each fighter's own want)",
-                bout.a.equals(f1.m_20148_()) && bout.potentialA && !bout.potentialB
-                        && SparringSystem.trainsPotentialInSession(f1) && !SparringSystem.trainsPotentialInSession(player),
+        line("NOTICE accept: the poster (PU) trains, and since 4.8.7 the acceptor of a PU post trains too",
+                bout.a.equals(f1.m_20148_()) && bout.potentialA && bout.potentialB
+                        && SparringSystem.trainsPotentialInSession(f1) && SparringSystem.trainsPotentialInSession(player),
                 acc + " | A=" + bout.potentialA + " B=" + bout.potentialB);
         // 12 s with no damage at all: past the 6 s grace.
         later(20 * 12, V486Challenge::puAlive);
@@ -546,7 +546,8 @@ public final class V486Challenge {
         long before = puPoints(player);
         tap(f1, player);
         long after = puPoints(player);
-        line("PU the acceptor (TP) gains no PU points from a hit in the PU bout", after == before,
+        line("PU the acceptor of a PU post gains PU points from a hit (4.8.7: the acceptor follows the post)",
+                after > before,
                 before + " -> " + after);
         // Five minutes on the clock: move the start back and let the board's pulse settle it.
         bout.startAt = System.currentTimeMillis() - DojoCatalog.BOUT_TIMEOUT_MS;
@@ -574,7 +575,8 @@ public final class V486Challenge {
             return;
         }
         place(f2, bout.cx + 6, bout.cz);
-        line("PU2 the poster (PU) trains and the acceptor (TP) does not", bout.potentialA && !bout.potentialB,
+        line("PU2 the poster (PU) trains and so does the acceptor (4.8.7: a PU post trains the acceptor)",
+                bout.potentialA && bout.potentialB,
                 "A=" + bout.potentialA + " B=" + bout.potentialB);
         later(20, () -> {
             ProgressionData.storedPut(player, "potential_movement_valid_until", System.currentTimeMillis() + 5000L);

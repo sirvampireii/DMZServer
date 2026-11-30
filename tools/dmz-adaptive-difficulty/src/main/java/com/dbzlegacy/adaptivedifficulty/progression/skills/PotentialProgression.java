@@ -129,9 +129,8 @@ public final class PotentialProgression {
         DmzSkillUtil.ensureRegistered(skills, SKILL, HARD_MAX);
         int current = DmzSkillUtil.level(skills, SKILL);
         resetIfNeeded(player, current);
-        if (current >= HARD_MAX) {
-            return;
-        }
+        // 4.8.7 C: a maxed earner still runs the gates so the mentor is paid for events that pass them; no PU accrues.
+        boolean maxed = current >= HARD_MAX;
         if (!hasMovedEnough(player)) {
             return;
         }
@@ -143,6 +142,11 @@ public final class PotentialProgression {
         if (!allowMethod(player, method)) {
             return;
         }
+        // Mentor TP pays for every event that passes all the gates above, maxed earner or not (4.8.7 C).
+        giveMentorTrainingTp(player, playerData, other, otherData);
+        if (maxed) {
+            return;
+        }
         int points = calculatePoints(player, basePoints);
         int next = current + 1;
         int required = next * 100;
@@ -151,7 +155,6 @@ public final class PotentialProgression {
         if (progress > required) {
             progress = required;
         }
-        giveMentorTrainingTp(player, playerData, other, otherData);
         potentialHud(player, progress, required, null);
         if (progress < required) {
             ProgressionData.storedPut(player, progressKey, progress);
@@ -334,13 +337,30 @@ public final class PotentialProgression {
         }
     }
 
+    /** 4.8.7 C: mentor TP goes to the partner only when their character level is higher than the earner's. */
+    static boolean mentorTpDue(int earnerLevel, int otherLevel) {
+        return otherLevel > earnerLevel;
+    }
+
+    /** 4.8.7 C: pins for the mentor rule and its constants (boot self-test). */
+    public static java.util.List<String> selfTest() {
+        java.util.List<String> bad = new java.util.ArrayList<>();
+        if (!mentorTpDue(10, 40) || mentorTpDue(40, 10) || mentorTpDue(30, 30)) {
+            bad.add("potential: mentor TP goes only to a higher-level partner");
+        }
+        if (MENTOR_TP != 50 || TP_PER_LEVEL_DIFF != 500 || HARD_MAX != 30) {
+            bad.add("potential: mentor TP 50 per event, 500 per level of difference on a level-up, hard max 30");
+        }
+        return bad;
+    }
+
     private static void giveMentorTrainingTp(
             ServerPlayer player, StatsData playerData, ServerPlayer other, StatsData otherData
     ) {
         try {
             int playerLevel = playerData.getLevel();
             int otherLevel = otherData.getLevel();
-            if (otherLevel <= playerLevel) {
+            if (!mentorTpDue(playerLevel, otherLevel)) {
                 return;
             }
             DmzRewards.awardTp(other, MENTOR_TP, "potential mentor", false, "Mentor");
@@ -364,7 +384,7 @@ public final class PotentialProgression {
         try {
             int playerLevel = playerData.getLevel();
             int otherLevel = otherData.getLevel();
-            if (otherLevel <= playerLevel) {
+            if (!mentorTpDue(playerLevel, otherLevel)) {
                 return;
             }
             int tp = (otherLevel - playerLevel) * TP_PER_LEVEL_DIFF;

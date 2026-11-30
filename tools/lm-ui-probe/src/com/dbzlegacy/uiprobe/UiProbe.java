@@ -273,6 +273,10 @@ public final class UiProbe {
         } else if ("v487".equals(set)) {
             // 4.8.7: every V487 set together (each part adds its line here; the lead merges them).
             pendingV487Grace = () -> V487Grace.run(player, this::note);
+            pendingV487Mentor = () -> V487Mentor.run(player, this::note);
+        } else if ("v487mentor".equals(set)) {
+            // 4.8.7 C: mentor TP for PU training spars (bouts need ticks).
+            V487Mentor.run(player, this::note);
         } else if ("v487grace".equals(set)) {
             // 4.8.7 B: the spar first-hit grace (bouts need ticks).
             V487Grace.run(player, this::note);
@@ -781,12 +785,16 @@ public final class UiProbe {
         pendingV486Challenge = () -> V486Challenge.run(player, this::note, this::keepAll);
         // 4.8.7 B: the spar first-hit grace (also -Duiprobe.only=v487grace or v487); after V486Challenge's bouts.
         pendingV487Grace = () -> V487Grace.run(player, this::note);
+        // 4.8.7 C: mentor TP for PU training spars (also -Duiprobe.only=v487mentor or v487); after V487Grace.
+        pendingV487Mentor = () -> V487Mentor.run(player, this::note);
     }
 
     /** 4.8.6: V486Challenge waits for V486RoomsBoard in the combined set and the crawl (see the tick chain). */
     private Runnable pendingV486Challenge;
     /** 4.8.7 B: V487Grace waits for V486Challenge's bouts in the combined set and the crawl. */
     private Runnable pendingV487Grace;
+    /** 4.8.7 C: V487Mentor waits for V487Grace's bouts in the combined set and the crawl. */
+    private Runnable pendingV487Mentor;
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
     /** Registry pages a fresh probe account cannot reach (the page needs state the crawl does not make). */
@@ -4851,6 +4859,17 @@ public final class UiProbe {
         }
         // 4.8.7 B: V487Grace bouts that need real ticks (the first-hit grace, the 6 s grace, the distance grace).
         if (V487Grace.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.7 C in the combined set / crawl: starts once V487Grace's bouts are done.
+        if (pendingV487Mentor != null) {
+            Runnable r = pendingV487Mentor;
+            pendingV487Mentor = null;
+            r.run();
+            return;
+        }
+        // 4.8.7 C: V487Mentor bouts (mentor TP per hit, the maxed trainee, the gates).
+        if (V487Mentor.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         if (System.getProperty("uiprobe.norender") != null) {
