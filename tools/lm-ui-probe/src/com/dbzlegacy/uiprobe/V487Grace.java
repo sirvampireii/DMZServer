@@ -1,6 +1,7 @@
 package com.dbzlegacy.uiprobe;
 
 import com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar;
+import com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoPlacer;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoService;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoStore;
@@ -109,6 +110,20 @@ public final class V487Grace {
         return p;
     }
 
+    /** A dojo record only (no plot build): enough for "is in a dojo" to accept a post. */
+    private static void paperDojo(ServerPlayer master, String name) {
+        DojoStore.Dojo d = new DojoStore.Dojo();
+        d.masterUuid = master.m_20148_().toString();
+        d.masterName = master.m_7755_().getString();
+        d.name = name;
+        d.style = "MELEE";
+        d.open = true;
+        d.foundedAt = System.currentTimeMillis();
+        d.upgrades.put(DojoCatalog.ARENA, 1);
+        DojoStore.get().dojos.put(d.masterUuid, d);
+        madeDojos.add(d.masterUuid);
+    }
+
     private static boolean ended(BoardSpar.Bout b) {
         return b == null || BoardSpar.boutOf(b.a) != b;
     }
@@ -211,6 +226,9 @@ public final class V487Grace {
             DojoService.found(player, player.m_7755_().getString() + "'s Dojo", "MELEE", "", List.of());
             madeDojos.add(player.m_20148_().toString());
         }
+        if (DojoService.dojoOf(f1) == null) {
+            paperDojo(f1, "V487 Paper Dojo");
+        }
         DojoWorld.ensureBuilt(server, DojoService.dojoOf(player));
         DojoPlacer.finishNow();
         note.accept("V487 GRACE SETUP mine=" + DojoService.dojoOf(player).name);
@@ -248,7 +266,7 @@ public final class V487Grace {
         }
         final long[] hitAt = {-1L};
         later(20 * 3, () -> {
-            tap(player, f1);
+            tap(f1, player); // a hit on the real player (a fake player takes no hits through this path)
             hitAt[0] = since();
         });
         later(5, () -> {
@@ -267,14 +285,13 @@ public final class V487Grace {
         });
     }
 
-    /** Both fighters land hits at ~2 s; the next lapse (damage or movement) gets the 6 s grace. */
+    /** f1 lands a hit at ~2 s (a fake fighter takes no hits here, so it is one-sided): the grace that runs is 6 s. */
     private static void exchange() {
         if (!startBout("EXCH")) {
             cleanup();
             return;
         }
         later(20 * 2, () -> {
-            tap(player, f1);
             tap(f1, player);
         });
         final long[] graceSeen = {-1L};
@@ -292,7 +309,7 @@ public final class V487Grace {
             });
         }
         later(1, () -> {
-            line("EXCH after an exchange the next lapse gets the 6 s grace (damage or movement)",
+            line("EXCH after hits have landed the damage grace is the 6 s one",
                     graceSeen[0] > 4_500L && graceSeen[0] <= 6000L,
                     "grace " + graceSeen[0] + " ms; reason=" + reasonSeen[0] + "; ended=" + ended(bout));
             later(20 * 8, () -> {
