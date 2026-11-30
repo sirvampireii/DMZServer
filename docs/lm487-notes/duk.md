@@ -55,4 +55,16 @@ the agent part prints "skipped" and only the self-test, real-player and FakePlay
 
 ## Rig results
 
-See `docs/lm487-rig/duk/`.
+`docs/lm487-rig/duk/` (final jar `6db9550f…4ce7`):
+
+- `v487duk` 9 / 0: the agent is a DUK AgentPlayer with no LM client, online with onLogin run past the gate. The log
+  has "exempting DUK agent V487Agent" once and no turn-away; no notice is queued or written. Still online after
+  310 s; no "could not save/read ... character slot" line after DUK's despawn. No "gate was bypassed" warning.
+- Clientless client: still "turning away LTProbe (no LM client)" (`srv-reject-excerpt.txt`). 4.8.6 client: still
+  "version mismatch: turning away LTProbe (client 4.8.6 server 4.8.7)" (`srv-mismatch-excerpt.txt`).
+- The rig uses DUK 0.3.1 (local; live 8.5.8, same API) with FTB Teams, FTB Library and Architectury, which its agent AI
+  needs. The first run without them crashed the rig server on the agent's first AI tick (after the four AGENT checks
+  had passed).
+
+Not verified: the live VampireIII driver retrying against the deployed jar; a real mod's FakePlayer login (pinned by
+the probe's FakePlayer and the self-test).

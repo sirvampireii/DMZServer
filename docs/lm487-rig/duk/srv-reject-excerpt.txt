@@ -1,0 +1,8 @@
+[30Nov2026 14:46:52.679] [Server thread/INFO] [LegacyMechanics/]: [legacymechanics] LM client required: turning away LTProbe (no LM client)
+[30Nov2026 14:46:53.022] [Server thread/INFO] [net.minecraft.server.network.ServerGamePacketListenerImpl/]: LTProbe lost connection: This server needs the Legacy Mechanics client mod. Add LegacyMechanics-4.8.7.jar to your mods folder, then join again.
+[30Nov2026 14:46:54.574] [Server thread/INFO] [LegacyMechanics/]: [legacymechanics] LM client required: turning away LTProbe (no LM client)
+[30Nov2026 14:46:54.639] [Server thread/INFO] [net.minecraft.server.network.ServerGamePacketListenerImpl/]: LTProbe lost connection: This server needs the Legacy Mechanics client mod. Add LegacyMechanics-4.8.7.jar to your mods folder, then join again.
+[30Nov2026 14:46:56.821] [Server thread/INFO] [LegacyMechanics/]: [legacymechanics] LM client required: turning away LTProbe (no LM client)
+[30Nov2026 14:46:56.873] [Server thread/INFO] [net.minecraft.server.network.ServerGamePacketListenerImpl/]: LTProbe lost connection: This server needs the Legacy Mechanics client mod. Add LegacyMechanics-4.8.7.jar to your mods folder, then join again.
+[30Nov2026 14:46:59.011] [Server thread/INFO] [LegacyMechanics/]: [legacymechanics] LM client required: turning away LTProbe (no LM client)
+[30Nov2026 14:46:59.052] [Server thread/INFO] [net.minecraft.server.network.ServerGamePacketListenerImpl/]: LTProbe lost connection: This server needs the Legacy Mechanics client mod. Add LegacyMechanics-4.8.7.jar to your mods folder, then join again.

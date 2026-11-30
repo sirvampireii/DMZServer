@@ -51,6 +51,11 @@ Part A was built by an agent on `lm-487-changelog`; Parts B and C by the lead on
   V486Challenge's three PU checks) now follow the new accept rule.
 - **Probes:** V486Challenge's no-damage plain bout now expects the 15 s first-hit grace. The rig cannot drive a
   two-sided exchange (a stand-in takes no hits through the damage path); the pure-rule self-tests pin those cases.
+- **D:** the no-client login warning ("the login gate was bypassed") also skips DUK agents. It was not in the delta;
+  the rig showed it firing for the exempt agent. The extra 4.8.7 entry pushes 4.8.6 to page 2 of the What's new list
+  (pages are cut by height), and V487Changelog follows (16 entries, page 1 holds 4.8.7). The rig's DUK is the local
+  0.3.1 jar (live runs 8.5.8; same `Agents.isAgent` / `AgentPlayer extends ServerPlayer`). Its agent AI needs FTB Teams,
+  so the `v487duk` run adds FTB Teams, FTB Library and Architectury.
 - `ConfigFieldHelp.class` re-baselined in `reference/prestige-shop-228.1/` for the merged help lines (A's four, B's one).
 
 ## Verification
@@ -61,10 +66,20 @@ Unlock line) and the changed flows were checked.
 - build.sh: every audit passes, including `§ lm 4.8.7 A` (17), `B` (7) and `C` (8).
 - Parts alone: `v487changelog` 32/0 (with screenshots, real key press on the client), `v487grace` 11/0,
   `v487mentor` on the Part C jar, `v486challenge` 26/0 on the Part C jar, `v486` 128/0 on the Part A jar.
-- On the final merged jar: combined `v487` **53 / 0** (`all/`), `v485` **98 / 0**, `v484` **151 / 0** (`older-sets/`).
+- Before Part D, on the A+B+C jar: combined `v487` 53 / 0 (`all/`), `v485` 98 / 0, `v484` 151 / 0 (`older-sets/`).
+- On the final jar with Part D (`all-d/`, `older-sets-d/`, `duk/`): `v487duk` **9 / 0** (a real DUK agent spawned
+  through DUK's own spawn: exempted once, online past the gate, still online after 310 s, no notice, no slot warning at
+  DUK's despawn). A client with no LM was still turned away ("turning away LTProbe (no LM client)"), and so was a 4.8.6
+  client ("version mismatch ... client 4.8.6 server 4.8.7"). `v486` **128 / 0**, `v485` **98 / 0**, `v484` **151 / 0**.
+  Combined `v487` **55 / 1**. The one failure is V487Grace EARLY: the probe read 12 s of grace left just after the
+  first hit on the busier combined server. In that same run the bout still ended 7.2 s after the hit (the next check
+  passed). `v487grace` alone, rerun twice on the same jar: **11 / 0** both times (5.8 s and 6.0 s left). So this is
+  probe timing, not the rule.
 - Not verified: a real relog across a restart for the join notice; clicking the chat line in the client; Mohist's
   command bridge; live `/lm admin reload` of the new settings; the mentor subtitle on a real client; world PvP outside a
-  session; a real two-sided exchange and a real "Recover within 15s" chat line (the probe player has the HUD).
+  session; a real two-sided exchange and a real "Recover within 15s" chat line (the probe player has the HUD). Part D:
+  the live DUK 8.5.8 agent (VampireIII) rejoining after the deploy; a Forge FakePlayer is pinned by the probe and
+  self-test, not by a real mod's fake player login.
 
 ## Deploy (when the owner asks)
 
@@ -74,5 +89,6 @@ new defaults ship in the jar and the override folder is empty.
 
 ## Final jar
 
-`LegacyMechanics-4.8.7.jar`, SHA-256 `6e4f2568aca2416f64a890d819d4e21332bd1ebc340c2f7f16c838f4acf5f077`. Version 4.8.7 in
+`LegacyMechanics-4.8.7.jar`, SHA-256 `6db9550f204610af4eb615dd3dea443dd17073545df4641a8fde7c6c9b8e4ce7` (with Part D;
+the A+B+C jar was `6e4f2568…f077`). Version 4.8.7 in
 `AdaptiveDifficultyMod.VERSION`, mods.toml, MANIFEST.MF and plugin.yml.

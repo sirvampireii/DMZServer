@@ -1,0 +1,2 @@
+[30Nov2026 14:30:53.270] [Server thread/INFO] [net.minecraft.server.players.PlayerList/]: V487Agent[/[::1]:0] logged in with entity id 78 at (-5.5, -60.0, -7.5)
+[30Nov2026 14:30:53.325] [Server thread/INFO] [LegacyMechanics/]: [legacymechanics] LM client required: exempting DUK agent V487Agent (no LM client)

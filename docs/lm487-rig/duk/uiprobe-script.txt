@@ -1,0 +1,13 @@
+staff=true
+V487 DUK SELFTEST isDukAgent(null) is false; with DUK loaded the lookup is DUK's Agents.isAgent(Entity): PASS | dmzultimatekey loaded=true method=public static boolean com.dmzlegacy.ultimatekey.agent.Agents.isAgent(net.minecraft.world.entity.Entity)
+V487 DUK REAL the probe player (real client) is not an agent and has the LM client: PASS | isDukAgent=false hasNativeClient=true
+V487 DUK FAKE a Forge FakePlayer (LM probe shape) is not a DUK agent and is still turned away by the gate: PASS | isDukAgent=false rejectWithoutClient=true
+V487 DUK SETUP spawned com.dmzlegacy.ultimatekey.agent.AgentPlayer V487Agent through DUK's Agents.spawn (placeNewPlayer, AgentConnection)
+V487 DUK AGENT the spawned player is a DUK agent with no LM client (AgentPlayer, not a FakePlayer): PASS | isDukAgent=true hasNativeClient=false class=AgentPlayer
+V487 DUK AGENT the agent is online and LM's onLogin ran past the gate (was turned away before 4.8.7): PASS | online=true pastGate=true
+V487 DUK AGENT the log has the exemption line once and no turn-away for the agent: PASS | exempting=1 turningAway=false
+V487 DUK AGENT no changelog join notice is queued or written for the agent (keyed on the LM client): PASS | pending=false seen=''
+V487 DUK STAY the agent is still online 310 s after login: PASS | online=true lostConnection=false
+V487 DUK SETUP despawned the agent through DUK's Agents.despawn (PlayerList.remove)
+V487 DUK LOGOUT the agent's logout leaves no character slot save warning (slot capture skips agents): PASS | loggedOut=true couldNotSave=false couldNotRead=false
+V487 DUK CLEANUP done
