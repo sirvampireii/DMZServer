@@ -705,3 +705,10 @@ unchanged.
 `ConfigFieldHelp` re-baselined from the 4.8.6 Part A build: the `requireLmClient` help line is gone with the config
 field (the LM client is required with no toggle). Text only: no price, wallet, favor or purchase logic changed. The
 other 24 are unchanged.
+
+## Re-baseline (2026-11-30, 4.8.7 Part A: in-game changelog)
+
+`ConfigFieldHelp` re-baselined from the 4.8.7 Part A build: four new help lines (`changelogEnabled`,
+`changelogJoinNotice`, `changelogNoticeDelaySeconds`, `changelogNoticeText`) in the text block. Text only: no price,
+wallet, favor or purchase logic changed. The other 24 are unchanged. (Part B adds its own help line; the lead
+re-baselines again after merging.)

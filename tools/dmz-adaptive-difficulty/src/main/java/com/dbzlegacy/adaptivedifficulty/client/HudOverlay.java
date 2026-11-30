@@ -146,6 +146,10 @@ final class HudOverlay {
     private static final ArrayDeque<Slot> CARDS = new ArrayDeque<>();
 
     private static KeyMapping openKey;
+    /** 4.8.7 (A): opens the What's new list (the hub's changelog page). */
+    private static KeyMapping changelogKey;
+    /** The action the changelog key sends on the hub screen (the same page id the More tile opens). */
+    static final String CHANGELOG_ACTION = "page:changelog";
     private static long handCursor;
     private static boolean handShown;
 
@@ -190,6 +194,10 @@ final class HudOverlay {
         openKey = new KeyMapping("Open the newest HUD page", InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_UNKNOWN, "Legacy Mechanics");
         event.register(openKey);
+        // 4.8.7 (A): unbound too (DUK owns K and O, vanilla owns L); /lm changelog and the More tile always work.
+        changelogKey = new KeyMapping("Open the LM changelog", InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_UNKNOWN, "Legacy Mechanics");
+        event.register(changelogKey);
     }
 
     // ------------------------------------------------------------------ state from the server
@@ -610,6 +618,13 @@ final class HudOverlay {
             return;
         }
         effectCols = effectColumns(Minecraft.m_91087_());
+        if (changelogKey != null) {
+            while (changelogKey.m_90859_()) {
+                if (Minecraft.m_91087_().f_91074_ != null) {
+                    LmNativeNetwork.sendAction("hub", CHANGELOG_ACTION, "{}");
+                }
+            }
+        }
         if (openKey == null) {
             return;
         }

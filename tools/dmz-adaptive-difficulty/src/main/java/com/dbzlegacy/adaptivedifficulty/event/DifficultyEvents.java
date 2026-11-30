@@ -295,6 +295,9 @@ public final class DifficultyEvents {
             RivalSystem.onLogin(player);
             SparringSystem.onLogin(player);
             com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.onLogin(player);
+            // 4.8.7 (A): the first login after an update queues one clickable chat line (never a menu); the pulse below
+            // sends it a few seconds later. Past the LM client gate above, so fake players never get here.
+            com.dbzlegacy.adaptivedifficulty.data.ChangelogNotice.onLogin(player);
             ProgressionSystem.onLogin(player);
             // One-time God Ki Effects refund (4.7.22): marker-guarded, retried until DMZ attaches.
             try {
@@ -468,6 +471,7 @@ public final class DifficultyEvents {
             // 4.7.64: the spar board is session-only.
             com.dbzlegacy.adaptivedifficulty.sparring.SparBoard.onLogout(player.m_20148_());
             com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.onLogout(player.m_20148_());
+            com.dbzlegacy.adaptivedifficulty.data.ChangelogNotice.onLogout(player);
             com.dbzlegacy.adaptivedifficulty.rival.ProvingGroundsBar.onLogout(player);
             com.dbzlegacy.adaptivedifficulty.util.TpBossNotify.onLogout(player);
             // Flush player AD data only — do NOT clear active tier on disconnect.
@@ -803,6 +807,8 @@ public final class DifficultyEvents {
             safePulse("dragon-ball-respawn", () -> DragonBallRespawn.pulse(server, tick));
             // 4.7.59: a free tier trial reverts once its 5 minutes are up.
             safePulse("difficulty-trial", () -> com.dbzlegacy.adaptivedifficulty.service.DifficultyTrial.pulse(server));
+            // 4.8.7 (A): the What's new chat line, once it is due (a chat line only, never a menu).
+            safePulse("changelog-notice", () -> com.dbzlegacy.adaptivedifficulty.data.ChangelogNotice.pulse(server));
         }
         if (tick % 600 == 0) {
             safePulse("player-store", com.dbzlegacy.adaptivedifficulty.data.LmPlayerStore::flushAll);

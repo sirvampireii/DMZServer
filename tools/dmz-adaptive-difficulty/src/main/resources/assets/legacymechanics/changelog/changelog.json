@@ -1,0 +1,199 @@
+{
+  "_comment": "LM in-game changelog (4.8.7+). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
+  "entries": [
+    {
+      "id": "487-changelog-ui",
+      "version": "4.8.7",
+      "date": "2026-11-30",
+      "title": "See every major LM change in game",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "A new keybind opens the LM changelog; bind it in Controls under Legacy Mechanics.",
+        "Or use /lm changelog, or the What's new tile on hub More.",
+        "When LM updates, one chat line at login tells you what's new."
+      ]
+    },
+    {
+      "id": "487-spar-first-hit-grace",
+      "version": "4.8.7",
+      "date": "2026-11-30",
+      "title": "Spars give you 15 seconds to land the first hit",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "A bout no longer ends before you have started fighting.",
+        "Once the first hit lands, the 6-second damage grace applies as before."
+      ]
+    },
+    {
+      "id": "487-pu-mentor-tp-maxed",
+      "version": "4.8.7",
+      "date": "2026-11-30",
+      "title": "Mentor TP for PU training spars",
+      "category": "Progression",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "Accepting a spar posted for PU training now trains your Potential Unlock too - you no longer need to set it in your own Wants first.",
+        "A higher-level partner earns 50 TP per hit or block, even when the lower player's Potential is already at level 30.",
+        "The level-up bonus is unchanged - it still pays only when the lower player's Potential actually levels up."
+      ]
+    },
+    {
+      "id": "486-client-required",
+      "version": "4.8.6",
+      "date": "2026-11-30",
+      "title": "The Legacy Mechanics client is now required",
+      "category": "Admin",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "There is no longer a setting to turn the requirement off.",
+        "A client without LM, or on a different LM version, is turned away at login."
+      ]
+    },
+    {
+      "id": "486-dojo-build-warning",
+      "version": "4.8.6",
+      "date": "2026-11-30",
+      "title": "Upgrades warn you before they destroy your builds",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "The upgrade, style and banner pages check the plot first and warn you when your own builds are in the way.",
+        "If your builds change after the page opens, the buy refuses and shows the fresh warning instead."
+      ]
+    },
+    {
+      "id": "486-room-boost-tiers",
+      "version": "4.8.6",
+      "date": "2026-11-30",
+      "title": "Dojo room boosts now scale with room tier",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "Meditation room: 1.25x / 1.5x / 2x mastery at tiers 1 / 2 / 3.",
+        "Training hall: 1.5x / 2x / 3x training TP at tiers 1 / 2 / 3, on from tier 1."
+      ]
+    },
+    {
+      "id": "486-spar-challenge-kind-pu",
+      "version": "4.8.6",
+      "date": "2026-11-30",
+      "title": "Challenges now let you pick the kind and what you're after",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 4,
+      "points": [
+        "The challenge page has the Kind (friendly or ranked) and Wants (TP, PU training, anything) buttons.",
+        "A spar where either fighter trains Potential Unlock no longer ends for lack of damage.",
+        "Ranked unlocks after 3 counted friendly spars, down from 5."
+      ]
+    },
+    {
+      "id": "486-spar-dojo-tutorial",
+      "version": "4.8.6",
+      "date": "2026-11-30",
+      "title": "A Sparring & Dojo guide, shown once",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 5,
+      "points": [
+        "Four short steps: what sparring is, your first spar, in the ring, your dojo.",
+        "Finishing or skipping marks it done. Replay it any time from Sparring Home or Dojo Home."
+      ]
+    },
+    {
+      "id": "486-board-post-logout",
+      "version": "4.8.6",
+      "date": "2026-11-30",
+      "title": "A post that leaves the board leaves every open board",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 6,
+      "points": [
+        "When a post disappears - logout, expiry, accept, cancel - everyone viewing the board sees it go at once."
+      ]
+    },
+    {
+      "id": "485-war-ring-timeout",
+      "version": "4.8.5",
+      "date": "2026-11-28",
+      "title": "A war with a stuck ring no longer waits forever",
+      "category": "Fixes",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "If the ring still isn't ready 30 seconds after sign-up closes, the war is cancelled and both masters are told why."
+      ]
+    },
+    {
+      "id": "485-disciple-room-boosts",
+      "version": "4.8.5",
+      "date": "2026-11-28",
+      "title": "Disciples now get room boosts on their master's plot",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "Standing on your master's plot gives you the meditation and training-hall boosts, the same as the master."
+      ]
+    },
+    {
+      "id": "485-ff-heals",
+      "version": "4.8.5",
+      "date": "2026-11-28",
+      "title": "Board spars: Friendly Fist can save you up to 10 times a bout",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "A knockdown heals you while Friendly Fist guards the pair, up to 10 saves per fighter per bout.",
+        "The 11th knockdown is the knockout. The heal message tells you how many saves are left."
+      ]
+    },
+    {
+      "id": "485-ff-informal",
+      "version": "4.8.5",
+      "date": "2026-11-28",
+      "title": "Friendly Fist now guards informal fights too",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 4,
+      "points": [
+        "Outside a spar, a lethal hit leaves you at 1 HP when either fighter has Friendly Fist on.",
+        "Rival challenges stay lethal. Monsters are unchanged - this is player against player only."
+      ]
+    },
+    {
+      "id": "485-dojo-rooms",
+      "version": "4.8.5",
+      "date": "2026-11-28",
+      "title": "Dojo rooms stop reading empty at tier 1 and 2",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 5,
+      "points": [
+        "Meditation, quarters, balcony, training hall, trophy hall, mezzanine, garden and rings all get their dressing a tier earlier.",
+        "Visual only - nothing about costs or boosts changes."
+      ]
+    },
+    {
+      "id": "485-dojo-hud",
+      "version": "4.8.5",
+      "date": "2026-11-28",
+      "title": "Your HUD now shows what's happening in your dojo",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 6,
+      "points": [
+        "Room-boost lines, a trophy toast, ranked-gate progress, Friendly Fist saves left, and a toast for Dojo Points earned."
+      ]
+    }
+  ]
+}

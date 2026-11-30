@@ -4,6 +4,9 @@ import com.dbzlegacy.adaptivedifficulty.AdaptiveDifficultyMod;
 import com.dbzlegacy.adaptivedifficulty.config.DifficultyConfig;
 import com.dbzlegacy.adaptivedifficulty.gui.MechanicsGuiApi;
 import com.dbzlegacy.adaptivedifficulty.gui.MechanicsMenu;
+import com.dbzlegacy.adaptivedifficulty.data.ChangelogData;
+import com.dbzlegacy.adaptivedifficulty.data.ChangelogNotice;
+import com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraChangelogScreens;
 import com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraStyle;
 import com.dbzlegacy.adaptivedifficulty.telemetry.SystemTelemetry;
 import com.dbzlegacy.adaptivedifficulty.util.StaffAccess;
@@ -59,6 +62,7 @@ public final class MechanicsCommands {
                 .then(Commands.m_82127_("gui").executes(ctx -> open(ctx.getSource(), "main")))
                 .then(Commands.m_82127_("help").executes(ctx -> playerHelp(ctx.getSource())))
                 .then(hudLiteral())
+                .then(changelogLiteral())
                 .then(Commands.m_82127_("saga").executes(ctx -> openSystem(ctx.getSource(), "saga")))
                 .then(Commands.m_82127_("open")
                         .then(LmCommandSuggestions.word("system", LmCommandSuggestions.LM_OPEN_SYSTEMS)
@@ -143,6 +147,152 @@ public final class MechanicsCommands {
                 ? UltraStyle.GRAY + " The HUD needs the Legacy Mechanics client; without it you still get chat."
                 : "";
         return color + head + UltraStyle.GRAY + body + extra;
+    }
+
+    /**
+     * 4.8.7 (A): {@code /lm changelog}, wired like {@code /lm hud}: bare opens What's new; {@code <version>} opens that
+     * release's notes; {@code search <words>} filters. Staff ({@code staffLiteral}): {@code reload}, {@code status},
+     * {@code notice <player>} (send the join line again now), {@code forget <player>} (it shows at their next login).
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> changelogLiteral() {
+        return Commands.m_82127_("changelog")
+                .executes(ctx -> changelogOpen(ctx.getSource(), UltraChangelogScreens.PAGE))
+                .then(Commands.m_82127_("search")
+                        .executes(ctx -> {
+                            LmCommandFeedback.tell(ctx.getSource(),
+                                    LmCommandMessages.tryCommand("/lm changelog search <words>"));
+                            return 0;
+                        })
+                        .then(Commands.m_82129_("words", StringArgumentType.greedyString())
+                                .executes(ctx -> changelogOpen(ctx.getSource(), UltraChangelogScreens.listId(null,
+                                        StringArgumentType.getString(ctx, "words"), 0)))))
+                .then(CommandAccess.staffLiteral("reload").executes(ctx -> changelogReload(ctx.getSource())))
+                .then(CommandAccess.staffLiteral("status").executes(ctx -> changelogStatus(ctx.getSource())))
+                .then(CommandAccess.staffLiteral("notice")
+                        .then(LmCommandSuggestions.playerWord("player")
+                                .executes(ctx -> changelogNotice(ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "player")))))
+                .then(CommandAccess.staffLiteral("forget")
+                        .then(LmCommandSuggestions.playerWord("player")
+                                .executes(ctx -> changelogForget(ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "player")))))
+                .then(Commands.m_82129_("version", StringArgumentType.word())
+                        .executes(ctx -> changelogVersion(ctx.getSource(),
+                                StringArgumentType.getString(ctx, "version"))));
+    }
+
+    private static int changelogOpen(CommandSourceStack source, String page) {
+        ServerPlayer player = playerOrNull(source);
+        if (player == null) {
+            return 0;
+        }
+        MechanicsMenu.open(player, page);
+        return 1;
+    }
+
+    private static int changelogVersion(CommandSourceStack source, String version) {
+        String v = version == null ? "" : version.trim();
+        if (ChangelogData.release(v) == null) {
+            LmCommandFeedback.tell(source, UltraStyle.YELLOW + "There are no notes for version " + v + ". "
+                    + UltraStyle.GRAY + "Type /lm changelog to see every release, or /lm changelog search <words>.");
+            return 0;
+        }
+        return changelogOpen(source, UltraChangelogScreens.notesId(v, 0));
+    }
+
+    private static int changelogReload(CommandSourceStack source) {
+        if (StaffAccess.denyUnlessStaff(source) == 0) {
+            return 0;
+        }
+        ChangelogData.Loaded l = ChangelogData.reload();
+        LmCommandFeedback.tell(source, LmCommandMessages.reloaded("the changelog") + UltraStyle.GRAY + " "
+                + l.releases().size() + " releases, " + l.entryCount() + " entries, " + l.overrideFiles()
+                + " override files, " + l.hiddenCount() + " hidden.");
+        if (!l.errors().isEmpty()) {
+            LmCommandFeedback.tell(source, UltraStyle.YELLOW + l.errors().size() + " problem"
+                    + (l.errors().size() == 1 ? "" : "s") + " (those entries were skipped). First: " + UltraStyle.GRAY
+                    + l.errors().get(0) + UltraStyle.YELLOW + " See /lm changelog status for all of them.");
+        }
+        return 1;
+    }
+
+    /** {@code /lm changelog status}: the switch, the join notice, this version, counts and any load problems. */
+    public static String changelogStatusText() {
+        DifficultyConfig cfg = DifficultyConfig.get();
+        ChangelogData.Loaded l = ChangelogData.get();
+        StringBuilder sb = new StringBuilder();
+        sb.append(UltraStyle.GOLD).append("Changelog status").append('\n');
+        sb.append(UltraStyle.GRAY).append("Changelog: ").append(UltraStyle.WHITE)
+                .append(cfg.changelogEnabled ? "on" : "off").append('\n');
+        sb.append(UltraStyle.GRAY).append("Join notice: ").append(UltraStyle.WHITE)
+                .append(cfg.changelogJoinNotice ? "on, " + cfg.changelogNoticeDelaySeconds + " s after login" : "off")
+                .append('\n');
+        sb.append(UltraStyle.GRAY).append("This version: ").append(UltraStyle.WHITE)
+                .append(AdaptiveDifficultyMod.VERSION).append('\n');
+        sb.append(UltraStyle.GRAY).append("Releases: ").append(UltraStyle.WHITE).append(l.releases().size())
+                .append(UltraStyle.GRAY).append("  Entries: ").append(UltraStyle.WHITE).append(l.entryCount())
+                .append(UltraStyle.GRAY).append("  Override files: ").append(UltraStyle.WHITE).append(l.overrideFiles())
+                .append(UltraStyle.GRAY).append("  Hidden: ").append(UltraStyle.WHITE).append(l.hiddenCount())
+                .append('\n');
+        if (l.errors().isEmpty()) {
+            sb.append(UltraStyle.GRAY).append("Load problems: ").append(UltraStyle.GREEN).append("none");
+        } else {
+            sb.append(UltraStyle.GRAY).append("Load problems (").append(l.errors().size())
+                    .append("; those entries were skipped):");
+            for (String e : l.errors()) {
+                sb.append('\n').append(UltraStyle.YELLOW).append("- ").append(e);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static int changelogStatus(CommandSourceStack source) {
+        if (StaffAccess.denyUnlessStaff(source) == 0) {
+            return 0;
+        }
+        LmCommandFeedback.tellLines(source, changelogStatusText());
+        return 1;
+    }
+
+    private static int changelogNotice(CommandSourceStack source, String name) {
+        if (StaffAccess.denyUnlessStaff(source) == 0) {
+            return 0;
+        }
+        ServerPlayer target = onlinePlayer(source.m_81377_(), name);
+        if (target == null) {
+            LmCommandFeedback.tell(source, LmCommandMessages.playerOffline(name));
+            return 0;
+        }
+        ChangelogNotice.send(target);
+        LmCommandFeedback.tell(source, UltraStyle.GREEN + "Sent the What's new line to " + target.m_6302_() + ".");
+        return 1;
+    }
+
+    private static int changelogForget(CommandSourceStack source, String name) {
+        if (StaffAccess.denyUnlessStaff(source) == 0) {
+            return 0;
+        }
+        String want = name == null ? "" : name.trim();
+        java.util.UUID id = null;
+        ServerPlayer target = onlinePlayer(source.m_81377_(), want);
+        if (target != null) {
+            id = target.m_20148_();
+        } else {
+            for (java.util.Map.Entry<java.util.UUID, String> e
+                    : net.minecraftforge.common.UsernameCache.getMap().entrySet()) {
+                if (e.getValue() != null && e.getValue().equalsIgnoreCase(want)) {
+                    id = e.getKey();
+                }
+            }
+        }
+        if (id == null) {
+            LmCommandFeedback.tell(source, LmCommandMessages.playerNotFound(want));
+            return 0;
+        }
+        ChangelogNotice.forget(id);
+        LmCommandFeedback.tell(source, UltraStyle.GREEN + "Done. " + (target != null ? target.m_6302_() : want)
+                + " gets the What's new line again at their next login.");
+        return 1;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> adminClearRoot() {

@@ -129,6 +129,25 @@ Approved proposal: `docs/LM_NATIVE_HUD_PROPOSAL.md`. The server owns every eleme
   status rows; cards stop above the bottom row. With everything up on a small window, elements that do not fit are
   skipped, never overlapped (the probe's layout verdict checks this at every GUI size).
 
+## What's new: the in-game changelog (4.8.7)
+
+- Key: Controls > Legacy Mechanics > "Open the LM changelog", unbound by default (DUK owns K and O, vanilla owns L;
+  LM's other key is unbound too). A second `KeyMapping` in `HudOverlay`, registered beside "Open the newest HUD page"
+  and read in the same client tick; a press sends `page:changelog` on `hub` (`LmNativeNetwork.sendAction`), the same
+  page the More tile opens. No new packet.
+- Command: `/lm changelog` opens the What's new list, `/lm changelog <version>` one version's notes (for example
+  `/lm changelog 4.8.6`), `/lm changelog search <words>` filters the list. Staff: `/lm changelog reload`,
+  `/lm changelog status`, `/lm changelog notice <player>`, `/lm changelog forget <player>`.
+- Pages (hub screen): `changelog` (the list), `changelog:<version>[:<n>]` (notes), `changelog:categories`; filtered
+  lists are `changelog:list:<category>[:<n>]` and `changelog:find:<words>[:<n>]`. Hub More has a "What's new" tile.
+- Data: `assets/legacymechanics/changelog/changelog.json` in the jar; staff overrides in
+  `config/legacymechanics/changelog/entries/*.json` (same `id` replaces the built-in entry, `"hidden": true` hides it).
+  Settings `changelogEnabled`, `changelogJoinNotice`, `changelogNoticeDelaySeconds`, `changelogNoticeText` in
+  `legacymechanics.json`.
+- Join notice: the first login after an update gets one clickable chat line ("Legacy Mechanics updated to 4.8.7 -
+  see what's new"), never a menu. The last version a player was told about is `lm_changelog_seen_version` in their LM
+  record.
+
 ## Client required (no toggle)
 
 4.8.6: the Legacy Mechanics client is required with no toggle. The `requireLmClient` config field

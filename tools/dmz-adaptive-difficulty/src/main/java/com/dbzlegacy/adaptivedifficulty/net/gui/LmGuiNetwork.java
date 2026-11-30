@@ -272,6 +272,10 @@ public final class LmGuiNetwork {
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.DifficultyTutorial.selfTest());
         // 4.8.6 (E): the Sparring & Dojo guide shows once per account; only the two Homes are rerouted.
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.SparringTutorial.selfTest());
+        // 4.8.7 (A): the in-game changelog: built-in list, override rules, the join notice rule, every page in budget.
+        guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.data.ChangelogData.selfTest());
+        guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.data.ChangelogNotice.selfTest());
+        guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraChangelogScreens.selfTest());
         // 4.7.64: hub dashboard text and the spar board.
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.HubDashboard.selfTest());
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.sparring.SparBoard.selfTest());

@@ -80,6 +80,11 @@ public final class UiProbe {
         if (e.getRawText().startsWith("uinext")) {
             advance = true;
             e.setCanceled(true);
+        } else if (e.getRawText().startsWith("uikeyrec")) {
+            // 4.8.7 A: the probe client pressed the bound changelog key and says what opened.
+            e.setCanceled(true);
+            V487Changelog.clientReport(e.getRawText(), this::note);
+            write("uiprobe-script.txt", scriptLog.toString(), false);
         } else if (e.getRawText().startsWith("uihudrec")) {
             e.setCanceled(true);
             hudReport(e.getRawText());
@@ -283,6 +288,14 @@ public final class UiProbe {
             if (System.getProperty("uiprobe.norender") == null) {
                 finalSteps = V485Hud.FINAL;
             }
+        } else if ("v487".equals(set)) {
+            // 4.8.7: every V487 set together (each part adds its line here; the lead merges them).
+            V487Changelog.run(player, this::note, this::keepAll);
+        } else if ("v487changelog".equals(set)) {
+            // 4.8.7 A alone: the in-game changelog (pages, key action, command, More tile, join notice, overrides);
+            // the real key press on the probe client follows (uikeypress / uikeyrec). With a real client and no
+            // -Duiprobe.norender the kept pages are screenshotted at GUI 2, 3 and 4.
+            V487Changelog.run(player, this::note, this::keepAll);
         } else if ("v486client".equals(set)) {
             // 4.8.6 A alone: the LM client is required with no toggle (join, fake-player gate, hello check, boot line).
             V486Client.run(player, this::note);
@@ -756,6 +769,8 @@ public final class UiProbe {
         V484Hall.run(player, this::note);
         // 4.8.4 (H, I, J): maxed upgrade page, tap-a-name promote, banner with no item (also -Duiprobe.only=v484menus).
         V484Menus.run(player, this::note, this::keepAll);
+        // 4.8.7 A: the in-game changelog (also -Duiprobe.only=v487changelog or v487); the key press follows on the client.
+        V487Changelog.run(player, this::note, this::keepAll);
         // 4.8.6 B: the build warning on the upgrade, style and banner pages (also -Duiprobe.only=v486buildwarn or v486).
         V486BuildWarn.run(player, this::note, this::keepAll);
         // 4.8.6 C + F (also -Duiprobe.only=v486roomsboard or v486); its steps run on ticks after V485Fights'.
@@ -4830,6 +4845,10 @@ public final class UiProbe {
         }
         // 4.8.6 D: V486Challenge bouts that need real ticks (the grace, the distance grace, the clock).
         if (V486Challenge.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.7 A: wait for the probe client's changelog key report (uikeyrec) before quitting or taking shots.
+        if (V487Changelog.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         if (System.getProperty("uiprobe.norender") != null) {

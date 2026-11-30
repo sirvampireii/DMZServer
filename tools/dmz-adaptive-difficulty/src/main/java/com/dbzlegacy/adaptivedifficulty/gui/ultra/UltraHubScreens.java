@@ -133,6 +133,11 @@ public final class UltraHubScreens {
             openCoins(player);
             return;
         }
+        // 4.8.7 (A): What's new (list), changelog:<version> (notes), changelog:categories.
+        if (UltraChangelogScreens.handles(p)) {
+            UltraChangelogScreens.open(player, p);
+            return;
+        }
         // 4.7.80: search lives on More; the old Search page id opens More.
         if (PAGE_SEARCH.equals(p) || PAGE_MORE.equals(p)) {
             openMore(player);
@@ -491,13 +496,31 @@ public final class UltraHubScreens {
         placeSearchButtons(spec, player, search);
         if (sections) {
             // Menu skins, the HUD switch and Staff Admin (staff only) share one row (4.7.85, X5: three columns).
+            // 4.8.7 (A): What's new takes the free third cell; staff (Staff Admin there) get it on the next row, or,
+            // when four or five recent searches already take two rows, in the free third cell of the last of them
+            // (an extra row there would pass the 300 px budget).
+            HubTile whatsNew = changelogOn()
+                    ? new HubTile(UltraChangelogScreens.PAGE, "What's new", UltraStyle.STYLE_NORMAL, true) : null;
+            int recents = search.typing() && search.query().isBlank() ? recentSearches(player).size() : 0;
+            boolean inRecentsRow = staff && whatsNew != null && recents > 3 && recents < 6;
+            if (inRecentsRow) {
+                String[] t = tileFace(Map.of(), whatsNew);
+                spec.button(actionFor(whatsNew.system()), t[0], t[1], tileX(2),
+                        spec.row() - (UltraStyle.BTN_H + UltraStyle.BTN_GAP), TILE_W, null, t[2]);
+            }
             placeTile(spec, Map.of(), new HubTile("menu_skins", "Menu skins", UltraStyle.STYLE_NORMAL, true), true);
             spec.button("do:" + LmHud.ACTION_TOGGLE, UltraStyle.toggle("HUD", hudOn), UltraStyle.STYLE_NORMAL,
                     tileX(1), spec.row(), TILE_W);
             if (staff) {
                 placeTileAt(spec, Map.of(), new HubTile("admin", "Staff Admin", UltraStyle.STYLE_NORMAL, true), 2);
+            } else if (whatsNew != null) {
+                placeTileAt(spec, Map.of(), whatsNew, 2);
             }
             spec.rowGap();
+            if (staff && whatsNew != null && !inRecentsRow) {
+                placeTileAt(spec, Map.of(), whatsNew, 0);
+                spec.rowGap();
+            }
         }
         spec.send(player);
     }
@@ -1041,6 +1064,13 @@ public final class UltraHubScreens {
         return new String[] {styled, style, accent};
     }
 
+    /** 4.8.7 (A): the changelog switch ({@code changelogEnabled}); the More tile shows only while it is on. */
+    private static boolean changelogOn() {
+        com.dbzlegacy.adaptivedifficulty.config.DifficultyConfig cfg =
+                com.dbzlegacy.adaptivedifficulty.config.DifficultyConfig.get();
+        return cfg == null || cfg.changelogEnabled;
+    }
+
     private static String actionFor(String system) {
         if (system == null || system.isBlank()) {
             return "open:hub";
@@ -1054,6 +1084,7 @@ public final class UltraHubScreens {
             case "admin" -> "open:admin";
             case "character" -> "open:character";
             case "menu_skins" -> "page:" + PAGE_SKINS;
+            case UltraChangelogScreens.PAGE -> "page:" + UltraChangelogScreens.PAGE;
             case "spar_wars" -> "page:" + PAGE_WARS;
             case "spar_board" -> "page:" + PAGE_BOARD;
             case "spar_dojo" -> "page:" + PAGE_MY_DOJO;
