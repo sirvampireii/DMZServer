@@ -26,18 +26,20 @@ version notes / category filter, join notice as a chat line), on LM's own native
   hidden rules on an in-memory list; a future version, an unknown category and bad JSON each give one problem; the
   numbers in the seed copy come from the code (`SparringSystem.SESSION_GRACE_PERIOD_MS`, `DojoCatalog.RANKED_GATE`,
   `BoardSpar.FF_SAVES`, `DojoWar.RING_WAIT_MS`, and `SparringSystem.FIRST_HIT_GRACE_PERIOD_MS` by reflection, since
-  Part B adds that constant).
+  Part B adds that constant). The Part C numbers (50 TP, level 30) are not pinned: that code is not on this branch.
 - **`assets/legacymechanics/changelog/changelog.json` (new): seed content.** 4.8.5 (2026-11-28) and 4.8.6
-  (2026-11-30) with the brief's exact ids, categories and wording; 4.8.7 (2026-11-30) with `487-changelog` and
-  `487-spar-first-hit-grace` (conventions wording). `clientUpdate: true` on all three releases.
+  (2026-11-30) with the brief's exact ids, categories and wording; 4.8.7 (2026-11-30) with the owner's three entries
+  sent by the lead mid-task (they replace the two in the conventions note): `487-changelog-ui` (HUD & Menus),
+  `487-spar-first-hit-grace` (Sparring), `487-pu-mentor-tp-maxed` (Progression; Part C, built by the lead).
+  `clientUpdate: true` on all three releases (15 entries).
 - **`gui/ultra/UltraChangelogScreens.java` (new): the three pages on the hub screen** (no new screen id; title "What's
   new", `fitMenu()`):
   - `changelog` (What's new): header, then each release on the page: gold version, `| date | N changes | client
     update`, up to 3 gray `[Category] Title` lines (cut to one line with `...`) and "+N more in the notes"; a count
     line ("Releases 1-2 of 3, newest first."); staff get "Add entry: config/legacymechanics/changelog/entries/".
     Buttons: "Notes: <version>" for each release on the page, then one three-cell row: Category (or the active
-    category, selected), Newest (dim on the first page), Older (dim on the last). Releases fill a page up to 9
-    lines (8 for staff), at least one a page. Filtered lists: `changelog:list:<category>[:<n>]` and
+    category, selected), Newest (dim on the first page), Older (dim on the last). A page holds at most two
+    releases (one row of Notes buttons) and up to 9 release lines (8 for staff), at least one release. Filtered lists: `changelog:list:<category>[:<n>]` and
     `changelog:find:<words>[:<n>]` (search; Clear search replaces the Category cell; "Nothing matches 'x'. Try one
     word, like dojo or spar." when empty).
   - `changelog:<version>[:<n>]` (notes): header "Version 4.8.6 | 2026-11-30 | page 1 of 4", badge "Client update -
@@ -114,4 +116,89 @@ version notes / category filter, join notice as a chat line), on LM's own native
 
 ## Deviations from the brief and why
 
-RESULTS_PLACEHOLDER
+1. **No em dashes.** The brief's seed text has "—" in three points (485-ff-informal, 485-dojo-rooms,
+   486-board-post-logout) and the owner's 487-pu-mentor-tp-maxed has two. LM menu copy is ASCII only (the 4.8.6 guide
+   precedent, `audit_no_section_sign.py`; `UltraStyle.wireText` turns "—" into "-" on the wire anyway), so they are
+   written " - ". The join notice reads "Legacy Mechanics updated to 4.8.7 - see what's new". Wording otherwise exact.
+2. **The 4.8.7 entries.** The conventions note gave two entries (`487-changelog`, `487-spar-first-hit-grace`); the lead
+   then sent the owner's three (`487-changelog-ui`, `487-spar-first-hit-grace`, `487-pu-mentor-tp-maxed`), which are
+   what ships and what the audit pins. The anti-rot check reads every manifest row (no hardcoded count), so Part C's
+   row `lm-487-pu-mentor-tp-maxed` (4.8.7+) is covered by the same 4.8.7 release.
+3. **Notes paging in one row.** A version's notes do not fit 300 px (4.8.6 is 37 lines), so they page (10 change lines a
+   page: 4.8.7 3 pages, 4.8.6 5, 4.8.5 4). Instead of a second row, the left / right cells of the one button row step
+   through the release's pages ("Previous page" / "Next page") and, at the ends, into the newer / older release
+   ("Newer: 4.8.7" / "Older: 4.8.5"); "All releases" in the middle. No "<" / ">" (house rule: no leading "<").
+4. **List rows.** Each release shows at most 3 change lines plus "+N more in the notes", each cut to one line with
+   "..."; a list page holds at most two releases. Otherwise a page passes 300 px (the strict boot self-test caught a
+   319 px Sparring filter with three releases on one page in the first rig run). Staff (one extra hint line) see 4.8.7
+   alone on page 1; players see 4.8.7 and 4.8.6.
+5. **Search and category filters are page ids** (`changelog:find:<words>`, `changelog:list:<category>`), covered by the
+   brief's `changelog:**` item; plus `item(HUB, "changelog:categories:*", ...)` so the categories page with an active
+   category keeps its title. Breadcrumbs therefore read "What's new > What's new" on a notes page (the brief's item
+   title); left as specified.
+6. **Staff More tile.** The brief says "next row if the row is full". With four or five recent searches the staff More
+   page already has two recent-search rows and one more row is 311 px, so in that case the tile takes the free third
+   cell of the last recent-search row. Players always get the free third cell of the Menu skins / HUD row.
+7. **Close.** No Close button of its own: every LM menu already has the client's Close in the bottom band.
+8. **`forget` for an offline player** resolves the name through Forge's `UsernameCache`.
+9. **Staff subcommands** use `CommandAccess.staffLiteral`, so in game they need creative like every staff command
+   (console unaffected).
+
+## Probe results
+
+Rig set `v487changelog` with the real client and screenshots (GUI 2, 3, 4), strict boot self-test
+(`-Dlm.selftest.strict=true`): **32 PASS, 0 FAIL**
+(`C:/Users/antho/DMZRig/results/v487-changelog/v487changelog/uiprobe-script.txt`, copy in
+`docs/lm487-rig/changelog/uiprobe-script.txt`). Jar sha256 prefix `87f9efebc2218590` (built from this branch's source).
+
+- BOOT: the self-test group with ChangelogData / ChangelogNotice / UltraChangelogScreens passed; built-in list: 3
+  releases newest first, 15 entries, no problems.
+- KEY: the key's action (`page:changelog` on hub, args `{}`) opens the list. On the real client, Controls has "Open the
+  LM changelog" in "Legacy Mechanics", default unbound; bound to a free key (F13) and pressed through vanilla's
+  `KeyMapping.click`, the What's new list opened (LM screen, title What's new, Notes buttons); unbound again after.
+  (The first attempt bound F7, which DMZ Ultra uses for its Angel Path screen; the probe now picks a free key.)
+- LIST: `/lm changelog`: 4.8.7, 4.8.6, 4.8.5 newest first across the pages with date, change count and the client update
+  tag; Notes per release, Category, Newest dim on page 1, Older dim on the last page, "Release 3 of 3", Newest back.
+- NOTES: `/lm changelog 4.8.6`: header "page 1 of 5", Client update badge, bold title in the system colour, category
+  line, points, staff id; Next page walks all 5 pages (Previous page back), Older at the end opens 4.8.5, Newer from
+  4.8.6 opens 4.8.7 (dim Newer there); `/lm changelog 9.9.9` opens nothing and says so in chat.
+- SEARCH: `/lm changelog search dojo` filters (header, only dojo changes, Clear search); no match says so.
+- CATEGORIES: ten categories with counts (empty ones dim), Show all (15) marked; Dojo narrows the list (Dojo selected
+  in the Category cell); back on categories Dojo is marked.
+- TILE / PLAYER: staff More has What's new on its own row under Staff Admin; deopped, the player's More has it in the
+  third cell of the Menu skins row; the player's list shows 4.8.7 and 4.8.6 on page 1, no staff hint, no entry ids.
+- NOTICE: the probe client's real (fresh) login got the line and is marked 4.8.7; a forgotten account is queued at login
+  and sent after the 5 s delay (not before), one clickable chat line (click `/lm changelog`, hover), no menu packet at
+  any step; the click's command opens the list; never again for 4.8.7; an account that saw 4.8.6 gets it, one that saw
+  4.8.8 does not; a fake player is never queued.
+- STAFF: `forget <player>` clears the record (queued at next login); `notice <player>` re-sends it (no menu); `status`
+  names switch, notice, version, releases, entries and problems.
+- OVERRIDE: a config file with the same id replaced 486-board-post-logout's title, `hidden` hid 485-dojo-hud (4.8.5
+  shows 5 changes in the list), a 9.0.0 entry was skipped and named in status; `/lm changelog reload` picked it up
+  live; removing the file and reloading brought the built-in entries back.
+- FIT: 31 pages opened plus all 41 page ids built as player and staff are within 300 px (tallest 297 px). Client: GUI 3
+  draws at scale 1.0 (panels 231-297 px), GUI 4 at 0.84-0.99 with no scroll; no cut label (`cut=true` count 0).
+
+Older probe set on this jar: `v486` (combined) **128 PASS, 0 FAIL** (the 4.8.6 release count),
+`C:/Users/antho/DMZRig/results/v487-changelog-v486/v486/uiprobe-script.txt`, copy
+`docs/lm487-rig/changelog/v486-uiprobe-script.txt`.
+
+Screenshots (1280x720 JPG from the 1080p shots), `docs/lm487-rig/changelog/`: `list-staff`, `list-player`,
+`notes-486`, `notes-487`, `search-dojo`, `categories`, `list-dojo`, `more-staff`, `more-player` (each `-gs3`, `-gs4`),
+and `key-press.jpg` (the list opening from the key press, mid fade-in).
+
+Ultra GUI kit: `tools/ultra-gui-kit/test/fixtures/lm-specs.jsonl` gains `hub|changelog`, `hub|changelog:4.8.6`,
+`hub|changelog:categories`; its `hub|more` record is replaced with this run's (with the What's new tile). Buttons
+checked 80 px or wider; the kit's Java `LmCorpusTest` was not run (needs the KaiPath overlay build).
+
+## Not verified
+
+- The full matrix and the full crawl (owner rule: only the edited menus and flows).
+- A real relog of the same account across a server restart (the probe drives `ChangelogNotice.onLogin` and the pulse
+  directly; the record write and flush are the code the tutorials use).
+- Clicking the chat line in the client UI (the probe runs the click's command, which is what the click sends).
+- `/lm changelog` through Mohist's Bukkit command bridge (the rig is plain Forge); Mohist tab completion for the two
+  player slots is wired but not exercised.
+- Live reload of the four settings with `/lm admin reload` (plain `DifficultyConfig` fields, read at use).
+- Part C's numbers in `487-pu-mentor-tp-maxed` (50 TP, level 30) are the owner's text, not pinned to code here.
+- After merging Part B, `ConfigFieldHelp.class` needs re-baselining again (the lead's step).
