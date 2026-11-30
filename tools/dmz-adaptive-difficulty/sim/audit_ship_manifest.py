@@ -2604,12 +2604,14 @@ def main() -> int:
     check("A: the requireLmClient toggle and its help line are gone (no replacement key)",
           "public boolean requireLmClient" not in a86_cfg and "requireLmClient=" not in a86_help
           and ".requireLmClient" not in a86_ev + a86_nn + a86_gn)
-    check("A: the login gate stays and is unconditional, first in onLogin (it stops fake players that never handshake)",
+    # 4.8.7 D: the gate exempts DUK agents first (isDukAgent), then the unchanged client check.
+    check("A: the login gate stays and is unconditional, first in onLogin (it stops real players without the LM client;"
+          " 4.8.7 D: DUK agents pass)",
           "LmNativeNetwork.rejectWithoutClient(player)) {" in a86_ev
           and a86_ev.find("rejectWithoutClient(player)") < a86_ev.find("logClientGuiCapability(player)")
           and "public static boolean rejectWithoutClient(ServerPlayer player) {" in a86_nn
           and "boolean required" not in a86_nn
-          and "if (player == null || !mustReject(hasNativeClient(player))) {" in a86_nn
+          and "if (!mustReject(hasNativeClient(player))) {" in a86_nn and "if (player == null) {" in a86_nn
           and "return !hasLmClient;" in a86_nn and "LmNativeNetwork.requiredClientMessage()" in a86_gn
           and "Component.m_237113_(requiredClientMessage())" in a86_nn)
     check("A: the native_ui channel registration is unchanged (acceptMissingOr on both predicates)",
@@ -2904,7 +2906,9 @@ def main() -> int:
     check("D: counted / credit unchanged (60 s and 10 damage each); ranked spars never train PU",
           "MIN_FIGHT_MS = 60_000L;" in d486_cat
           and "b.potentialA = !b.ranked && post.want() == Want.POTENTIAL;" in d486_board
-          and "b.potentialB = !b.ranked && draft(acceptor.m_20148_()).want() == Want.POTENTIAL;" in d486_board)
+          # 4.8.7 C: the acceptor also trains on a PU post (acceptorTrainsPu keeps the ranked guard).
+          and "b.potentialB = acceptorTrainsPu(b.ranked, post.want(), draft(acceptor.m_20148_()).want());" in d486_board
+          and "return !ranked && (postWant == Want.POTENTIAL || acceptorWant == Want.POTENTIAL);" in d486_board)
     check("D: ranked gate 5 -> 3; the self-tests pin the gate, the challenge text and the activity rule",
           "public static final int RANKED_GATE = 3;" in d486_cat
           and "if (DojoCatalog.RANKED_GATE != 3) {" in d486_board and '"ranked unlocks after 3 friendly spars"' in d486_board
@@ -2915,6 +2919,302 @@ def main() -> int:
     check("D: probe V486Challenge (set v486challenge, also in v486 and the full crawl)",
           d486_probe.exists() and '"v486challenge".equals(set)' in d486_up and "V486Challenge.run(" in d486_up
           and "V486Challenge.tick(" in d486_up)
+    print("\n--- § lm 4.8.7 A ---")
+    a87_hud = read(SRC / "client/HudOverlay.java")
+    a87_cmd = read(SRC / "command/MechanicsCommands.java")
+    a87_reg = read(SRC / "gui/ultra/PageRegistry.java")
+    a87_hub = read(SRC / "gui/ultra/UltraHubScreens.java")
+    a87_scr = read(SRC / "gui/ultra/UltraChangelogScreens.java")
+    a87_data = read(SRC / "data/ChangelogData.java")
+    a87_note = read(SRC / "data/ChangelogNotice.java")
+    a87_store = read(SRC / "data/LmPlayerStore.java")
+    a87_ev = read(SRC / "event/DifficultyEvents.java")
+    a87_gui = read(SRC / "net/gui/LmGuiNetwork.java")
+    a87_cfg = read(SRC / "config/DifficultyConfig.java")
+    a87_help = read(SRC / "config/editor/ConfigFieldHelp.java")
+    a87_json_path = MOD / "src/main/resources/assets/legacymechanics/changelog/changelog.json"
+    a87_mod = read(SRC / "AdaptiveDifficultyMod.java")
+    a87_ver_m = re.search(r'VERSION = "([0-9.]+)";', a87_mod)
+    a87_ver = a87_ver_m.group(1) if a87_ver_m else "0"
+    check("manifest row lm-487-changelog (in-game changelog)", "lm-487-changelog" in manifest)
+    check("A: the changelog key is registered unbound in HudOverlay (Open the LM changelog, Legacy Mechanics) and sends"
+          " page:changelog on the hub, like the HUD key",
+          has(a87_hud, 'changelogKey = new KeyMapping("Open the LM changelog", InputConstants.Type.KEYSYM,',
+              'GLFW.GLFW_KEY_UNKNOWN, "Legacy Mechanics");', "event.register(changelogKey);",
+              "while (changelogKey.m_90859_()) {", 'LmNativeNetwork.sendAction("hub", CHANGELOG_ACTION, "{}");',
+              'static final String CHANGELOG_ACTION = "page:changelog";')
+          and ordered(a87_hud, "private static void onClientTick(", "changelogKey.m_90859_()", "openKey.m_90859_()"))
+    check("A: /lm changelog is in the command tree beside /lm hud (version, search; staff reload, status, notice, forget)",
+          has(a87_cmd, ".then(hudLiteral())", ".then(changelogLiteral())", 'Commands.m_82127_("changelog")',
+              'Commands.m_82127_("search")', 'StringArgumentType.greedyString()', 'CommandAccess.staffLiteral("reload")',
+              'CommandAccess.staffLiteral("status")', 'CommandAccess.staffLiteral("notice")',
+              'CommandAccess.staffLiteral("forget")', 'Commands.m_82129_("version", StringArgumentType.word())')
+          and a87_cmd.count("StaffAccess.denyUnlessStaff(source) == 0") >= 4
+          and "Load problems" in a87_cmd)
+    check("A: three changelog pages on the hub (list, notes, categories) are registered with parents that resolve",
+          has(a87_reg, 'p(HUB, "changelog", "What\'s new", "hub|more",',
+              'p(HUB, "changelog:categories", "Categories", "hub|changelog",',
+              'item(HUB, "changelog:categories:*", "Categories", "hub|changelog");',
+              'item(HUB, "changelog:**", "What\'s new", "hub|changelog");', '{"changelog", "hub|changelog"}')
+          and ordered(a87_reg, 'p(HUB, "changelog:categories"', 'item(HUB, "changelog:**"')
+          and has(a87_hub, "if (UltraChangelogScreens.handles(p)) {", "UltraChangelogScreens.open(player, p);"))
+    check("A: the What's new tile on hub More opens hub|changelog through the tile mapping (free third cell; staff: next"
+          " row, or the last recent-search row when two are shown)",
+          has(a87_hub, 'new HubTile(UltraChangelogScreens.PAGE, "What\'s new", UltraStyle.STYLE_NORMAL, true)',
+              'case UltraChangelogScreens.PAGE -> "page:" + UltraChangelogScreens.PAGE;',
+              "placeTileAt(spec, Map.of(), whatsNew, 2);", "placeTileAt(spec, Map.of(), whatsNew, 0);",
+              "boolean inRecentsRow = staff && whatsNew != null && recents > 3 && recents < 6;")
+          and 'PAGE = "changelog";' in a87_scr)
+    check("A: pages: list (Category, Newest, Older, notes per release, staff Add entry hint), notes (Client update /"
+          " Server-side badge, Newer / All releases / Older stepping through pages), categories (counts, Show all)",
+          has(a87_scr, '"Category"', 'tile(spec, 1, page > 0 ? "page:" + listId(category, query, 0) : null, "Newest");',
+              '"Older");', '"Notes: " + r.version()', '"Add entry: config/legacymechanics/changelog/entries/"',
+              '"Client update" + UltraStyle.LABEL + " - players needed the new mod version."',
+              '"Server-side" + UltraStyle.LABEL + " - nothing to download."', '"All releases"',
+              '"Newer: " + newer.version()', '"Older: " + older.version()', '"Show all ("',
+              '" | id " + e.id()', ".fitMenu()")
+          and "sendOpen" not in a87_scr)
+    check("A: every changelog page fits the 300 px budget and every entry one notes page (boot self-test builds them all)",
+          has(a87_scr, "int h = height(build(id, staff));", "h > UltraScreenSelfTest.HEIGHT_BUDGET_PX",
+              "entryLines(e, staff) > NOTES_LINES", "static final int LIST_LINES = 9;",
+              "static final int NOTES_LINES = 10;"))
+    check("A: loader: built-in JSON in the jar plus config/legacymechanics/changelog/entries/*.json (same id replaces,"
+          " hidden hides), a bad file is skipped with a WARN and shown in status, reloadable",
+          a87_json_path.is_file()
+          and has(a87_data, 'BUILTIN = "assets/legacymechanics/changelog/changelog.json";',
+                  'resolve("changelog").resolve("entries")', "byId.put(e.id(), e);                    // same id replaces",
+                  "if (e.hidden()) {", "public static Loaded reload() {", 'AdaptiveDifficultyMod.LOGGER.warn("[{}] changelog: {}"')
+          and "throw " not in _after(a87_data, "static Loaded load(String builtin, Path dir) {").split("\n    }\n", 1)[0])
+    check("A: settings changelogEnabled / changelogJoinNotice / changelogNoticeDelaySeconds / changelogNoticeText with help"
+          " lines (live with /lm admin reload)",
+          has(a87_cfg, "public boolean changelogEnabled = true;", "public boolean changelogJoinNotice = true;",
+              "public int changelogNoticeDelaySeconds = 5;", "public String changelogNoticeText = DEFAULT_CHANGELOG_NOTICE;")
+          and all(f"\n{k}=" in a87_help for k in ("changelogEnabled", "changelogJoinNotice",
+                                                  "changelogNoticeDelaySeconds", "changelogNoticeText")))
+    a87_login = _after(a87_ev, "public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {").split("\n    }\n", 1)[0]
+    check("A: the join notice is one clickable chat line (RUN_COMMAND /lm changelog, hover), queued after the client gate"
+          " and sent from the server tick; no menu is ever opened on the login path",
+          has(a87_note, 'KEY = "lm_changelog_seen_version";', 'COMMAND = "/lm changelog";',
+              "new ClickEvent(ClickEvent.Action.RUN_COMMAND, COMMAND)", "new HoverEvent(HoverEvent.Action.f_130831_,",
+              "player.m_213846_(c);", "markSeen(player.m_20148_(), AdaptiveDifficultyMod.VERSION);",
+              # 4.8.7 D: real players only, keyed on the LM client (DUK agents pass the gate).
+              "!com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.hasNativeClient(player)")
+          and not any(t in a87_note for t in ("sendOpen", "GuiOpenPacket", "UltraGui.open", "MechanicsMenu.open", ".send(player)"))
+          and ordered(a87_login, "rejectWithoutClient(player)", "ChangelogNotice.onLogin(player);")
+          and not any(t in a87_login for t in ("sendOpen", "GuiOpenPacket", "UltraGui.open", "MechanicsMenu.open"))
+          and 'safePulse("changelog-notice", () -> com.dbzlegacy.adaptivedifficulty.data.ChangelogNotice.pulse(server));'
+          in a87_ev and "ChangelogNotice.onLogout(player);" in a87_ev)
+    check("A: LmPlayerStore has getString / putString in the getLong / putLong shape",
+          has(a87_store, "public static String getString(Entity player, String key, String fallback) {",
+              "public static String getString(CompoundTag tag, String key, String fallback) {",
+              "public static void putString(Entity player, String key, String value) {"))
+    check("A: ChangelogData, ChangelogNotice and the pages self-test at boot beside the tutorial self-tests",
+          ordered(a87_gui, "SparringTutorial.selfTest()", "ChangelogData.selfTest()", "ChangelogNotice.selfTest()",
+                  "UltraChangelogScreens.selfTest()"))
+    # Requirement 9, the anti-rot rule: every version a manifest row introduces from 4.8.5 on has a changelog release,
+    # and no entry names a version newer than this build.
+    def _v(s: str) -> tuple:
+        m = re.match(r"\s*(\d+)\.(\d+)\.(\d+)", s or "")
+        return tuple(int(x) for x in m.groups()) if m else (0, 0, 0)
+    try:
+        import json as _json
+        a87_json = _json.loads(a87_json_path.read_text(encoding="utf-8"))
+        a87_entries = a87_json.get("entries", [])
+    except Exception as ex:  # noqa: BLE001
+        a87_entries = []
+        check("A: the built-in changelog.json parses", False, str(ex))
+    a87_versions = {e.get("version", "") for e in a87_entries}
+    a87_needed = set()
+    for row in manifest.splitlines():
+        cols = row.split("|")
+        if not row.startswith("| ") or len(cols) < 5 or row.startswith("| ID") or row.startswith("|--"):
+            continue
+        intro = cols[-3].strip()
+        if re.match(r"\d+\.\d+\.\d+", intro) and _v(intro) >= (4, 8, 5):
+            a87_needed.add(re.match(r"\d+\.\d+\.\d+", intro).group(0))
+    a87_missing = sorted(a87_needed - a87_versions, key=_v)
+    a87_future = sorted({e.get("id", "?") for e in a87_entries if _v(e.get("version", "")) > _v(a87_ver)})
+    check("A: anti-rot: every version a manifest row introduces (4.8.5 on) has a changelog release",
+          not a87_missing and {"4.8.5", "4.8.6", "4.8.7"} <= a87_needed,
+          "missing: " + ", ".join(a87_missing) if a87_missing else "versions " + ", ".join(sorted(a87_needed, key=_v)))
+    check("A: anti-rot: no changelog entry names a version newer than AdaptiveDifficultyMod.VERSION (" + a87_ver + ")",
+          not a87_future and bool(a87_entries), ", ".join(a87_future))
+    a87_ids = {e.get("version"): set() for e in a87_entries}
+    for e in a87_entries:
+        a87_ids[e.get("version")].add(e.get("id"))
+    check("A: seed releases 4.8.5 and 4.8.6 with the brief's entry ids, and the 4.8.7 release (changelog-ui, first-hit grace,"
+          " PU mentor TP, DUK agent exemption)",
+          a87_ids.get("4.8.5") == {"485-war-ring-timeout", "485-disciple-room-boosts", "485-ff-heals", "485-ff-informal",
+                                   "485-dojo-rooms", "485-dojo-hud"}
+          and a87_ids.get("4.8.6") == {"486-client-required", "486-dojo-build-warning", "486-room-boost-tiers",
+                                       "486-spar-challenge-kind-pu", "486-spar-dojo-tutorial", "486-board-post-logout"}
+          # 4.8.7: the owner's four entries (A changelog, B first-hit grace, C PU mentor TP, D DUK agent exemption).
+          and {"487-changelog-ui", "487-spar-first-hit-grace", "487-pu-mentor-tp-maxed",
+               "487-duk-agent-exemption"} <= a87_ids.get("4.8.7", set())
+          and all(e.get("clientUpdate") is True for e in a87_entries if e.get("version") in ("4.8.5", "4.8.6", "4.8.7"))
+          and len({e.get("id") for e in a87_entries}) == len(a87_entries)
+          and all(e.get("category") in ("Difficulty", "Sparring", "Dojo", "Prestige", "Character", "Rivals",
+                                        "Progression", "HUD & Menus", "Fixes", "Admin") for e in a87_entries)
+          and all(ord(ch) < 128 for e in a87_entries for ch in e.get("title", "") + "".join(e.get("points", [])))
+          and "teleport" not in a87_json_path.read_text(encoding="utf-8").lower())
+    check("A: docs: LM_CLIENT names the key (Controls > Legacy Mechanics) and /lm changelog",
+          "Open the LM changelog" in read(ROOT / "docs/LM_CLIENT.md") and "/lm changelog" in read(ROOT / "docs/LM_CLIENT.md"))
+    a87_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("A: probe V487Changelog (set v487changelog, also in v487 and the full crawl)",
+          (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V487Changelog.java").is_file()
+          and '"v487changelog".equals(set)' in a87_up and '"v487".equals(set)' in a87_up
+          and a87_up.count("V487Changelog.run(") >= 3)
+    print("\n--- § lm 4.8.7 B ---")
+    b487_sys = read(SRC / "sparring/SparringSystem.java")
+    b487_board = read(SRC / "dojo/BoardSpar.java")
+    b487_cfg = read(SRC / "config/DifficultyConfig.java")
+    b487_rule = _after(b487_sys, "static long graceMsFor(").split("\n    }\n", 1)[0]
+    b487_fail = _after(b487_sys, "private static void handleRecoverableFailure(").split("\n    }\n", 1)[0]
+    b487_land = _after(b487_sys, "private static boolean landedSinceStart(").split("\n    }\n", 1)[0]
+    check("manifest lm-487-spar-first-hit-grace row", "lm-487-spar-first-hit-grace" in manifest)
+    check("B: first-hit grace 15 s (constant + sparFirstHitGraceMs config, read through cfgMs); session 6 s and distance 4 s unchanged",
+          "public static final long FIRST_HIT_GRACE_PERIOD_MS = 15_000L;" in b487_sys
+          and "cfgMs(DifficultyConfig.get().sparFirstHitGraceMs, FIRST_HIT_GRACE_PERIOD_MS)" in b487_sys
+          and "public long sparFirstHitGraceMs = 15000L;" in b487_cfg
+          and "SESSION_GRACE_PERIOD_MS = 6000L;" in b487_sys and "DISTANCE_GRACE_PERIOD_MS = 4000L;" in b487_sys
+          and "public long sparSessionGraceMs = 6000L;" in b487_cfg)
+    check("B: the grace pick: distance -> 4 s; damage before the first hit -> 15 s; damage after a hit or movement -> 6 s",
+          'if (reason != null && reason.contains("far")) {\n            return distanceMs;' in b487_rule
+          and "if (FAIL_DAMAGE.equals(reason) && !firstHitLanded) {\n            return firstHitMs;" in b487_rule
+          and "return sessionMs;" in b487_rule
+          and "graceMsFor(reason, firstHit, DISTANCE_GRACE_PERIOD_MS, firstHitGraceMs(), sessionGraceMs())" in b487_fail
+          and "landedSinceStart(rt, partner) || landedSinceStart(pRt, player)" in b487_fail)
+    check("B: a hit counts as the first hit only when landed on this partner since the session started",
+          "rt.lastOutAt >= rt.startAt" in b487_land and "rt.lastOutPartner.equalsIgnoreCase(name)" in b487_land)
+    check("B: once the first hit lands during the 15 s grace, the remaining grace drops to the 6 s one (never longer)",
+          "} else if (rt.graceUntil > now + graceMs) {" in b487_fail)
+    check("B: the self-test pins the grace pick and runs at boot",
+          "public static java.util.List<String> graceSelfTest()" in b487_sys
+          and "bad.addAll(SparringSystem.graceSelfTest());" in b487_board)
+    b487_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("B: probe V487Grace (set v487grace, also in v487)",
+          (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V487Grace.java").exists()
+          and '"v487grace".equals(set)' in b487_up and "V487Grace." in b487_up)
+    print("\n--- § lm 4.8.7 C ---")
+    c487_board = read(SRC / "dojo/BoardSpar.java")
+    c487_pu = read(SRC / "progression/skills/PotentialProgression.java")
+    c487_net = read(SRC / "net/gui/LmGuiNetwork.java")
+    c487_acc = _after(c487_board, "private static String accept(").split("\n    }\n", 1)[0] if "private static String accept(" in c487_board else c487_board
+    c487_rule = _after(c487_board, "static boolean acceptorTrainsPu(").split("\n    }\n", 1)[0]
+    c487_apply = _after(c487_pu, "private static void apply(").split("\n    }\n", 1)[0]
+    c487_lvl = _after(c487_pu, "private static void giveMentorLevelUpTp(").split("\n    }\n", 1)[0]
+    c487_train = _after(c487_pu, "private static void giveMentorTrainingTp(").split("\n    }\n", 1)[0]
+    check("manifest lm-487-pu-mentor-tp-maxed row", "lm-487-pu-mentor-tp-maxed" in manifest)
+    check("C1: the poster still trains on their own post's want only; the acceptor follows a PU post or their own PU"
+          " draft; the ranked guard stays on both",
+          "b.potentialA = !b.ranked && post.want() == Want.POTENTIAL;" in c487_board
+          and "b.potentialB = acceptorTrainsPu(b.ranked, post.want(), draft(acceptor.m_20148_()).want());" in c487_board
+          and "return !ranked && (postWant == Want.POTENTIAL || acceptorWant == Want.POTENTIAL);" in c487_rule
+          and "the acceptor trains when the post is a PU post" in c487_board
+          and "or their own draft is PU (accepting a PU post means training PU; 4.8.7 C). Ranked spars never train it." in c487_board)
+    check("C1: one accept path: startBoardSession called once with b.potentialA, b.potentialB; the bout display reads"
+          " the flags per fighter (no UI change)",
+          c487_board.count("SparringSystem.startBoardSession(") == 1
+          and "SparringSystem.startBoardSession(poster, acceptor, b.id, b.ranked, b.potentialA, b.potentialB);" in c487_board
+          and 'UltraStyle.labelValue("Potential Unlock", (isA ? b.potentialA : b.potentialB)' in c487_board)
+    i_max = c487_apply.find("boolean maxed = current >= HARD_MAX;")
+    i_mov = c487_apply.find("if (!hasMovedEnough(player)) {")
+    i_dup = c487_apply.find("if (isDuplicate(player, method, other.m_19879_())) {")
+    i_met = c487_apply.find("if (!allowMethod(player, method)) {")
+    i_men = c487_apply.find("giveMentorTrainingTp(player, playerData, other, otherData);")
+    i_ret = c487_apply.find("if (maxed) {\n            return;\n        }")
+    i_calc = c487_apply.find("calculatePoints(player, basePoints)")
+    i_hud = c487_apply.find("potentialHud(player, progress, required, null);")
+    i_lvl = c487_apply.find("giveMentorLevelUpTp(player, playerData, other, otherData);")
+    i_conf = c487_apply.find('potentialSubtitle(player, "Increased to level " + confirmed + ".", ChatFormatting.YELLOW, 0L);')
+    check("C2: apply(): no HARD_MAX early return; the three gates, then mentor TP, then the maxed return, then accrual",
+          "if (current >= HARD_MAX) {\n            return;" not in c487_apply
+          and -1 < i_max < i_mov < i_dup < i_met < i_men < i_ret < i_calc < i_hud
+          and c487_apply.count("giveMentorTrainingTp(") == 1
+          and "return;" not in c487_apply[i_met + len("if (!allowMethod(player, method)) {\n            return;\n        }"):i_men])
+    check("C2: the level-up mentor TP still follows a confirmed level-up only",
+          -1 < i_hud < i_conf < i_lvl and c487_apply.count("giveMentorLevelUpTp(") == 1
+          and "int tp = (otherLevel - playerLevel) * TP_PER_LEVEL_DIFF;" in c487_lvl)
+    check("C: mentorTpDue (higher-level partner) used by both mentor awards; constants 50 / 500 / 30 unchanged",
+          "static boolean mentorTpDue(int earnerLevel, int otherLevel) {\n        return otherLevel > earnerLevel;" in c487_pu
+          and "if (!mentorTpDue(playerLevel, otherLevel)) {" in c487_train
+          and "if (!mentorTpDue(playerLevel, otherLevel)) {" in c487_lvl
+          and "private static final int MENTOR_TP = 50;" in c487_pu
+          and "private static final int TP_PER_LEVEL_DIFF = 500;" in c487_pu
+          and "private static final int HARD_MAX = 30;" in c487_pu
+          and 'DmzRewards.awardTp(other, MENTOR_TP, "potential mentor", false, "Mentor");' in c487_train
+          and "MENTOR_TP_MSG_CD_MS = 10_000L;" in c487_pu)
+    check("C: self-tests pin the mentor rule and the accept rule and run at boot",
+          "public static java.util.List<String> selfTest()" in c487_pu
+          and "!mentorTpDue(10, 40) || mentorTpDue(40, 10) || mentorTpDue(30, 30)" in c487_pu
+          and "PotentialProgression.selfTest()" in c487_net
+          and "!acceptorTrainsPu(false, Want.POTENTIAL, Want.TP) || !acceptorTrainsPu(false, Want.TP, Want.POTENTIAL)" in c487_board
+          and "|| acceptorTrainsPu(true, Want.POTENTIAL, Want.POTENTIAL)) {" in c487_board)
+    check("C: probe V487Mentor (set v487mentor, also in v487)",
+          (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V487Mentor.java").exists()
+          and '"v487mentor".equals(set)' in b487_up and "V487Mentor." in b487_up)
+    print("\n--- § lm 4.8.7 D ---")
+    check("D: the no-client login warning skips DUK agents (in by design; the exemption line says so)",
+          "if (!lmClient && !LmNativeNetwork.isDukAgent(player)) {" in read(SRC / "net/gui/LmGuiNetwork.java"))
+    d487_net = read(SRC / "net/gui/LmNativeNetwork.java")
+    d487_ev = read(SRC / "event/DifficultyEvents.java")
+    d487_slot = read(SRC / "progression/shop/SlotRecordCapture.java")
+    d487_cn = read(SRC / "data/ChangelogNotice.java")
+    d487_st = read(SRC / "net/gui/LmNativeSelfTest.java")
+    d487_gate = _after(d487_net, "public static boolean rejectWithoutClient(ServerPlayer player) {").split("\n    }\n", 1)[0]
+    d487_gate_doc = d487_net[max(0, d487_net.find("public static boolean rejectWithoutClient(") - 900):d487_net.find("public static boolean rejectWithoutClient(")]
+    d487_is = _after(d487_net, "public static boolean isDukAgent(ServerPlayer player) {").split("\n    }\n", 1)[0]
+    d487_hello_at = d487_net.find("private static void onServerHello(")
+    check("manifest lm-487-duk-agent-client-exemption row", "| lm-487-duk-agent-client-exemption | 4.8.7. DUK agents" in manifest)
+    i_is = d487_gate.find("if (isDukAgent(player)) {")
+    i_ex = d487_gate.find('"[{}] LM client required: exempting DUK agent {} (no LM client)"')
+    i_rf = d487_gate.find("return false;", i_ex)
+    i_mr = d487_gate.find("if (!mustReject(hasNativeClient(player))) {")
+    i_tw = d487_gate.find('"[{}] LM client required: turning away {} (no LM client)"')
+    check("D: rejectWithoutClient checks isDukAgent before mustReject, logs 'exempting DUK agent' and passes; the"
+          " 'turning away' line and disconnect stay after it",
+          -1 < i_is < i_ex < i_rf < i_mr < i_tw and "requiredClientMessage()" in d487_gate[i_tw:])
+    check("D: mustReject is still exactly return !hasLmClient (pure)",
+          "public static boolean mustReject(boolean hasLmClient) {\n        return !hasLmClient;\n    }" in d487_net)
+    check("D: isDukAgent calls DUK's Agents.isAgent(Entity) reflectively from string constants, cached, failing closed",
+          'static final String DUK_AGENTS_CLASS = "com.dmzlegacy.ultimatekey.agent.Agents";' in d487_net
+          and 'static final String DUK_IS_AGENT_METHOD = "isAgent";' in d487_net
+          and "Class.forName(DUK_AGENTS_CLASS).getMethod(DUK_IS_AGENT_METHOD, net.minecraft.world.entity.Entity.class)" in d487_net
+          and "private static volatile java.lang.reflect.Method dukIsAgent;" in d487_net
+          and "return Boolean.TRUE.equals(m.invoke(null, player));" in d487_is
+          and d487_is.count("return false;") >= 3
+          and "instanceof FakePlayer" not in d487_is and "AgentPlayer\"" not in d487_net)
+    d487_imports = [str(f.relative_to(SRC)) for f in SRC.rglob("*.java")
+                    if re.search(r"^\s*import\s+(static\s+)?com\.dmzlegacy\.ultimatekey", read(f), re.M)
+                    or "com.dmzlegacy.ultimatekey." in read(f).replace('"com.dmzlegacy.ultimatekey.agent.Agents"', "")]
+    check("D: no DUK (com.dmzlegacy.ultimatekey / dmzultimatekey) import or code reference anywhere in LM; the names"
+          " appear only as the string constant", not d487_imports, ", ".join(d487_imports))
+    check("D: the gate comments state the rule (real players without the LM client stopped; DUK agents pass)",
+          "the gate stops real players" in d487_gate_doc and "DUK agents pass it" in d487_gate_doc
+          and "DUK agents pass it: they fire" in d487_ev and "never do the Forge network handshake" in d487_ev
+          and "server-side fake players never handshake" not in d487_ev)
+    check("D: the hello handler says no exemption is needed there (a server-side agent never sends a packet)",
+          d487_hello_at > 0 and "no DUK agent exemption is needed here" in d487_net[d487_hello_at - 700:d487_hello_at])
+    check("D: SlotRecordCapture skips DUK agents beside FakePlayers at logout and at server stop",
+          "player instanceof FakePlayer\n                    || com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.isDukAgent(player) || StandAside.active()" in d487_slot
+          and "if (player instanceof FakePlayer || com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.isDukAgent(player)) {" in d487_slot)
+    check("D: the changelog join notice keys on the LM client (hasNativeClient), not on passing the gate",
+          "if (player == null || !com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.hasNativeClient(player)) {" in d487_cn)
+    check("D: self-test pins isDukAgent(null) false, the Agents.isAgent target, the fail-closed lookup; the gate and hello"
+          " pins unchanged",
+          "!LmNativeNetwork.isDukAgent(null)" in d487_st
+          and '"com.dmzlegacy.ultimatekey.agent.Agents".equals(LmNativeNetwork.DUK_AGENTS_CLASS)' in d487_st
+          and ": dukM == null && LmNativeNetwork.mustReject(false)," in d487_st
+          and "oneArgGate && LmNativeNetwork.mustReject(false) && !LmNativeNetwork.mustReject(true)" in d487_st
+          and '!LmNativeNetwork.helloVersionMismatch(AdaptiveDifficultyMod.VERSION)' in d487_st)
+    check("D: the 4.8.7 changelog release carries the four entries (anti-rot covers 4.8.7)",
+          {"487-changelog-ui", "487-spar-first-hit-grace", "487-pu-mentor-tp-maxed", "487-duk-agent-exemption"}
+          <= a87_ids.get("4.8.7", set()))
+    d487_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("D: probe V487Duk (set v487duk, also in v487)",
+          (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V487Duk.java").is_file()
+          and '"v487duk".equals(set)' in d487_up and "V487Duk." in d487_up)
+
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
@@ -3895,7 +4195,7 @@ def main() -> int:
           and "if (victimTrains) {\n                apply(victim, attacker, defMethod, defPoints);" in p68_pu
           and "return rt != null && rt.active && !rt.boardRanked && rt.boardPotential;" in p68_sys
           and "rt.boardPotential = !ranked && (p == a ? potentialA : potentialB);" in p68_sys
-          and "b.potentialB = !b.ranked && draft(acceptor.m_20148_()).want() == Want.POTENTIAL;" in p68_board
+          and "b.potentialB = acceptorTrainsPu(b.ranked, post.want(), draft(acceptor.m_20148_()).want());" in p68_board
           and 'TP("TP"), POTENTIAL("Potential Unlock"), ANY("Anything");' in p68_board
           and '", wants " + want' in p68_ui and 'w == BoardSpar.Want.POTENTIAL ? "PU"' in p68_ui)
     check("no dojo bonus, training session or arena touches Potential Unlock",
@@ -5802,12 +6102,15 @@ def main() -> int:
     check("timers: melee 8000, grace 6000, distance grace 4000, post-clash hold 6000; 30s / 5-min gates unchanged",
           "MELEE_HIT_ACTIVITY_WINDOW_MS = 8000L;" in sp_sys and "SESSION_GRACE_PERIOD_MS = 6000L;" in sp_sys
           and "DISTANCE_GRACE_PERIOD_MS = 4000L;" in sp_sys and "POST_CLASH_HOLD_MS = 6000L;" in sp_sys
-          and "MIN_COUNTED_SESSION_MS = 30_000L;" in sp_sys and "STREAK_MIN_SESSION_MS = 300_000L;" in sp_sys)
+          and "MIN_COUNTED_SESSION_MS = 30_000L;" in sp_sys and "STREAK_MIN_SESSION_MS = 300_000L;" in sp_sys
+          and "FIRST_HIT_GRACE_PERIOD_MS = 15_000L;" in sp_sys)
     check("timers are DifficultyConfig spar*Ms fields with help lines (config GUI Sparring section)",
           all(f"public long {f}" in sp_cfg and f"{f}=" in sp_help for f in (
               "sparMeleeHitWindowMs", "sparKiHitWindowMs", "sparMovementWindowMs", "sparSessionGraceMs",
+              "sparFirstHitGraceMs",
               "sparClashHoldMs", "sparPostClashHoldMs", "sparComboTimeoutMs", "sparMomentumDurationMs"))
-          and "public long sparMeleeHitWindowMs = 8000L;" in sp_cfg and "public long sparSessionGraceMs = 6000L;" in sp_cfg)
+          and "public long sparMeleeHitWindowMs = 8000L;" in sp_cfg and "public long sparSessionGraceMs = 6000L;" in sp_cfg
+          and "public long sparFirstHitGraceMs = 15000L;" in sp_cfg)
     check("stun / clash pause: Status.isStunned or any clash freezes the pair; expiry skipped; no faked stamps",
           "status.isStunned()" in sp_sys and "isStunned(player) || isAnyClashing(player.m_20148_())" in sp_frz
           and "rt.pairFrozenAt > 0L || pRt.pairFrozenAt > 0L" in sp_act

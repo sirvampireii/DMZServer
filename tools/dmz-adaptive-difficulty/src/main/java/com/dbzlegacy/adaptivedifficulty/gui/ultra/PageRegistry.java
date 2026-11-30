@@ -81,6 +81,12 @@ public final class PageRegistry {
         // 4.7.84 (H6): My colors > From a skin (copy a skin's colors into the fields, or the defaults).
         p(HUB, "skin_custom_from", "From a skin", "hub|skin_custom", "copy preset reset default colors colour");
         item(HUB, "skin:**", "Menu skin", "hub|skins");
+        // 4.8.7 (A): the in-game changelog (UltraChangelogScreens): the list, the categories, and every version's
+        // notes and filtered list under changelog:** (the Spar Board pattern).
+        p(HUB, "changelog", "What's new", "hub|more", "changelog what's new whats version notes update patch");
+        p(HUB, "changelog:categories", "Categories", "hub|changelog", "changelog category filter");
+        item(HUB, "changelog:categories:*", "Categories", "hub|changelog");
+        item(HUB, "changelog:**", "What's new", "hub|changelog");
 
         // ---- Difficulty (Home / Tiers / Summons)
         // 4.7.73: the state-routed ids (main, tiers, your_tier) are the pages and parents. The guide ids always replay
@@ -594,7 +600,9 @@ public final class PageRegistry {
             {"skills", "prestige|skills"}, {"colour", "hub|skin_custom"}, {"colour", "character|bodycolors"},
             {"favour", "prestige|shop"}, {"skill check", "skillcheck|main"}, {"ring", "dojo|dojo_up:arena"},
             // 4.8.6 (E): the Sparring & Dojo guide.
-            {"how sparring works", "spar|spar_guide"}, {"guide", "spar|spar_guide"}, {"tutorial", "spar|spar_guide"}};
+            {"how sparring works", "spar|spar_guide"}, {"guide", "spar|spar_guide"}, {"tutorial", "spar|spar_guide"},
+            // 4.8.7 (A): the in-game changelog.
+            {"changelog", "hub|changelog"}, {"what's new", "hub|changelog"}, {"update", "hub|changelog"}};
 
     // ------------------------------------------------------------------ self-test
 

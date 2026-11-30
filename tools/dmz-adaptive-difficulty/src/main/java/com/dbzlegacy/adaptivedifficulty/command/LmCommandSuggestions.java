@@ -305,6 +305,10 @@ public final class LmCommandSuggestions {
             if ("revive".equals(a0) && n == 2) {
                 return true;
             }
+            // 4.8.7 (A): /lm changelog notice|forget <player>.
+            if ("changelog".equals(a0) && ("notice".equals(a1) || "forget".equals(a1)) && n == 3) {
+                return true;
+            }
             if ("admin".equals(a0) && "clear".equals(a1) && n >= 3) {
                 return true;
             }

@@ -204,6 +204,21 @@ public final class LmNativeSelfTest {
         }
         check(broken, oneArgGate && LmNativeNetwork.mustReject(false) && !LmNativeNetwork.mustReject(true),
                 "the login gate must reject every login without the LM client, unconditionally");
+        // 4.8.7 (D): DUK agents are exempt, by DUK's own Agents.isAgent only (true only for DUK's AgentPlayer), so a
+        // Forge FakePlayer (LM's probe players) is never exempt. Null is never an agent; without DUK the lookup fails
+        // closed (no method, isDukAgent false) and the gate still rejects.
+        check(broken, !LmNativeNetwork.isDukAgent(null)
+                && "com.dmzlegacy.ultimatekey.agent.Agents".equals(LmNativeNetwork.DUK_AGENTS_CLASS)
+                && "isAgent".equals(LmNativeNetwork.DUK_IS_AGENT_METHOD),
+                "the DUK agent exemption is DUK's own Agents.isAgent, and null is never an agent");
+        java.lang.reflect.Method dukM = LmNativeNetwork.dukIsAgentMethod();
+        boolean dukPresent = net.minecraftforge.fml.ModList.get() != null
+                && net.minecraftforge.fml.ModList.get().isLoaded("dmzultimatekey");
+        check(broken, dukPresent ? (dukM != null && dukM.getDeclaringClass().getName().equals(LmNativeNetwork.DUK_AGENTS_CLASS)
+                        && dukM.getParameterCount() == 1
+                        && dukM.getParameterTypes()[0] == net.minecraft.world.entity.Entity.class)
+                        : dukM == null && LmNativeNetwork.mustReject(false),
+                "without DUK the agent lookup fails closed (the gate still rejects); with DUK it resolves to Agents.isAgent(Entity)");
         String install = LmNativeNetwork.requiredClientMessage();
         check(broken, install.contains("Legacy Mechanics client") && install.contains("LegacyMechanics-"
                 + AdaptiveDifficultyMod.VERSION + ".jar") && !install.contains("KaiPath"),

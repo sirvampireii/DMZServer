@@ -204,6 +204,8 @@ public final class DifficultyConfig {
     public long sparMovementWindowMs = 10_000L;
     /** Sparring: ms the pair gets to resume fighting before the session ends (4.7.17: 6000, was 4000). */
     public long sparSessionGraceMs = 6000L;
+    /** Sparring: ms a new session gives the pair to land the first hit, before the 6 s grace applies (4.8.7). */
+    public long sparFirstHitGraceMs = 15000L;
     /** Sparring: ms a reported beam or strike clash holds the session open. */
     public long sparClashHoldMs = 2500L;
     /** Sparring: ms the session stays open after a clash ends (4.7.17; covers the loser's stun). */
@@ -438,6 +440,17 @@ public final class DifficultyConfig {
     public int momentumMaxBankSeconds = 300;
     /** Form mastery multiplier from hitting difficulty mobs while time is banked (1.5 = +50%). */
     public double momentumMasteryMultiplier = 1.5;
+    // LM 4.8.7 (A): the in-game changelog (ChangelogData, ChangelogNotice, the hub's What's new pages).
+    /** The default join notice text; {@code {version}} becomes the LM version. */
+    public static final String DEFAULT_CHANGELOG_NOTICE = "Legacy Mechanics updated to {version} - see what's new";
+    /** The What's new pages, /lm changelog and the More tile. Off: they say the changelog is off. */
+    public boolean changelogEnabled = true;
+    /** One clickable chat line at the first login after an update (never a menu). */
+    public boolean changelogJoinNotice = true;
+    /** Seconds after login before the join notice is sent (0 to 600). */
+    public int changelogNoticeDelaySeconds = 5;
+    /** The join notice text; {@code {version}} becomes the LM version. */
+    public String changelogNoticeText = DEFAULT_CHANGELOG_NOTICE;
     /** Staff {@code /lm admin testgui} — opens the Ultra hub (experimental flag). */
     public boolean enableStaffCnpcTestGui = true;
     /**

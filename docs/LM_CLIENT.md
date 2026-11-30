@@ -129,6 +129,25 @@ Approved proposal: `docs/LM_NATIVE_HUD_PROPOSAL.md`. The server owns every eleme
   status rows; cards stop above the bottom row. With everything up on a small window, elements that do not fit are
   skipped, never overlapped (the probe's layout verdict checks this at every GUI size).
 
+## What's new: the in-game changelog (4.8.7)
+
+- Key: Controls > Legacy Mechanics > "Open the LM changelog", unbound by default (DUK owns K and O, vanilla owns L;
+  LM's other key is unbound too). A second `KeyMapping` in `HudOverlay`, registered beside "Open the newest HUD page"
+  and read in the same client tick; a press sends `page:changelog` on `hub` (`LmNativeNetwork.sendAction`), the same
+  page the More tile opens. No new packet.
+- Command: `/lm changelog` opens the What's new list, `/lm changelog <version>` one version's notes (for example
+  `/lm changelog 4.8.6`), `/lm changelog search <words>` filters the list. Staff: `/lm changelog reload`,
+  `/lm changelog status`, `/lm changelog notice <player>`, `/lm changelog forget <player>`.
+- Pages (hub screen): `changelog` (the list), `changelog:<version>[:<n>]` (notes), `changelog:categories`; filtered
+  lists are `changelog:list:<category>[:<n>]` and `changelog:find:<words>[:<n>]`. Hub More has a "What's new" tile.
+- Data: `assets/legacymechanics/changelog/changelog.json` in the jar; staff overrides in
+  `config/legacymechanics/changelog/entries/*.json` (same `id` replaces the built-in entry, `"hidden": true` hides it).
+  Settings `changelogEnabled`, `changelogJoinNotice`, `changelogNoticeDelaySeconds`, `changelogNoticeText` in
+  `legacymechanics.json`.
+- Join notice: the first login after an update gets one clickable chat line ("Legacy Mechanics updated to 4.8.7 -
+  see what's new"), never a menu. The last version a player was told about is `lm_changelog_seen_version` in their LM
+  record.
+
 ## Client required (no toggle)
 
 4.8.6: the Legacy Mechanics client is required with no toggle. The `requireLmClient` config field
@@ -138,10 +157,16 @@ Approved proposal: `docs/LM_NATIVE_HUD_PROPOSAL.md`. The server owns every eleme
 1. **Login gate** (`DifficultyEvents.onLogin` -> `LmNativeNetwork.rejectWithoutClient`), always on: a
    player whose Forge login handshake does not list both the `legacymechanics` mod and the
    `legacymechanics:native_ui` channel is disconnected with "This server needs the Legacy Mechanics
-   client mod. Add LegacyMechanics-<version>.jar to your mods folder, then join again." This gate is
-   also what turns away server-side fake players (DUK stand-ins), which log in without any network
-   handshake, so it must stay.
-2. **Hello version check** (`LmNativeNetwork.onServerHello`): the client's hello carries its LM
+   client mod. Add LegacyMechanics-<version>.jar to your mods folder, then join again." The gate stops
+   real players without the LM client. 4.8.7: DUK agents pass it. A DUK agent (VampireIII) is a
+   server-side player: it fires the login event but never does the Forge network handshake, and it has no
+   client to mismatch. LM asks DUK's own `Agents.isAgent` (called reflectively, no DUK import), logs
+   "LM client required: exempting DUK agent <name> (no LM client)" and lets it in; its LM menus still
+   never open. DUK's `AgentPlayer` extends `ServerPlayer`, not Forge's `FakePlayer`, so an
+   `instanceof FakePlayer` check misses agents. Every other player without the handshake, Forge
+   FakePlayers included, is still turned away. The logout slot-record capture skips agents too.
+2. **Hello version check** (`LmNativeNetwork.onServerHello`; no agent exemption needed, an agent never
+   sends a packet): the client's hello carries its LM
    version; any other version than the server's is disconnected with "Your Legacy Mechanics client is
    version X, but this server runs version Y. Add LegacyMechanics-Y.jar to your mods folder (remove
    the old one), then join again." This is what turns away an older or newer LM client.

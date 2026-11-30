@@ -199,7 +199,8 @@ public final class LmGuiNetwork {
                 LmNativeNetwork.CHANNEL_ID,
                 LmNativeProtocol.PROTOCOL_VERSION,
                 com.dbzlegacy.adaptivedifficulty.config.DifficultyConfig.get().guiBackend);
-        if (!lmClient) {
+        // 4.8.7 (D): a DUK agent is in without the client by design (the gate exempts it); the exemption line says so.
+        if (!lmClient && !LmNativeNetwork.isDukAgent(player)) {
             AdaptiveDifficultyMod.LOGGER.warn(
                     "[{}] player={} is in without the Legacy Mechanics client (the login gate was bypassed): "
                             + "menus will not open for them, each one answers with the install message",
@@ -264,6 +265,8 @@ public final class LmGuiNetwork {
         // 4.7.59: Momentum timer and hit rule, free trial revert, and the guide's recommendation rule.
         java.util.List<String> guideBroken = new java.util.ArrayList<>();
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.progression.Momentum.selfTest());
+        // 4.8.7 C: the mentor TP rule (higher-level partner) and its constants.
+        guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.progression.skills.PotentialProgression.selfTest());
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.service.DifficultyTrial.selfTest());
         // 4.7.80: weekly goals: three a week from three systems, reset text.
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.goals.WeeklyGoals.selfTest());
@@ -272,6 +275,10 @@ public final class LmGuiNetwork {
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.DifficultyTutorial.selfTest());
         // 4.8.6 (E): the Sparring & Dojo guide shows once per account; only the two Homes are rerouted.
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.SparringTutorial.selfTest());
+        // 4.8.7 (A): the in-game changelog: built-in list, override rules, the join notice rule, every page in budget.
+        guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.data.ChangelogData.selfTest());
+        guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.data.ChangelogNotice.selfTest());
+        guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraChangelogScreens.selfTest());
         // 4.7.64: hub dashboard text and the spar board.
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.HubDashboard.selfTest());
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.sparring.SparBoard.selfTest());
