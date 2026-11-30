@@ -66,8 +66,10 @@ public final class V487Changelog {
                     + UltraChangelogScreens.allPageIds().size() + " ids built; tallest " + tallest()
                     + (over.isEmpty() ? "" : " over: " + over) + (st.isEmpty() ? "" : " self-test: " + st));
         } catch (Throwable t) {
-            note.accept("V487 CHANGELOG ERROR: FAIL | " + t);
-            AdaptiveDifficultyMod.LOGGER.error("V487Changelog", t);
+            java.io.StringWriter sw = new java.io.StringWriter();
+            t.printStackTrace(new java.io.PrintWriter(sw));
+            String trace = sw.toString().replace('\n', ' ');
+            note.accept("V487 CHANGELOG ERROR: FAIL | " + (trace.length() > 600 ? trace.substring(0, 600) : trace));
         } finally {
             player.m_143403_(was);
             try {
@@ -125,7 +127,7 @@ public final class V487Changelog {
         line(note, "BOOT", "the built-in changelog loads with no problems: 3 releases (4.8.7, 4.8.6, 4.8.5), newest first",
                 l.errors().isEmpty() && l.releases().size() == 3 && "4.8.7".equals(l.releases().get(0).version())
                         && "4.8.6".equals(l.releases().get(1).version()) && "4.8.5".equals(l.releases().get(2).version())
-                        && l.entryCount() == 14,
+                        && l.entryCount() == 15,
                 l.releases().size() + " releases, " + l.entryCount() + " entries, errors=" + l.errors());
     }
 
@@ -147,26 +149,74 @@ public final class V487Changelog {
                 page(a));
     }
 
+    private static final String VERSION_LINE = "[0-9]+[.][0-9]+[.][0-9]+ [|] .*";
+
+    /** Every page of a list, following Older from {@code first}. */
+    static List<GuiOpenPacket> walk(ServerPlayer p, GuiOpenPacket first) {
+        List<GuiOpenPacket> out = new ArrayList<>();
+        GuiOpenPacket cur = first;
+        for (int i = 0; i < 12 && cur != null; i++) {
+            out.add(cur);
+            JsonObject older = find(cur, "page:changelog:", "Older");
+            if (older == null) {
+                break;
+            }
+            cur = last(click(p, "hub", cur.pageId(), bare(older.get("id").getAsString())));
+        }
+        return out;
+    }
+
+    /** The version lines of every page, in order ("4.8.7 | 2026-11-30 | 3 changes | client update"). */
+    static List<String> versionLines(List<GuiOpenPacket> pages) {
+        List<String> out = new ArrayList<>();
+        for (GuiOpenPacket g : pages) {
+            for (String l : lines(g)) {
+                if (l.matches(VERSION_LINE)) {
+                    out.add(l);
+                }
+            }
+        }
+        return out;
+    }
+
     private static void list(ServerPlayer p, Consumer<String> note, BiConsumer<String, List<GuiOpenPacket>> keep) {
         GuiOpenPacket a = last(cmd(p, "lm changelog"));
-        List<String> ls = lines(a);
-        int i7 = indexOf(ls, "4.8.7 | 2026-11-30 | 2 changes | client update");
-        int i6 = indexOf(ls, "4.8.6 | 2026-11-30 | 6 changes | client update");
-        line(note, "LIST", "/lm changelog opens the list: 4.8.7 then 4.8.6 with dates, change counts and the client"
-                + " update tag", isList(a) && i7 >= 0 && i6 > i7 && has(a, "[HUD & Menus] See what's new in game")
-                && has(a, "[Admin] The Legacy Mechanics client is now required") && has(a, "+3 more in the notes")
-                && has(a, "Releases 1-2 of 3, newest first."), String.join(" / ", ls));
-        line(note, "LIST", "buttons: Notes per release, Category, Newest (dim on the first page), Older",
-                action(a, "page:changelog:4.8.7", "Notes: 4.8.7") && action(a, "page:changelog:4.8.6", "Notes: 4.8.6")
-                        && action(a, "page:changelog:categories", "Category") && dim(a, "Newest")
-                        && action(a, "page:changelog:list:all:1", "Older") && action(a, "nav:", null),
-                buttons(a));
-        GuiOpenPacket b = shot(keep, "list-older", click(p, "hub", "changelog", "page:changelog:list:all:1"));
-        line(note, "LIST", "Older shows 4.8.5 (Release 3 of 3); Newest goes back to the first page",
-                b != null && "changelog:list:all:1".equals(b.pageId()) && has(b, "4.8.5 | 2026-11-28 | 6 changes")
-                        && has(b, "Release 3 of 3") && dim(b, "Older") && action(b, "page:changelog", "Newest")
-                        && isList(last(click(p, "hub", "changelog:list:all:1", "page:changelog"))),
-                b == null ? "none" : String.join(" / ", lines(b)) + " " + buttons(b));
+        List<GuiOpenPacket> pages = walk(p, a);
+        List<String> vs = versionLines(pages);
+        List<ChangelogData.Release> rels = ChangelogData.releases();
+        boolean rows = vs.size() == rels.size();
+        for (int i = 0; rows && i < rels.size(); i++) {
+            ChangelogData.Release r = rels.get(i);
+            int n = r.entries().size();
+            rows = vs.get(i).equals(r.version() + " | " + r.date() + " | " + n + (n == 1 ? " change" : " changes")
+                    + (r.clientUpdate() ? " | client update" : ""));
+        }
+        line(note, "LIST", "/lm changelog opens the list: every release newest first (4.8.7, 4.8.6, 4.8.5) with its date,"
+                + " change count and client update tag, across the pages", isList(a) && rows
+                && rels.size() == 3 && has(a, "[HUD & Menus] See every major LM change in game")
+                && pages.stream().anyMatch(g -> has(g, "+3 more in the notes"))
+                && pages.stream().anyMatch(g -> has(g, "[Admin] The Legacy Mechanics client is now required"))
+                && has(a, " of 3, newest first."), String.join(" / ", vs) + " | pages=" + pages.size());
+        boolean notesEach = true;
+        for (GuiOpenPacket g : pages) {
+            for (String l : lines(g)) {
+                if (l.matches(VERSION_LINE)) {
+                    String v = l.substring(0, l.indexOf(' '));
+                    notesEach &= action(g, "page:changelog:" + v, "Notes: " + v);
+                }
+            }
+        }
+        GuiOpenPacket lastPage = pages.get(pages.size() - 1);
+        line(note, "LIST", "buttons: Notes per release, Category, Newest (dim on the first page), Older (dim on the last);"
+                + " staff see the Add entry hint", pages.size() >= 2 && notesEach
+                && action(a, "page:changelog:categories", "Category") && dim(a, "Newest")
+                && action(a, "page:changelog:list:all:1", "Older") && action(a, "nav:", null)
+                && dim(lastPage, "Older") && has(a, "Add entry: config/legacymechanics/changelog/entries/"), buttons(a));
+        shot(keep, "list-older", List.of(lastPage));
+        GuiOpenPacket back = last(click(p, "hub", lastPage.pageId(), "page:changelog"));
+        line(note, "LIST", "the last page reads 'Release 3 of 3' and Newest goes back to the first page",
+                has(lastPage, "Release 3 of 3") && action(lastPage, "page:changelog", "Newest") && isList(back),
+                String.join(" / ", lines(lastPage)));
     }
 
     private static void notes(ServerPlayer p, Consumer<String> note, BiConsumer<String, List<GuiOpenPacket>> keep) {
@@ -241,7 +291,7 @@ public final class V487Changelog {
                     cat + " (" + n + ")");
         }
         line(note, "CATEGORIES", "the categories page lists all ten with counts (empty ones dim), Show all marked",
-                c != null && has(c, "Showing: all.") && counts && confirm(c, "Show all (14)"), det + buttons(c));
+                c != null && has(c, "Showing: all.") && counts && confirm(c, "Show all (15)"), det + buttons(c));
         GuiOpenPacket d = shot(keep, "list-dojo", click(p, "hub", "changelog:categories", "page:changelog:list:dojo"));
         boolean onlyDojo = d != null;
         for (String l : lines(d)) {
@@ -292,7 +342,7 @@ public final class V487Changelog {
                 "blank=" + blank + " queued=" + queued + " notYet=" + notYet + " sent=" + sentNow);
         line(note, "NOTICE", "it is one clickable chat line ('Legacy Mechanics updated to " + AdaptiveDifficultyMod.VERSION
                         + " - see what's new', click runs /lm changelog, hover names it) and no menu opens",
-                sent != null && sent.getString().startsWith("Legacy Mechanics updated to " + AdaptiveDifficultyMod.VERSION
+                sent != null && sent.getString().replaceAll("§.", "").startsWith("Legacy Mechanics updated to " + AdaptiveDifficultyMod.VERSION
                         + " - see what's new") && "/lm changelog".equals(click)
                         && sent.m_7383_().m_131186_() != null && menus.isEmpty() && early.isEmpty() && due.isEmpty(),
                 (sent == null ? "none" : sent.getString()) + " click=" + click + " menus=" + (menus.size() + early.size()
@@ -343,7 +393,7 @@ public final class V487Changelog {
         line(note, "STAFF", "/lm changelog status names the switch, the join notice, this version, releases, entries and"
                         + " load problems", rs == 1 && status.contains("Changelog: on") && status.contains("Join notice: on")
                         && status.contains("This version: " + AdaptiveDifficultyMod.VERSION) && status.contains("Releases: 3")
-                        && status.contains("Entries: 14") && status.contains("Load problems: none"),
+                        && status.contains("Entries: 15") && status.contains("Load problems: none"),
                 status.replace('\n', ' '));
     }
 
@@ -380,7 +430,12 @@ public final class V487Changelog {
         for (int i = 1; i < 8 && notesLast != null && find(notesLast, "page:changelog:4.8.6:" + i, "Next page") != null; i++) {
             notesLast = last(click(p, "hub", notesLast.pageId(), "page:changelog:4.8.6:" + i));
         }
-        GuiOpenPacket older = last(click(p, "hub", "changelog", "page:changelog:list:all:1"));
+        GuiOpenPacket older = null;
+        for (GuiOpenPacket g : walk(p, last(cmd(p, "lm changelog")))) {
+            if (has(g, "4.8.5 | 2026-11-28")) {
+                older = g;
+            }
+        }
         line(note, "OVERRIDE", "the menus show it: the replaced title on the 4.8.6 notes, 5 changes for 4.8.5 in the list",
                 has(notesLast, "Staff override: posts leave every board") && has(older, "4.8.5 | 2026-11-28 | 5 changes"),
                 page(notesLast) + " / " + String.join(" / ", lines(older)));
@@ -408,9 +463,11 @@ public final class V487Changelog {
             GuiOpenPacket list = shot(keep, "list-player", seen(UltraScreenSpec.captureSends(
                     () -> UltraGuiActions.dispatch(p, "hub", "page:changelog", "{}"))));
             GuiOpenPacket notes = shot(keep, "notes-486-player", open(p, "hub", "changelog:4.8.6"));
-            line(note, "PLAYER", "a player's More has What's new in the third cell of the Menu skins row; the list has no"
-                    + " staff hint and the notes no entry ids", !staffNow && sameRow && isList(list)
-                    && !has(list, "Add entry:") && !has(notes, "| id "), "staff=" + staffNow + " " + buttons(more));
+            line(note, "PLAYER", "a player's More has What's new in the third cell of the Menu skins row; the list (4.8.7 and 4.8.6 on"
+                    + " page 1) has no staff hint and the notes no entry ids", !staffNow && sameRow && isList(list)
+                    && !has(list, "Add entry:") && !has(notes, "| id ") && has(list, "Releases 1-2 of 3, newest first.")
+                    && has(list, "4.8.7 | 2026-11-30") && has(list, "4.8.6 | 2026-11-30"),
+                    "staff=" + staffNow + " " + String.join(" / ", lines(list)) + " " + buttons(more));
         } finally {
             if (wasOp) {
                 pl.m_5749_(p.m_36316_());

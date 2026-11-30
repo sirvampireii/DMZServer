@@ -493,9 +493,9 @@ public final class ChangelogData {
         }
         String[][] pins = {
                 {"487-spar-first-hit-grace", firstHitSec + " seconds to land the first hit"},
-                {"487-spar-first-hit-grace", "usual "
+                {"487-spar-first-hit-grace", "the "
                         + com.dbzlegacy.adaptivedifficulty.sparring.SparringSystem.SESSION_GRACE_PERIOD_MS / 1000L
-                        + " seconds"},
+                        + "-second damage grace"},
                 {"486-spar-challenge-kind-pu", "Ranked unlocks after "
                         + com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE + " counted"},
                 {"485-ff-heals", "up to " + com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.FF_SAVES + " saves"},

@@ -184,8 +184,24 @@ final class UiClient {
             keyInfo = "name=" + km.m_90860_() + " | cat=" + km.m_90858_() + " | defaultUnbound="
                     + (km.m_90861_().m_84873_() == -1) + " | unbound=" + km.m_90862_();
             mc.m_91152_(null);
-            com.mojang.blaze3d.platform.InputConstants.Key f7 =
-                    com.mojang.blaze3d.platform.InputConstants.m_84827_(GLFW.GLFW_KEY_F7, 0);
+            // A key no other mapping uses (F7 opened DMZ Ultra's Angel Path): the first free one of F13 to F25.
+            com.mojang.blaze3d.platform.InputConstants.Key f7 = null;
+            for (int code = GLFW.GLFW_KEY_F13; code <= GLFW.GLFW_KEY_F25 && f7 == null; code++) {
+                com.mojang.blaze3d.platform.InputConstants.Key cand =
+                        com.mojang.blaze3d.platform.InputConstants.m_84827_(code, 0);
+                boolean used = false;
+                for (net.minecraft.client.KeyMapping k : mc.f_91066_.f_92059_) {
+                    used |= k.m_90865_().equals(cand.m_84874_());
+                }
+                if (!used) {
+                    f7 = cand;
+                }
+            }
+            if (f7 == null) {
+                keyReport(mc, keyInfo + " | no free key to bind");
+                return;
+            }
+            keyInfo += " | boundTo=" + f7.m_84874_();
             km.m_90848_(f7);
             net.minecraft.client.KeyMapping.m_90854_();
             net.minecraft.client.KeyMapping.m_90835_(f7);

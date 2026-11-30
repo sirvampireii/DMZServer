@@ -3037,12 +3037,14 @@ def main() -> int:
     a87_ids = {e.get("version"): set() for e in a87_entries}
     for e in a87_entries:
         a87_ids[e.get("version")].add(e.get("id"))
-    check("A: seed releases 4.8.5 and 4.8.6 with the brief's entry ids, and the 4.8.7 release",
+    check("A: seed releases 4.8.5 and 4.8.6 with the brief's entry ids, and the 4.8.7 release (changelog-ui, first-hit grace,"
+          " PU mentor TP)",
           a87_ids.get("4.8.5") == {"485-war-ring-timeout", "485-disciple-room-boosts", "485-ff-heals", "485-ff-informal",
                                    "485-dojo-rooms", "485-dojo-hud"}
           and a87_ids.get("4.8.6") == {"486-client-required", "486-dojo-build-warning", "486-room-boost-tiers",
                                        "486-spar-challenge-kind-pu", "486-spar-dojo-tutorial", "486-board-post-logout"}
-          and {"487-changelog", "487-spar-first-hit-grace"} <= a87_ids.get("4.8.7", set())
+          # 4.8.7: the owner's three entries (A changelog, B first-hit grace, C PU mentor TP).
+          and {"487-changelog-ui", "487-spar-first-hit-grace", "487-pu-mentor-tp-maxed"} <= a87_ids.get("4.8.7", set())
           and all(e.get("clientUpdate") is True for e in a87_entries if e.get("version") in ("4.8.5", "4.8.6", "4.8.7"))
           and len({e.get("id") for e in a87_entries}) == len(a87_entries)
           and all(e.get("category") in ("Difficulty", "Sparring", "Dojo", "Prestige", "Character", "Rivals",

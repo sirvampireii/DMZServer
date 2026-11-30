@@ -41,6 +41,8 @@ public final class UltraChangelogScreens {
 
     /** Release lines a list page may hold (header and count lines are extra; two button rows). */
     static final int LIST_LINES = 9;
+    /** Releases a list page may hold (one row of Notes buttons). */
+    static final int LIST_RELEASES = 2;
     /** Change lines shown under a release in the list before "+N more in the notes". */
     static final int LIST_ENTRIES = 3;
     /** Change lines a notes page may hold (header and badge are extra; one button row): 12 lines in all. */
@@ -211,7 +213,8 @@ public final class UltraChangelogScreens {
         int used = 0;
         for (Release r : releases) {
             int b = blockLines(r);
-            if (!cur.isEmpty() && used + b > budget) {
+            // Two releases a page at most: their Notes buttons share one row (a third would add a row past 300 px).
+            if (!cur.isEmpty() && (used + b > budget || cur.size() >= LIST_RELEASES)) {
                 pages.add(cur);
                 cur = new ArrayList<>();
                 used = 0;
