@@ -4,10 +4,10 @@ license = "MIT"
 
 [[mods]]
 modId = "legacymechanics"
-version = "4.8.5"
+version = "4.8.6"
 displayName = "LegacyMechanics"
 authors = "DBZ Legacy Reborn"
-displayTest = "IGNORE_SERVER_VERSION"
+displayTest = "MATCH_VERSION"
 description = '''
 LegacyMechanics for DragonMineZ 2.2 — difficulty, rival, sparring, progression.
 Server mod and, since 4.8.2, a required client mod: it draws every LM menu natively

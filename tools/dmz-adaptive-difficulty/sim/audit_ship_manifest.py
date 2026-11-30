@@ -2028,9 +2028,10 @@ def main() -> int:
           and "return Route.NO_CLIENT;" in p58_net
           and '"combined.forms.v1"' in p58_proto and "FEATURE_FORMS" in p58_proto
           and '"combined.forms.v1",' not in p58_proto.split("CLIENT_FEATURES = List.of(")[1].split(");")[0])
-    check("requireLmClient ships ON (4.8.2: the LM client is mandatory) and turns away a no-client login with a plain message",
-          "public boolean requireLmClient = true;" in p58_cfg
-          and "rejectWithoutClient(" in p58_events
+    # 4.8.6: the requireLmClient toggle is gone; the login gate is unconditional (see the 4.8.6 A block).
+    check("the LM client is required (4.8.2 default on; 4.8.6 no toggle) and a no-client login is turned away with a plain message",
+          "requireLmClient = " not in p58_cfg
+          and "rejectWithoutClient(player)" in p58_events
           and p58_events.find("rejectWithoutClient(") < p58_events.find("logClientGuiCapability(player)")
           and "This server needs the Legacy Mechanics client mod." in p58_net)
     check("client classes stay isolated: booted by name on a game client, compiled in their own pass",
@@ -2171,8 +2172,11 @@ def main() -> int:
     r84_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V484Rules.java")
     r84_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
     # B + C: potion effects from one class, driven by the server pulse after the bought boosts refresh.
-    check("B/C: room boosts are DMZ potion effects (MASTERY_GAIN amp 1 = 1.5x, TP_GAIN amp 3 = 2x), short and refreshed",
-          "MEDITATION_AMP = 1;" in r84_fx and "TRAINING_AMP = 3;" in r84_fx and "DURATION_TICKS = 60;" in r84_fx
+    # 4.8.6 (Part C): the flat amps (meditation 1 = 1.5x, training 3 = 2x) became per-tier tables.
+    check("B/C: room boosts are DMZ potion effects (4.8.6: amps by tier from the bought boosts' mapping), short and "
+          "refreshed",
+          "MEDITATION_MULT = {1.0, 1.25, 1.5, 2.0};" in r84_fx and "TRAINING_MULT = {1.0, 1.5, 2.0, 3.0};" in r84_fx
+          and "DURATION_TICKS = 60;" in r84_fx
           and "MainEffects.MASTERY_GAIN.get()" in r84_fx and "MainEffects.TP_GAIN.get()" in r84_fx
           and "new MobEffectInstance(effect, DURATION_TICKS, amp, false, true, true)" in r84_fx)
     check("B/C: driven from the server tick after ProgressionSystem (global boosts), not AdaptiveDifficultyMod",
@@ -2204,19 +2208,21 @@ def main() -> int:
           and "Momentum.scale(entity, scaled);" in r84_mix
           and "if (attacker != null && remainingMillis(attacker) > 0L) {" in r84_mom
           and "long next = Math.min(Math.max(0L, maxBank) * 1000L, left + Math.max(0L, perKill) * 1000L);" in r84_mom)
-    check("C: maxed training hall, own plot, not in a board bout or war, not under the death TP penalty",
-          "return member && ownPlot && trainingTier >= TRAINING_MAX_TIER && !inBout && !deathPenalty;" in r84_fx
-          and "TRAINING_MAX_TIER = DojoCatalog.MAX_ROOM_TIER;" in r84_fx
+    check("C: training hall (4.8.6: any built tier, was maxed only), own plot, not in a board bout or war, not under "
+          "the death TP penalty",
+          "return member && ownPlot && trainingTier >= 1 && !inBout && !deathPenalty;" in r84_fx
+          and "TRAINING_MAX_TIER" not in r84_fx
           and "return BoardSpar.inBout(id) || DojoWar.fighting(id);" in r84_fx
           and "DeathTpPenalty.active(p)" in r84_fx)
     check("C: a bout start takes back only the room's own TP_GAIN (no doubled spar payout from a leftover)",
           "DojoRoomEffects.boutStarted(poster);" in r84_board and "DojoRoomEffects.boutStarted(acceptor);" in r84_board)
-    check("B/C: upgrade lines say what the rooms do (57 characters at most)",
-          '"A quiet room. Members standing in it gain 1.5x mastery."' in r84_cat
-          and '"Drills and dummies. Maxed: 2x TP in your dojo, not spars."' in r84_cat)
-    # G: ranked gate 5, copy reads the constant.
-    check("G: ranked gate is 5 and every gate line reads the constant (no 30 left in the copy)",
-          "public static final int RANKED_GATE = 5;" in r84_cat
+    check("B/C: upgrade lines say what the rooms do (57 characters at most; 4.8.6: the tier's multiplier)",
+          '"A quiet room. Members in it gain up to 2x mastery."' in r84_cat
+          and '"Drills and dummies. Up to 3x TP in your dojo, not spars."' in r84_cat
+          and '"A quiet room. Next level: "' in r84_cat and '"Drills. Next level: "' in r84_cat)
+    # G: ranked gate 5, copy reads the constant. 4.8.6 (D): the gate is 3 now (see the 4.8.6 D block).
+    check("G: ranked gate is 3 (5 in 4.8.4) and every gate line reads the constant (no 30 left in the copy)",
+          "public static final int RANKED_GATE = 3;" in r84_cat
           and r84_board.count("DojoCatalog.RANKED_GATE") >= 5 and r84_ui.count("DojoCatalog.RANKED_GATE") >= 4
           and "after 30" not in r84_board and "after 30" not in r84_ui and "30 friendly" not in r84_board
           and "30 friendly" not in r84_ui and '(toGo == 1 ? " more spar" : " more spars")' in r84_ui)
@@ -2457,8 +2463,9 @@ def main() -> int:
           and "return memberOf(p.m_20148_(), d) ? d : null;" in f85_fx
           and "return id != null && d != null && DojoService.affiliation(id, d) != null;" in f85_fx
           and "DojoService.dojoOf(p)" not in f85_fx
-          and "return member && ownPlot && trainingTier >= TRAINING_MAX_TIER && !inBout && !deathPenalty;" in f85_fx
-          and "MEDITATION_AMP = 1;" in f85_fx and "TRAINING_AMP = 3;" in f85_fx)
+          # 4.8.6 (Part C): training from tier 1, the amps by tier.
+          and "return member && ownPlot && trainingTier >= 1 && !inBout && !deathPenalty;" in f85_fx
+          and "return new Active(med ? meditationAmp(medTier) : -1, train ? trainingAmp(trainTier) : -1);" in f85_fx)
     # B1/B2: ten heals per fighter per bout.
     check("B1: up to 10 Friendly Fist heals per fighter per bout, the 11th knockdown is the KO; FF off: first is the KO;"
           " same-tick ABSORB stays",
@@ -2497,17 +2504,19 @@ def main() -> int:
     # E1/E4: HUD lines on existing elements, no new element id.
     check("E1: BOOST pill room lines from DojoRoomEffects' public query, in Momentum's once-a-second pulse",
           "com.dbzlegacy.adaptivedifficulty.dojo.DojoRoomEffects.hudLines(player)" in f85_mom
-          and 'HUD_MEDITATION = "Meditation \\u00d71.5 mastery";' in f85_fx
-          and 'HUD_TRAINING = "Training hall 2x TP";' in f85_fx
+          # 4.8.6 (Part C): the fixed lines became per-tier lines naming the multiplier really on.
+          and 'return "Meditation \\u00d7" + multText(multiplierOf(amp)) + " mastery";' in f85_fx
+          and 'return "Training hall " + multText(multiplierOf(amp)) + "x TP";' in f85_fx
           and "public static Active active(ServerPlayer p) {" in f85_fx
           and "LmHud.hide(player, com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.BOOST);" in f85_mom)
     check("E1 fix: a room line only where the room effect really landed (an equal or stronger bought boost blocks it)",
           "return currentIsRoomOwn || shouldApply(currentAmp, amp);" in f85_fx
-          and "rule.meditation() && landed(p, MainEffects.MASTERY_GAIN.get(), MEDITATION_AMP, OWN_MASTERY)" in f85_fx
-          and "rule.training() && landed(p, MainEffects.TP_GAIN.get(), TRAINING_AMP, OWN_TP)" in f85_fx
+          and "landedAmp(p, MainEffects.MASTERY_GAIN.get(), rule.meditationAmp(), OWN_MASTERY)" in f85_fx
+          and "landedAmp(p, MainEffects.TP_GAIN.get(), rule.trainingAmp(), OWN_TP)" in f85_fx
           and "Active a = ruleActive(p);" in f85_fx
-          and "refresh(p, mastery, MEDITATION_AMP, OWN_MASTERY);" in f85_fx
-          and '"BOOSTFIX ' in f85_probe and f85_probe.count('line("BOOSTFIX ') == 7)
+          and "refresh(p, mastery, a.meditationAmp(), OWN_MASTERY);" in f85_fx
+          # 4.8.6: the BOOSTFIX cases re-pinned to the tier values, plus tier-1 / tier-2 cases.
+          and '"BOOSTFIX ' in f85_probe and f85_probe.count('line("BOOSTFIX ') >= 7)
     check("E4: FIGHT pill line \"Friendly Fist saves left: N\" per fighter in a guarded board bout; none when FF is off",
           '"Friendly Fist saves left: " + left' in f85_board and '"No Friendly Fist saves left"' in f85_board
           and "String saves = com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.savesLine(player);" in f85_ss
@@ -2579,6 +2588,333 @@ def main() -> int:
     check("D: probe V485Design reads every checks485 spot back from the placed blocks and records the in-game shots",
           v485d.exists() and "checks485" in v485d.read_text(encoding="utf-8")
           and '"v485design".equals(set)' in read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java"))
+    print("\n--- § lm 4.8.6 A ---")
+    a86_toml = read(MOD / "src/main/resources/META-INF/mods.toml")
+    a86_lm = a86_toml.split('modId = "legacymechanics"', 1)[1].split("[[", 1)[0] if 'modId = "legacymechanics"' in a86_toml else ""
+    a86_cfg = read(SRC / "config/DifficultyConfig.java")
+    a86_help = read(SRC / "config/editor/ConfigFieldHelp.java")
+    a86_ev = read(SRC / "event/DifficultyEvents.java")
+    a86_nn = read(SRC / "net/gui/LmNativeNetwork.java")
+    a86_gn = read(SRC / "net/gui/LmGuiNetwork.java")
+    a86_hud = read(SRC / "gui/ultra/LmHud.java")
+    a86_st = read(SRC / "net/gui/LmNativeSelfTest.java")
+    a86_probe = ROOT / "tools/lm-ui-probe"
+    check("A: mods.toml sets displayTest = \"MATCH_VERSION\" for legacymechanics (was IGNORE_SERVER_VERSION)",
+          'displayTest = "MATCH_VERSION"' in a86_lm and "IGNORE_SERVER_VERSION" not in a86_toml)
+    check("A: the requireLmClient toggle and its help line are gone (no replacement key)",
+          "public boolean requireLmClient" not in a86_cfg and "requireLmClient=" not in a86_help
+          and ".requireLmClient" not in a86_ev + a86_nn + a86_gn)
+    check("A: the login gate stays and is unconditional, first in onLogin (it stops fake players that never handshake)",
+          "LmNativeNetwork.rejectWithoutClient(player)) {" in a86_ev
+          and a86_ev.find("rejectWithoutClient(player)") < a86_ev.find("logClientGuiCapability(player)")
+          and "public static boolean rejectWithoutClient(ServerPlayer player) {" in a86_nn
+          and "boolean required" not in a86_nn
+          and "if (player == null || !mustReject(hasNativeClient(player))) {" in a86_nn
+          and "return !hasLmClient;" in a86_nn and "LmNativeNetwork.requiredClientMessage()" in a86_gn
+          and "Component.m_237113_(requiredClientMessage())" in a86_nn)
+    check("A: the native_ui channel registration is unchanged (acceptMissingOr on both predicates)",
+          a86_nn.count("NetworkRegistry.acceptMissingOr(LmNativeProtocol.PROTOCOL_VERSION)") == 2)
+    check("A: a hello naming another LM version disconnects with a message naming both versions and the install line",
+          "if (helloVersionMismatch(msg.clientVersion())) {" in a86_nn
+          and "context.enqueueWork(() -> rejectVersionMismatch(sender, clientVersion));" in a86_nn
+          and "!clientVersion.trim().equals(AdaptiveDifficultyMod.VERSION)" in a86_nn
+          and '"Your Legacy Mechanics client is version " + clientVersion + ", but this server runs version "' in a86_nn
+          and '".jar to your mods folder (remove the old one), then join again."' in a86_nn)
+    check("A: no comment or log line still says requireLmClient can be off; the boot line says required, no toggle",
+          "requireLmClient} off" not in a86_nn + a86_gn + a86_hud and "requireLmClient off" not in a86_gn
+          and "requireLmClient is off" not in a86_gn and "(requireLmClient={})" not in a86_gn
+          and "is required \"\n                        + \"(no toggle; other versions are turned away)" in a86_gn
+          and "the login gate was bypassed" in a86_gn and "LM client required: turning away" in a86_nn)
+    check("A: Route.NO_CLIENT stays as the defensive answer",
+          "return Route.NO_CLIENT;" in a86_nn and "defensive" in a86_nn)
+    check("A: self-test pins no toggle, the unconditional gate, the hello mismatch and MATCH_VERSION",
+          "the requireLmClient toggle must stay gone" in a86_st
+          and "the login gate must reject every login without the LM client, unconditionally" in a86_st
+          and "a hello version mismatch must disconnect" in a86_st
+          and "the version mismatch message names both versions and the install line" in a86_st
+          and 'displayTest = \\"MATCH_VERSION\\"' in a86_st and "requireLmClient must default to true" not in a86_st)
+    a86_v = a86_probe / "src/com/dbzlegacy/uiprobe/V486Client.java"
+    a86_run = read(a86_probe / "run.sh")
+    check("A: rig: probe V486Client (join, fake-player gate, hello, toggle, boot line) runs under v486client and v486",
+          a86_v.exists() and "PlayerLoggedInEvent" in a86_v.read_text(encoding="utf-8")
+          and '"v486client".equals(set)' in read(a86_probe / "src/com/dbzlegacy/uiprobe/UiProbe.java"))
+    check("A: rig: run.sh has no REQUIRE toggle, can write the stale live line, waits on either turn-away; matrix has a mismatch stage",
+          "\"${REQUIRE:-}\"" not in a86_run and "STALE_REQUIRE" in a86_run
+          and "LM client (required|version mismatch): turning away" in a86_run
+          and "OLD_LM_JAR" in read(a86_probe / "matrix.sh")
+          and "an LM client on another version is turned away (hello version check)" in read(a86_probe / "report.py"))
+    check("A: docs: LM_CLIENT, DEPLOY and the LM README say required with no toggle; DEPLOY has no 'set requireLmClient false' escape",
+          "no toggle" in read(ROOT / "docs/LM_CLIENT.md") and "no toggle" in read(ROOT / "docs/DEPLOY.md")
+          and "requireLmClient` false" not in read(ROOT / "docs/DEPLOY.md")
+          and "no toggle" in read(MOD / "README.md"))
+    print("\n--- § lm 4.8.6 E ---")
+    e86_tut = read(SRC / "gui/ultra/SparringTutorial.java")
+    e86_guide = read(SRC / "gui/ultra/DifficultyGuide.java")
+    e86_spar = read(SRC / "gui/ultra/UltraSparScreens.java")
+    e86_dojo = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    e86_act = read(SRC / "gui/ultra/UltraGuiActions.java")
+    e86_reg = read(SRC / "gui/ultra/PageRegistry.java")
+    e86_gui = read(SRC / "net/gui/LmGuiNetwork.java")
+    e86_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V486Guide.java")
+    e86_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("manifest row for lm 4.8.6 E (sparring and dojo guide)", "lm-486-spar-dojo-tutorial" in manifest)
+    check("E: guide done is per account in the LM record (account UUID, not the character id), written at once",
+          has(e86_tut, 'KEY = "lm_sparring_tutorial";', "LmPlayerStore.root(account)", "UUID id = player.m_20148_();",
+              "LmPlayerStore.flush(id);") and "PrestigeCharacter" not in e86_tut and '"done", false' not in e86_tut)
+    check("E: route cases: the four guide ids always open their step; only the Homes follow the guide state",
+          has(e86_tut, 'PAGE_STEP1 = "spar_guide";', 'PAGE_STEP2 = "spar_guide_first";',
+              'PAGE_STEP3 = "spar_guide_ring";', 'PAGE_STEP4 = "dojo_guide";', 'ACT_DONE = "spar_guide_done";',
+              'case "", "main", "home", "dojo", "dojo_home": return done ? View.HOME : View.STEP1;',
+              "default: return View.OTHER;"))
+    check("E: Sparring and Dojo route through the guide first (server side, every client the same)",
+          has(e86_spar, "if (SparringTutorial.openStep(player, SparringTutorial.route(lower, SparringTutorial.done(player)))) {")
+          and has(e86_dojo, "if (SparringTutorial.openStep(player, SparringTutorial.route(lower, SparringTutorial.done(player)))) {")
+          and ordered(e86_spar, "SparringTutorial.route(lower", "UltraDojoScreens.open(player, raw, null)")
+          and ordered(e86_dojo, "SparringTutorial.route(lower", 'if (lower.equals("main")) {'))
+    check("E: the board, the challenge page and every Dojo page are never rerouted (self-test pins them OTHER)",
+          has(e86_tut, '"sparboard", "sparboard:1", "board", "pick_challenge", "pick_challenge:2",',
+              '"dojo_upgrades",', '"dojo_wars",', 'bad.add("other pages are never rerouted ('))
+    check("E: four steps: Step N of 4 header and [x] [x] [ ] [ ] dots from new DifficultyGuide overloads (the Difficulty calls unchanged)",
+          has(e86_guide, "public static String stepLabel(int step, int total) {", "public static String dots(int step, int total) {",
+              '"[x] [x] [ ] [ ]".equals(dots(2, 4))', "public static String stepLabel(int step) {")
+          and has(e86_tut, 'DifficultyGuide.stepLabel(n, STEPS) + " - "', 'DifficultyGuide.dots(n, STEPS)'))
+    check("E: each step has its Next, Skip guide on every step, Got it on Step 4; Step 3 crosses to the Dojo, Step 4 Back returns",
+          has(e86_tut, 'UltraStyle.confirm("Next: Your first spar")', 'UltraStyle.confirm("Next: In the ring")',
+              'UltraStyle.confirm("Open the Spar Board")', '"go:dojo|" + PAGE_STEP4', 'UltraStyle.confirm("Next: Your dojo")',
+              'UltraStyle.confirm("Got it - take me to Dojo Home")', 'spec.footerGuide("nav:hub", "main menu", GUIDE_DONE);',
+              'spec.footerGuide("go:spar|" + PAGE_STEP3, "Step 3", GUIDE_DONE);')
+          and e86_tut.count("spec.footerGuide(") == 4)
+    check("E: Skip / Got it mark done and land on that system's Home (Dojo Home from Step 4)",
+          has(e86_tut, "markDone(data == null ? viewer : data);", 'UltraGui.open(viewer, "dojo", "home");',
+              'UltraGui.open(viewer, "spar", "main");')
+          and ordered(e86_act, "SparringTutorial.handle(viewer, data, safeScreen, parts.action)",
+                      "DojoFounding.handle(viewer, parts.action, sparArg, args)"))
+    check("E: copy numbers come from the code (ranked gate, bout clock, Friendly Fist saves, war sign-up, founding grant)",
+          has(e86_tut, "long gate = DojoCatalog.RANKED_GATE;", "DojoCatalog.BOUT_TIMEOUT_MS / 60_000L",
+              "long saves = BoardSpar.FF_SAVES;", "DojoWar.SIGNUP_MS / 1000L", "long grant = DojoCatalog.FOUNDING_GRANT;")
+          and '" that count."' in e86_tut and " 3 friendly" not in e86_tut and "up to 10" not in e86_tut)
+    check("E: every label row fits one line and every step its line budget (boot self-test)",
+          has(e86_tut, 'bad.add("Step " + n + " row wraps: " + row[0]);', "MAX_BODY_LINES = 10;"))
+    check("E: replay buttons: How sparring works on Sparring Home, How sparring and dojos work on Dojo Home (both Step 1)",
+          has(e86_spar, '"page:" + SparringTutorial.PAGE_STEP1, UltraStyle.plain("How sparring works")')
+          and has(e86_dojo, 'String action = "page:" + SparringTutorial.PAGE_STEP1;',
+                  'UltraStyle.plain("How sparring and dojos work")')
+          and e86_dojo.count("guideButton(spec, ") == 3
+          # with 2+ dojos the replay takes the middle row's free third cell (no extra row past 300 px)
+          and has(e86_dojo, 'col3(spec, 2, "page:" + SparringTutorial.PAGE_STEP1,',
+                  'fitCol3("How sparring and dojos work", "How sparring works", "How it works")')
+          and "markDone" not in e86_spar and "markDone" not in e86_dojo)
+    check("E: the guide pages are registered, never a parent, only Step 1 searchable (how sparring works, guide, tutorial)",
+          has(e86_reg, 'p("spar", "spar_guide", "How sparring works", "spar|main",', 'item("spar", "spar_guide_first",',
+              'item("spar", "spar_guide_ring",', 'item("dojo", "dojo_guide",', '"spar|spar_guide", "spar|spar_guide_first",',
+              '{"how sparring works", "spar|spar_guide"}', '{"tutorial", "spar|spar_guide"}',
+              'REPLAY_SPAR = java.util.Set.of("spar|spar_guide",', 'replays(up[0] + "|" + up[1])'))
+    e86_keyers = sorted(f.name for f in SRC.rglob("*.java")
+                        if f.name != "SparringTutorial.java"
+                        and ("SparringTutorial.KEY" in f.read_text(encoding="utf-8")
+                             or "lm_sparring_tutorial" in f.read_text(encoding="utf-8")))
+    check("E: nothing else touches the guide record (a slot switch, race change, DMZ reset or LM clear never clears it)",
+          not e86_keyers, ", ".join(e86_keyers))
+    check("E: SparringTutorial.selfTest runs at boot beside DifficultyTutorial.selfTest",
+          ordered(e86_gui, "DifficultyTutorial.selfTest()", "SparringTutorial.selfTest()"))
+    check("E: probe V486Guide walks the guide (fresh account, steps, skip, replay, slot switch, board never rerouted, fit)",
+          '"V486 GUIDE " + area' in e86_probe
+          and all(('line(note, "' + t + '"') in e86_probe for t in ("FRESH", "WALK", "SKIP", "GOT IT", "DONE", "REPLAY",
+                                                                    "SLOT", "BOARD", "FIT"))
+          and '"v486guide".equals(set)' in e86_up and "V486Guide.run(player" in e86_up)
+    print("\n--- § lm 4.8.6 B ---")
+    br486 = read(SRC / "dojo/DojoBuildRisk.java")
+    ds486 = read(SRC / "dojo/DojoService.java")
+    uds486 = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    be486 = read(SRC / "gui/ultra/DojoBannerEditor.java")
+    fd486 = read(SRC / "gui/ultra/DojoFounding.java")
+    wr486 = read(SRC / "dojo/DojoWorldRules.java")
+    adm486 = read(SRC / "command/DojoAdminCommands.java")
+    buy486 = ds486.split("public static String buy(", 1)[1].split("\n    }\n", 1)[0]
+    check("B: the check runs DojoPlacer.plan for the purchase and scans only the cells the plan writes",
+          "DojoPlacer.plan(was, now)" in br486 and "overlay(steps, put, l)" in br486
+          and "overlay(DojoPlacer.plan(null, was), had, l)" in br486 and "if (next == null || code[i])" in br486)
+    check("B: air, blocks put back the same, the shell, trophy plinths, banner spots and self-changing blocks are not the master's builds",
+          "if (st.m_60795_())" in br486 and "b == had || b == next || b == Blocks.f_50375_" in br486
+          and "codePlaced(l)" in br486 and "AbstractBannerBlock" in br486 and "GrowingPlantBlock" in br486)
+    check("B: the check is cached per (dojo, built signature, purchase) and dropped when the master changes a block in the plot",
+          'd.masterUuid + "|" + d.builtSignature + "|" + key' in br486
+          and wr486.count("DojoBuildRisk.touched(event.getPos())") == 2)
+    check("B: the upgrade, style, banner picker and banner editor pages show the Notice warning (none when nothing is at risk)",
+          "static String buildWarning(" in uds486 and "DojoBuildRisk.upgradeKey(up)" in uds486
+          and "DojoBuildRisk.styleKey(" in uds486 and uds486.count("UltraStyle.notice(risk)") >= 3
+          and "DojoBuildRisk.BANNER_KEY" in be486 and "UltraStyle.notice(risk)" in be486
+          and "DojoBuildRisk.BANNER_KEY" in fd486 and "UltraStyle.notice(risk)" in fd486
+          and "if (r == null || !r.any()) {" in br486)
+    check("B: warning copy (whole hall / the named room, about N blocks)",
+          '"This " + what + " refits the whole hall, and " + whose + " in the dojo will be destroyed" + count' in br486
+          and '"This " + what + " rebuilds the " + where + ", and " + whose + " there will be destroyed" + count' in br486
+          and '"meditation room"' in br486 and '"spectator balcony"' in br486 and '"ring " + part.substring(6)' in br486)
+    check("B: buy, style and banner re-check against what the page showed before anything is spent; a stale page is refused and reopened",
+          buy486.index("DojoBuildRisk.recheck(") < buy486.index("d.points -= cost;")
+          and "DojoBuildRisk.recheck(p, d, DojoBuildRisk.styleKey(" in ds486
+          and "DojoBuildRisk.recheck(p, d, DojoBuildRisk.BANNER_KEY)" in ds486
+          and "covers(s != null && s.builtSignature().equals(d.builtSignature) ? s.risk() : null, now)" in br486
+          and "DojoBuildRisk.STALE.equals(msg)" in uds486 and "DojoBuildRisk.STALE.equals(msg)" in fd486)
+    check("B: a purchase keeps the built signature, so it rebuilds only its part (or the whole plot across a hall tier)",
+          'd.builtSignature = "";' not in buy486)
+    check("B: admin rebuild logs the at-risk count; the self-test runs at boot",
+          "DojoBuildRisk.forRebuild(" in adm486 and "risk.logText()" in adm486
+          and "DojoBuildRisk.selfTest()" in read(SRC / "gui/ultra/UltraScreenSelfTest.java"))
+    v486b = ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V486BuildWarn.java"
+    check("B: probe V486BuildWarn (room, unaffected room, refit, style, banner, stale buy, blocks gone, 300 px fit)",
+          v486b.exists() and "stale page buy is refused" in v486b.read_text(encoding="utf-8")
+          and '"v486buildwarn".equals(set)' in read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java"))
+    print("\n--- § lm 4.8.6 C F ---")
+    c86_fx = read(SRC / "dojo/DojoRoomEffects.java")
+    c86_cat = read(SRC / "dojo/DojoCatalog.java")
+    c86_board = read(SRC / "dojo/BoardSpar.java")
+    c86_nav = read(SRC / "gui/ultra/NavHistory.java")
+    c86_ref = read(SRC / "gui/ultra/BoardRefresh.java")
+    c86_mr = read(SRC / "net/gui/MenuRefresh.java")
+    c86_client = read(SRC / "client/LmClient.java")
+    c86_st = read(SRC / "gui/ultra/UltraScreenSelfTest.java")
+    c86_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V486RoomsBoard.java")
+    c86_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    c86_f85 = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V485Fights.java")
+    c86_rules = read(ROOT / "docs/lm484-notes/rules.md")
+    # C: tier tables through the bought boosts' mapping, no new multiplier code.
+    check("C: room boost tier tables: meditation 1.25x/1.5x/2x, training 1.5x/2x/3x, amps via amplifierFor",
+          "MEDITATION_MULT = {1.0, 1.25, 1.5, 2.0};" in c86_fx and "TRAINING_MULT = {1.0, 1.5, 2.0, 3.0};" in c86_fx
+          and "return amplifierFor(multAt(MEDITATION_MULT, tier));" in c86_fx
+          and "return amplifierFor(multAt(TRAINING_MULT, tier));" in c86_fx
+          and "MEDITATION_AMP" not in c86_fx and "TRAINING_AMP" not in c86_fx and "TRAINING_MAX_TIER" not in c86_fx)
+    check("C: training hall on from tier 1; meditation keeps its tier >= 1 gate; areas, membership, bout and death "
+          "penalty exclusions unchanged",
+          "return member && ownPlot && trainingTier >= 1 && !inBout && !deathPenalty;" in c86_fx
+          and "return member && ownPlot && inRoom && meditationTier >= 1;" in c86_fx
+          and "fighting(p.m_20148_()), DeathTpPenalty.active(p));" in c86_fx)
+    check("C: the pulse feeds each room's current tier amp; shouldApply, landed, OWN_* identity and boutStarted unchanged",
+          "return new Active(med ? meditationAmp(medTier) : -1, train ? trainingAmp(trainTier) : -1);" in c86_fx
+          and "refresh(p, mastery, a.meditationAmp(), OWN_MASTERY);" in c86_fx
+          and "refresh(p, tp, a.trainingAmp(), OWN_TP);" in c86_fx
+          and "return current == null || current < amp;" in c86_fx
+          and "return currentIsRoomOwn || shouldApply(currentAmp, amp);" in c86_fx
+          and "if (p.m_21124_(effect) == mine) {" in c86_fx and c86_fx.count("p.m_21195_(effect);") == 2
+          and "takeBack(p, MainEffects.TP_GAIN.get(), OWN_TP);" in c86_fx)
+    check("C: Active carries the amp; the BOOST pill line names the multiplier really on (E1 landed rule at every tier)",
+          "public record Active(int meditationAmp, int trainingAmp) {" in c86_fx
+          and 'return "Meditation \\u00d7" + multText(multiplierOf(amp)) + " mastery";' in c86_fx
+          and 'return "Training hall " + multText(multiplierOf(amp)) + "x TP";' in c86_fx
+          and "public static int landedAmp(Integer currentAmp, boolean currentIsRoomOwn, int amp) {" in c86_fx
+          and "landedAmp(p, MainEffects.TP_GAIN.get(), rule.trainingAmp(), OWN_TP)" in c86_fx)
+    check("C: self-test pins the round-trips, every tier's amp and line, training at tiers 1-3, the tier-drop step-down",
+          "amplifierFor(1.25) != 0 || amplifierFor(1.5) != 1 || amplifierFor(2.0) != 3 || amplifierFor(3.0) != 7"
+          in c86_fx and "trainingAmp(1) != 1 || trainingAmp(2) != 3 || trainingAmp(3) != 7" in c86_fx
+          and "!trainingApplies(true, true, 1, false, false)" in c86_fx
+          and 'equals("Training hall 1.5x TP")' in c86_fx and 'equals("Meditation \\u00d71.25 mastery")' in c86_fx
+          and "landedAmp(7, true, trainingAmp(2)) != 7" in c86_fx
+          and "bad.addAll(DojoRoomEffects.selfTest());" in c86_board)
+    check("C: upgrade page lines say the next level's multiplier (one 57-character line); rules notes updated",
+          '"A quiet room. Next level: "' in c86_cat and '"Drills. Next level: "' in c86_cat
+          and "DojoRoomEffects.MEDITATION_MULT[tier + 1]" in c86_cat and "DojoRoomEffects.TRAINING_MULT[tier + 1]" in c86_cat
+          and "1.5x mastery" not in c86_cat and "Maxed: 2x TP" not in c86_cat
+          and "4.8.6" in c86_rules and "Maxed: 2x TP" not in c86_rules)
+    check("C: the Momentum max rule is untouched (base x max(effect, Momentum), never both)",
+          "return factor > e ? value / e * factor : value;" in read(SRC / "progression/Momentum.java"))
+    check("C: the 4.8.5 BOOSTFIX probe is re-pinned to the tier values with tier-1 and tier-2 cases",
+          'has(l, "Training hall 3x TP") && Integer.valueOf(7).equals(amp(pupil, tg))' in c86_f85
+          and "BOOSTFIX training tier 1 (1.5x) against an equal bought 1.5x TP" in c86_f85
+          and "BOOSTFIX tier 2: MASTERY_GAIN amp 1" in c86_f85 and "HUD_MEDITATION" not in c86_f85)
+    # F: a post that leaves the board leaves every open board.
+    check("F: NavHistory knows who is on a page now (top of the trail, paged forms included), self-tested",
+          "public static Map<UUID, String> viewing(String screen, String pageBase) {" in c86_nav
+          and "UltraPickHelper.pageBase(k[1]).equals(pageBase)" in c86_nav
+          and '"board:1".equals(viewing("lm_selftest", "board").get(u))' in c86_nav)
+    c86_hooks = c86_board.count("postGone();")
+    check("F: every removal re-sends the board: logout, the expiry sweep (on open and in the 1 s pulse), accept, unpost, "
+          "staff removal; no removal rule changed",
+          c86_hooks >= 6
+          and "if (POSTS.remove(id) != null) {\n                postGone();" in c86_board
+          and "if (POSTS.values().removeIf(p -> now - p.at() > POST_MS)) {\n            postGone();" in c86_board
+          and "POSTS.remove(acceptor.m_20148_());\n        postGone();" in c86_board
+          and "if (id != null && POSTS.remove(id) != null) {\n            postGone();" in c86_board
+          and "postGone();\n                return \"Your post is off the board.\";" in c86_board
+          and "        // 4.8.6 (Part F): an expired post leaves the open boards too, not only the next one opened.\n"
+              "        sweepExpired();" in c86_board
+          and "public static final long POST_MS = 15L * 60L * 1000L;" in c86_board
+          and "DRAFTS.remove(id);" in c86_board)
+    check("F: the refresh runs once on the next tick (tell, never execute), only for Spar Board viewers, page kept",
+          "QUEUED.compareAndSet(false, true)" in c86_ref and "server.m_6937_(new net.minecraft.server.TickTask(" in c86_ref
+          and 'NavHistory.viewing("spar", UltraDojoScreens.TAB_BOARD)' in c86_ref
+          and "UltraDojoScreens.openBoard(v, page, null)" in c86_ref
+          and "UltraPickHelper.pageIndex(e.getValue())" in c86_ref
+          and "LmGuiNetwork.sendOpen(v, packet);" in c86_ref)
+    check("F: a re-sent page is marked refreshOnly; the LM client draws it only over the same page (closed menu or "
+          "another page: dropped); self-tested at boot",
+          'public static final String KEY = "refreshOnly";' in c86_mr
+          and "GuiOpenPacket packet = MenuRefresh.mark(" in c86_ref
+          and "MenuRefresh.keep(previous == null ? null : previous.packet()," in c86_client
+          and "for (String problem : BoardRefresh.selfTest()) {" in c86_st)
+    check("probe V486RoomsBoard covers C and F and runs under v486roomsboard, v486 and the full crawl",
+          'note.accept("V486RB " + what' in c86_probe
+          and all(('"' + t + ' ') in c86_probe for t in ("TIER", "BOUGHT", "BOUT", "PENALTY", "MOMENTUM", "STEPDOWN",
+                                                         "BOARD", "PAGE", "CHEAP"))
+          and '"v486roomsboard".equals(set)' in c86_up and '"v486".equals(set)' in c86_up
+          and c86_up.count("V486RoomsBoard.run(player, this::note);") == 3 and "V486RoomsBoard.tick(" in c86_up)
+    print("\n--- § lm 4.8.6 D ---")
+    d486_cat = read(SRC / "dojo/DojoCatalog.java")
+    d486_board = read(SRC / "dojo/BoardSpar.java")
+    d486_ui = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    d486_sys = read(SRC / "sparring/SparringSystem.java")
+    d486_pick = _after(d486_ui, "static void openChallengePick(").split("\n    }\n", 1)[0]
+    d486_post = _after(d486_board, "static String post(ServerPlayer p, UUID target) {").split("\n    }\n", 1)[0]
+    d486_act = _after(d486_sys, "private static void tickActivity(").split("\n    }\n", 1)[0]
+    d486_rule = _after(d486_sys, "static String activityFailure(").split("\n    }\n", 1)[0]
+    d486_pu = _after(d486_sys, "public static boolean trainsPotentialInSession(").split("\n    }\n", 1)[0]
+    check("manifest lm-486-spar-challenge-kind-pu row", "lm-486-spar-challenge-kind-pu" in manifest)
+    check("D: the challenge page has the Kind button (dim 'Kind - Friendly' while ranked is locked) and the Wants button,"
+          " both the post page's draft actions tagged with the challenge page",
+          'spec.lockedButton("Kind - Friendly");' in d486_pick
+          and '"do:" + BoardSpar.ACT_MODE + ":" + origin' in d486_pick
+          and '"do:" + BoardSpar.ACT_WANT + ":" + origin' in d486_pick
+          and '"Wants - " + shortWant(d.want())' in d486_pick
+          and 'static final String CHALLENGE_ORIGIN = "pick_challenge";' in d486_ui)
+    check("D: Kind / Wants tapped on the challenge page re-render the challenge page; the post page's taps still reopen Post a spar",
+          "&& fromChallenge(a)) {\n                openChallengePick(p, UltraPickHelper.pageIndex(a), board);" in d486_ui
+          and "openBoardPost(p, board);" in d486_ui
+          and '"do:" + BoardSpar.ACT_MODE, "Kind - " + mode' in d486_ui
+          and '"do:" + BoardSpar.ACT_WANT, "Wants - " + shortWant(d.want())' in d486_ui)
+    check("D: the challenge line names kind, want and wager; the 'set it on Post a spar first' line is gone; the PU note is carried",
+          '"Challenge one player to a " + BoardSpar.sparWhat(d.ranked(), d.want(),' in d486_pick
+          and "Post a spar first" not in d486_ui
+          and '"Potential Unlock trains only in friendly spars, never in ranked ones."' in d486_pick
+          and '"Ranked unlocks after " + DojoCatalog.RANKED_GATE + " friendly spars: "' in d486_pick)
+    check("D: the challenge page keeps to the 300 px budget (six names a page when the text takes five rows, else eight)",
+          "int per = textRows > 4 ? 6 : 8;" in d486_pick and ".fitMenu()" in d486_ui)
+    check("D: post()'s what names the want (notice and the 'Challenged X to a ...' line): a friendly PU challenge is a spar for PU training",
+          "String what = sparWhat(d.ranked(), d.want(), kind, amount);" in d486_post
+          and "postNotice(t, p.m_7755_().getString(), what);" in d486_post
+          and '" for PU training"' in d486_board and "want == Want.POTENTIAL && !ranked" in d486_board
+          and 'return w == BoardSpar.Want.POTENTIAL ? "PU"' in d486_ui)
+    check("D: a session where either fighter trains Potential Unlock skips the damage-exchange failure; distance and movement unchanged",
+          "trainsPotentialInSession(player) || trainsPotentialInSession(partner)" in d486_act
+          and "activityFailure(apart, held, hitA, hitB," in d486_act
+          and 'return potential ? "" : FAIL_DAMAGE;' in d486_rule
+          and "if (apart) {\n            return FAIL_APART;" in d486_rule
+          and 'return movedA && movedB ? "" : FAIL_MOVING;' in d486_rule
+          and "return rt != null && rt.active && !rt.boardRanked && rt.boardPotential;" in d486_pu
+          and 'reason != null && reason.contains("far")' in d486_sys
+          and 'FAIL_APART = "fighters moved too far apart";' in d486_sys)
+    check("D: counted / credit unchanged (60 s and 10 damage each); ranked spars never train PU",
+          "MIN_FIGHT_MS = 60_000L;" in d486_cat
+          and "b.potentialA = !b.ranked && post.want() == Want.POTENTIAL;" in d486_board
+          and "b.potentialB = !b.ranked && draft(acceptor.m_20148_()).want() == Want.POTENTIAL;" in d486_board)
+    check("D: ranked gate 5 -> 3; the self-tests pin the gate, the challenge text and the activity rule",
+          "public static final int RANKED_GATE = 3;" in d486_cat
+          and "if (DojoCatalog.RANKED_GATE != 3) {" in d486_board and '"ranked unlocks after 3 friendly spars"' in d486_board
+          and "bad.addAll(SparringSystem.activitySelfTest());" in d486_board
+          and "public static java.util.List<String> activitySelfTest()" in d486_sys)
+    d486_probe = ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V486Challenge.java"
+    d486_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("D: probe V486Challenge (set v486challenge, also in v486 and the full crawl)",
+          d486_probe.exists() and '"v486challenge".equals(set)' in d486_up and "V486Challenge.run(" in d486_up
+          and "V486Challenge.tick(" in d486_up)
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
@@ -2723,7 +3059,8 @@ def main() -> int:
           "DojoService.rename(master, rawName)" in q_rank and "DojoService.byMaster(dojoKey)" in q_rank
           and "DojoRankings.syncDisplayName(d.masterUuid, n);" in q_ds)
     # E: the LM client is mandatory; the KaiPath bridge is gone.
-    check("E: requireLmClient defaults to true", "public boolean requireLmClient = true;" in q_cfg)
+    check("E: the LM client is required (4.8.2: on by default; 4.8.6: no toggle at all)",
+          "public boolean requireLmClient" not in q_cfg)
     check("E: no bridge route; no client is turned away with the install message",
           "return Route.NO_CLIENT;" in q_nn and "BRIDGE," not in q_nn and "clientHasKaiPath" not in q_nn
           and "case NATIVE -> LmNativeNetwork.sendOpen(player, wire);" in q_gn
@@ -2748,12 +3085,12 @@ def main() -> int:
           and "return player != null && LmNativeNetwork.takesHud(player) && enabled(player);" in q_hud)
     check("E: bridge skin rewrite gone", "nearestBridgeLetter" not in q_skins and "BRIDGE_PANEL" not in q_skins
           and "bridgePrimary" not in q_skins)
-    check("E: self-tests pin rejection, the true default and message 5",
+    check("E: self-tests pin rejection, the required client (4.8.6: no toggle) and message 5",
           "no LM client must be rejected with the install message (there is no bridge)" in q_selft
-          and "requireLmClient must default to true (the LM client is mandatory)" in q_selft
+          and "the login gate must reject every login without the LM client, unconditionally" in q_selft
           and "LmNativeProtocol.MSG_MODEL_SYNC == 5" in q_selft)
     check("E: rig turns a KaiPath-only client away by default",
-          "REQUIRE= REJECT=1" in (q_probe / "matrix.sh").read_text(encoding="utf-8")
+          "STALE_REQUIRE=1 REJECT=1" in (q_probe / "matrix.sh").read_text(encoding="utf-8")
           and "run.sh kai" not in (q_probe / "matrix.sh").read_text(encoding="utf-8")
           and "a KaiPath-only client (no LM client) is turned away by default"
           in (q_probe / "report.py").read_text(encoding="utf-8"))
@@ -3441,9 +3778,9 @@ def main() -> int:
           '" Lv " + lvl' in p68_ui and '", Friendly Fist "' not in p68_ui and "always one body line" in p68_ui
           and "Math.abs(level(poster) - level(viewer)) > post.range()" in p68_board
           and "LEVEL_RANGES = {0, 25, 50, 100};" in p68_cat)
-    # 4.8.4 (G): the gate dropped from 30 to 5; the copy still reads the constant.
-    check("ranked gate: 5 friendly spars (30 before 4.8.4), the count shown, ranked dim until then",
-          "RANKED_GATE = 5;" in p68_cat and '" friendly spars: " + unranked + " done, "' in p68_ui
+    # 4.8.4 (G): the gate dropped from 30 to 5; 4.8.6 (D): 5 to 3. The copy still reads the constant.
+    check("ranked gate: 3 friendly spars (5 before 4.8.6), the count shown, ranked dim until then",
+          "RANKED_GATE = 3;" in p68_cat and '" friendly spars: " + unranked + " done, "' in p68_ui
           and 'spec.lockedButton("Kind - Friendly");' in p68_ui and "return unranked(id) >= DojoCatalog.RANKED_GATE;" in p68_board)
     check("friendly pays nothing; ranked pays spar TP and alone feeds the leaderboard, streak and season RP",
           "if (!rt.boardRanked) {\n            return 0;\n        }" in p68_combat

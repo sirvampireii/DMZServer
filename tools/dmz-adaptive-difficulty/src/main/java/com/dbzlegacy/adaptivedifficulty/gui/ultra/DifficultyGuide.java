@@ -31,8 +31,18 @@ public final class DifficultyGuide {
 
     /** Progress dots for a step: {@code [x] [x] [ ]} (filled up to the current step). */
     public static String dots(int step) {
+        return dots(step, STEPS);
+    }
+
+    /** 4.8.6 (E): {@code Step 2 of 4} for a guide of {@code total} steps (the Sparring &amp; Dojo guide has four). */
+    public static String stepLabel(int step, int total) {
+        return "Step " + step + " of " + total;
+    }
+
+    /** 4.8.6 (E): progress dots for a guide of {@code total} steps: {@code [x] [x] [ ] [ ]}. */
+    public static String dots(int step, int total) {
         StringBuilder sb = new StringBuilder();
-        for (int i = 1; i <= STEPS; i++) {
+        for (int i = 1; i <= total; i++) {
             if (i > 1) {
                 sb.append(' ');
             }
@@ -102,6 +112,10 @@ public final class DifficultyGuide {
         }
         if (!"Step 2 of 3".equals(stepLabel(2)) || !"[x] [x] [ ]".equals(dots(2))) {
             bad.add("step label / dots");
+        }
+        if (!"Step 2 of 4".equals(stepLabel(2, 4)) || !"[x] [x] [ ] [ ]".equals(dots(2, 4))
+                || !"[x] [x] [x] [x]".equals(dots(4, 4))) {
+            bad.add("step label / dots for a four-step guide");
         }
         if (!"+100%".equals(change(0.21, 0.42)) || !"".equals(change(0.0, 0.42)) || !"-50%".equals(change(0.42, 0.21))) {
             bad.add("change percent");

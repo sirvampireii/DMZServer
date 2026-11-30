@@ -94,6 +94,8 @@ public final class V485Hud {
                 UUID.nameUUIDFromBytes(("uiprobe485:" + name).getBytes(StandardCharsets.UTF_8)), name);
         ServerPlayer p = net.minecraftforge.common.util.FakePlayerFactory.get(level, gp);
         online(level.m_7654_(), p, true);
+        // 4.8.6: stand-ins have seen the Sparring & Dojo guide, so Sparring and Dojo Home open as before.
+        com.dbzlegacy.adaptivedifficulty.gui.ultra.SparringTutorial.markDone(p);
         return p;
     }
 
@@ -451,9 +453,10 @@ public final class V485Hud {
 
     private static void boutChecks() throws Exception {
         long now = System.currentTimeMillis();
-        // ---- mentor spar, friendly, both gated at 2 of 5
-        setGate(player, 2);
-        setGate(pupil, 2);
+        // ---- mentor spar, friendly, both gated 3 short of the gate (2 of 5 in 4.8.5; 0 of 3 since 4.8.6)
+        final int startGate = DojoCatalog.RANKED_GATE - 3;
+        setGate(player, startGate);
+        setGate(pupil, startGate);
         List<LmHud.Sent> start = new ArrayList<>();
         BoardSpar.Bout b = bout(pupil, false, start);
         if (b == null) {
@@ -462,7 +465,7 @@ public final class V485Hud {
         }
         List<NativeHudPacket> sp = shown(start, player, LmHud.SPAR);
         String last = sp.isEmpty() ? "" : text(sp.get(sp.size() - 1));
-        line("GATE friendly bout, 2 of 5 done: the spar chip reads \"Ranked in 3 more spars\" at bout start",
+        line("GATE friendly bout, 3 short of the gate: the spar chip reads \"Ranked in 3 more spars\" at bout start",
                 last.contains("Ranked in 3 more spars"), texts(sp));
         line("MENTOR the master's chip carries the mentor-bond line at bout start",
                 last.contains("Mentor spar · training your apprentice"), last);
@@ -501,7 +504,7 @@ public final class V485Hud {
         List<LmHud.Sent> s2 = new ArrayList<>();
         BoardSpar.Bout b2 = bout(pupil, false, s2);
         String t2 = texts(shown(s2, player, LmHud.SPAR));
-        line("GATE after one more counted spar the chip reads \"Ranked in 2 more spars\"", gate == 3
+        line("GATE after one more counted spar the chip reads \"Ranked in 2 more spars\"", gate == startGate + 1
                 && t2.contains("Ranked in 2 more spars"), "unranked=" + gate + " " + t2);
         BoardSpar.apply(player, BoardSpar.ACT_FORFEIT, "");
         line("GATE a forfeit ends the bout (setup for the next check)", !BoardSpar.inBout(player.m_20148_())
@@ -513,7 +516,7 @@ public final class V485Hud {
         BoardSpar.Bout b3 = bout(mate, false, s3);
         SparPlayerRuntime r3 = SparringSystem.runtime(player.m_20148_());
         String c3 = chip(r3, System.currentTimeMillis()) + " " + texts(shown(s3, player, LmHud.SPAR));
-        line("GATE past the gate (5 of 5): no \"Ranked in\" line in a friendly bout", b3 != null
+        line("GATE past the gate (at the constant): no \"Ranked in\" line in a friendly bout", b3 != null
                 && !c3.contains("Ranked in"), c3);
         line("MENTOR not a mentor spar: no mentor-bond line", b3 != null && !c3.contains("Mentor spar")
                 && r3.bondLine.isEmpty(), c3);

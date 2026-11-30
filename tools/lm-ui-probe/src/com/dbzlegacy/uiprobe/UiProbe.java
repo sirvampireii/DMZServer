@@ -136,6 +136,10 @@ public final class UiProbe {
 
     private void crawl() {
         addFakes();
+        // 4.8.6 (E): the Sparring & Dojo guide shows once per account and reroutes Sparring and Dojo Home until it is
+        // done. The probe account has seen it, so every older check still opens the Homes; V486Guide clears the mark
+        // for its own checks and puts it back.
+        com.dbzlegacy.adaptivedifficulty.gui.ultra.SparringTutorial.markDone(player);
         try {
             String only = System.getProperty("uiprobe.only");
             if (only != null && !only.isBlank()) {
@@ -235,6 +239,9 @@ public final class UiProbe {
             V485Fights.run(player, this::note);
             V485Hud.run(player, this::note);
             V485Design.run(player, this::note);
+        } else if ("v486roomsboard".equals(set)) {
+            // 4.8.6 C + F alone: room boosts by tier (and a reopen's step-down), board refresh on post removal.
+            V486RoomsBoard.run(player, this::note);
         } else if ("v485fights".equals(set)) {
             // 4.8.5 A3, A4, B, C, E1, E4 alone; with a real client (no norender) the BOOST and FIGHT pill shots after.
             V485Fights.run(player, this::note);
@@ -248,6 +255,25 @@ public final class UiProbe {
             if (System.getProperty("uiprobe.norender") == null) {
                 finalSteps = V485Design.FINAL;
             }
+        } else if ("v486".equals(set)) {
+            // 4.8.6: every V486 set together (each part adds its line here; the lead merges them).
+            V486Client.run(player, this::note);
+            V486BuildWarn.run(player, this::note, this::keepAll);
+            V486RoomsBoard.run(player, this::note);
+            // Started after V486RoomsBoard's tick steps finish: that probe ends by staff-cancelling the probe player's bout.
+            pendingV486Challenge = () -> V486Challenge.run(player, this::note, this::keepAll);
+            V486Guide.run(player, this::note, this::keepAll);
+        } else if ("v486guide".equals(set)) {
+            // 4.8.6 E alone: the Sparring & Dojo guide; with a real client (no -Duiprobe.norender) the four steps and
+            // the Homes are screenshotted at GUI 2, 3 and 4 (the kept pages).
+            V486Guide.run(player, this::note, this::keepAll);
+        } else if ("v486buildwarn".equals(set)) {
+            // 4.8.6 B: dojo upgrades, the style page and the banner picker warn before destroying the master's builds.
+            V486BuildWarn.run(player, this::note, this::keepAll);
+        } else if ("v486challenge".equals(set)) {
+            // 4.8.6 D: the challenge page's Kind and Wants, ranked gate 3, PU challenge notice, PU bouts need no
+            // damage (some checks need ticks). The lead merges the other v486 parts into "v486".
+            V486Challenge.run(player, this::note, this::keepAll);
         } else if ("v484menus".equals(set)) {
             // 4.8.4 (H, I, J, N) alone: maxed upgrade page, tap-a-name promote, banner with no item, dojo navigation.
             V484Menus.run(player, this::note, this::keepAll);
@@ -257,6 +283,9 @@ public final class UiProbe {
             if (System.getProperty("uiprobe.norender") == null) {
                 finalSteps = V485Hud.FINAL;
             }
+        } else if ("v486client".equals(set)) {
+            // 4.8.6 A alone: the LM client is required with no toggle (join, fake-player gate, hello check, boot line).
+            V486Client.run(player, this::note);
         } else {
             note("ONLY unknown check set " + set + ": FAIL");
         }
@@ -727,13 +756,27 @@ public final class UiProbe {
         V484Hall.run(player, this::note);
         // 4.8.4 (H, I, J): maxed upgrade page, tap-a-name promote, banner with no item (also -Duiprobe.only=v484menus).
         V484Menus.run(player, this::note, this::keepAll);
+        // 4.8.6 B: the build warning on the upgrade, style and banner pages (also -Duiprobe.only=v486buildwarn or v486).
+        V486BuildWarn.run(player, this::note, this::keepAll);
+        // 4.8.6 C + F (also -Duiprobe.only=v486roomsboard or v486); its steps run on ticks after V485Fights'.
+        V486RoomsBoard.run(player, this::note);
         // 4.8.5 E2, E3, E5, E6: dojo HUD toasts and spar chip lines (also -Duiprobe.only=v485hud or v485).
         V485Hud.run(player, this::note);
         // 4.8.5 A3, A4, B, C, E1, E4 (also -Duiprobe.only=v485fights or v485); its tick steps run before the shots.
         V485Fights.run(player, this::note);
         // 4.8.5 D: the dojo room design (also alone with -Duiprobe.only=v485design, with screenshots, or v485).
         V485Design.run(player, this::note);
+        // 4.8.6 A: the LM client is required with no toggle (also alone with -Duiprobe.only=v486client or v486).
+        V486Client.run(player, this::note);
+        // 4.8.6 E: the Sparring & Dojo guide (also alone with -Duiprobe.only=v486guide, with screenshots, or v486).
+        V486Guide.run(player, this::note, this::keepAll);
+        // 4.8.6 D: challenge Kind / Wants, gate 3, PU bouts (also -Duiprobe.only=v486challenge or v486); tick steps.
+        // Started after V486RoomsBoard's tick steps finish: that probe ends by staff-cancelling the probe player's bout.
+        pendingV486Challenge = () -> V486Challenge.run(player, this::note, this::keepAll);
     }
+
+    /** 4.8.6: V486Challenge waits for V486RoomsBoard in the combined set and the crawl (see the tick chain). */
+    private Runnable pendingV486Challenge;
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
     /** Registry pages a fresh probe account cannot reach (the page needs state the crawl does not make). */
@@ -4772,6 +4815,21 @@ public final class UiProbe {
         }
         // 4.8.5: V485Fights checks that need real ticks (heals, KOs, the HUD pulses).
         if (V485Fights.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.6 C + F: V486RoomsBoard checks that need ticks (the step-down, the board refresh on the next tick).
+        if (V486RoomsBoard.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.6 D in the combined set / crawl: starts once V486RoomsBoard's steps are done (see pendingV486Challenge).
+        if (pendingV486Challenge != null) {
+            Runnable r = pendingV486Challenge;
+            pendingV486Challenge = null;
+            r.run();
+            return;
+        }
+        // 4.8.6 D: V486Challenge bouts that need real ticks (the grace, the distance grace, the clock).
+        if (V486Challenge.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         if (System.getProperty("uiprobe.norender") != null) {

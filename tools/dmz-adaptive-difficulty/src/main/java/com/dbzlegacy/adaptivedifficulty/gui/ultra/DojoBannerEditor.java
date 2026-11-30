@@ -222,6 +222,14 @@ public final class DojoBannerEditor {
         } else if (!first) {
             spec.line(UltraStyle.LABEL + "Saving locks the name, style and banner for 12 hours.");
         }
+        if (!founding && bad == null && !unchanged(d, e)) {
+            // 4.8.6 (B): a new banner rebuilds the whole plot; warn when the master's builds stand in it
+            String risk = UltraDojoScreens.buildWarning(p, d, com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.BANNER_KEY,
+                    "new banner");
+            if (risk != null) {
+                spec.line(UltraStyle.notice(risk));
+            }
+        }
         spec.buttonsAfterLines();
         UltraDojoScreens.col3(spec, 0, "page:" + PAGE_BASE, "Base colour", UltraStyle.STYLE_NORMAL);
         if (n >= BannerDesign.MAX_LAYERS) {

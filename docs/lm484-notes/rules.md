@@ -12,6 +12,8 @@ crawl after the 4.8.3 admin checks). Rig output: `C:/Users/antho/DMZRig/results/
     `"meditation"` box (ground floor, y 2-8), with meditation tier 1 or more, gets `MASTERY_GAIN` amplifier 1 (1.5x).
   - C, maxed training hall: training hall tier 3, a member anywhere on their own plot, not in a board bout or war
     (`BoardSpar.inBout` / `DojoWar.fighting`), not under `DeathTpPenalty`, gets `TP_GAIN` amplifier 3 (2x).
+  - 4.8.6 (Part C): both scale with the room's tier. Meditation tier 1 / 2 / 3: amplifier 0 / 1 / 3 (1.25x / 1.5x /
+    2x). Training hall tier 1 / 2 / 3 (on from tier 1): amplifier 1 / 3 / 7 (1.5x / 2x / 3x). Same areas and rules.
   - Both use the global boosts' shape: remove the old instance, then add `MobEffectInstance(effect, 60, amp, false,
     true, true)`. This happens only when the player has no effect of equal or higher amplifier, so a bought boost is
     never downgraded (a stronger bought boost is left alone, identical instance). The effect lasts 3 s and the pulse
@@ -26,9 +28,12 @@ crawl after the 4.8.3 admin checks). Rig output: `C:/Users/antho/DMZRig/results/
   Banking, cap, duration and which hits count are unchanged, and the mixins are untouched. The room effect is never
   withheld. The first version's step-aside (withhold the room while banked with a difficulty mob on the plot) was
   rejected by the owner and is removed.
-- **Upgrade lines** (`DojoCatalog.upgradeWhat`, 57 characters or fewer): meditation "A quiet room. Members standing
-  in it gain 1.5x mastery." (it used to say "(decoration)"); training hall "Drills and dummies. Maxed: 2x TP in your
-  dojo, not spars."
+- **Upgrade lines** (`DojoCatalog.upgradeWhat`, 57 characters or fewer): meditation "A quiet room. Members in it gain
+  up to 2x mastery." (it used to say "(decoration)"); training hall "Drills and dummies. Up to 3x TP in your dojo, not
+  spars." 4.8.6 (Part C): the room boosts scale with the tier (meditation 1.25x / 1.5x / 2x, training hall 1.5x / 2x /
+  3x from tier 1, no longer only maxed), and a room's upgrade page names the next level's multiplier ("A quiet room.
+  Next level: 1.5x mastery while in it.", "Drills. Next level: 2x TP in your dojo, not in spars."). Before 4.8.6 the
+  lines were "Members standing in it gain 1.5x mastery." and "Maxed 2x TP".
 - **G**: `DojoCatalog.RANKED_GATE = 5`. All the gate copy already read the constant. One grammar fix: the board's
   short status now says "ranked in 1 more spar" (singular). No "30" is left in the gate copy. The old 4.7.68 audit
   check (`RANKED_GATE = 30;`) now checks for 5, and UiProbe's dojoScript gate lines read the constant.

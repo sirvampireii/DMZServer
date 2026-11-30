@@ -175,9 +175,18 @@ def main(out, base=None):
         row("a KaiPath-only client (no LM client) is turned away by default", None, "reject stage not run")
     else:
         msg = re.search(r"lost connection: (This server needs the Legacy Mechanics client mod\.[^\n]*)", rj)
-        # 4.8.2: the reject stage leaves requireLmClient at its shipped default (true) and its client has KaiPath only.
+        # 4.8.6: the client is required with no toggle (the reject stage writes the stale requireLmClient false line).
         row("a KaiPath-only client (no LM client) is turned away by default", "turning away" in rj and bool(msg),
             msg.group(1) if msg else "no install message seen")
+
+    mm = read(os.path.join(out, "srv-mismatch.log"))
+    if mm is not None:
+        # 4.8.6: an older LM client (OLD_LM_JAR) is sent away by the hello version check, naming both versions.
+        msg = re.search(r"lost connection: (Your Legacy Mechanics client is version [^\n]*)", mm)
+        hs = "mismatched mod list" in mm
+        row("an LM client on another version is turned away (hello version check)",
+            "LM client version mismatch: turning away" in mm and bool(msg),
+            (msg.group(1) if msg else "no mismatch message seen") + ("; Forge handshake rejected it first" if hs else ""))
 
     gallery(out, pk, client)
     bad = [r for r in rows if r[1] == "FAIL"]

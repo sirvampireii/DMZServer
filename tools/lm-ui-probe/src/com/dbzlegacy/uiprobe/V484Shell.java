@@ -37,8 +37,11 @@ public final class V484Shell {
     }
 
     static ServerPlayer fake(ServerLevel lvl, String n) {
-        return net.minecraftforge.common.util.FakePlayerFactory.get(lvl, new com.mojang.authlib.GameProfile(
+        net.minecraft.server.level.ServerPlayer guideSeen = net.minecraftforge.common.util.FakePlayerFactory.get(lvl, new com.mojang.authlib.GameProfile(
                 java.util.UUID.nameUUIDFromBytes(("uiprobe484:" + n).getBytes(StandardCharsets.UTF_8)), n));
+        // 4.8.6: stand-ins have seen the Sparring & Dojo guide, so Sparring and Dojo Home open as before.
+        com.dbzlegacy.adaptivedifficulty.gui.ultra.SparringTutorial.markDone(guideSeen);
+        return guideSeen;
     }
 
     static void maxAll(DojoStore.Dojo d) {

@@ -93,12 +93,15 @@ export RIG_SERVER=... RIG_CLIENT=... RIG_KAIPATH_JAR=... RIG_LIVECFG=... RIG_EXT
 bash tools/lm-ui-probe/matrix.sh mods/LegacyMechanics-<version>.jar [<older run>/full]
 ```
 
-**LM 4.8.2: the KaiPath bridge is gone and the LM client is mandatory** (`requireLmClient` defaults to true). Every
-LM menu goes to the LM client or nowhere, so there is no KaiPath-only menu path left to test.
+**LM 4.8.2: the KaiPath bridge is gone and the LM client is mandatory** (4.8.6: required with no toggle; the
+`requireLmClient` config key is gone). Every LM menu goes to the LM client or nowhere, so there is no KaiPath-only
+menu path left to test.
 
 `matrix.sh` builds the probe and runs two stages. **full** uses the LM client and KaiPath with class-load logging.
-**reject** joins a KaiPath-only client (no LM client) with `requireLmClient` left at its shipped default: the login must
-be turned away with the install message. (Until 4.8.2 a third stage, **kai**, crawled KaiPath-only menus over the
+**reject** joins a KaiPath-only client (no LM client): the login must be turned away with the install message (4.8.6:
+with the live file's stale `"requireLmClient": false` line written in, which LM ignores). With `OLD_LM_JAR=<older
+LegacyMechanics jar>` a **mismatch** stage (4.8.6) joins that jar as the client: the hello names the other version
+and the server disconnects it with the version mismatch message. (Until 4.8.2 a third stage, **kai**, crawled KaiPath-only menus over the
 bridge; it is folded into reject.) Then `report.py` writes two files to `$RIG_OUT`. A baseline (an older run's
 `full/` folder) adds the wire comparison against it.
 
@@ -132,9 +135,9 @@ menus route as they would in play.
 
 Settings:
 - `ONLY_SCRIPTED=1` screenshots only the scripted pages, a quick rerun after a client-only change.
-- `SKIP="reject"` drops the reject stage.
-- `REQUIRE=1` / `REQUIRE=0` (run.sh) forces `requireLmClient`; unset uses the shipped default (true since 4.8.2). The
-  full stage's client has the LM jar, so the default lets it in.
+- `SKIP="reject mismatch"` drops those stages.
+- `STALE_REQUIRE=1` (run.sh) writes the stale `"requireLmClient": false` line into the rig config. 4.8.6 removed the
+  toggle and run.sh's old `REQUIRE=1` / `REQUIRE=0` option with it; the client is always required.
 
 Runs are exclusive: a run lock and a matrix lock in the shared `$RIG_SERVER` folder (not `$RIG_OUT`, so two output folders cannot overlap). Stop a matrix with `bash tools/lm-ui-probe/stop.sh`: stopping only its outer shell leaves `matrix.sh` running into its next stage. Every process a run starts carries `-Dlmrig.run=<id>`. Stale servers,
 clients and command feeds from an interrupted run are stopped before the next starts, and a run stops its own on
@@ -220,8 +223,10 @@ LM_JAR=mods/LegacyMechanics-4.7.60.jar bash tools/lm-ui-probe/build.sh
 export RIG_SERVER=... RIG_CLIENT=... RIG_KAIPATH_JAR=... RIG_LIVECFG=... RIG_EXTRA_MODS="..."
 # LM client + KaiPath (LM wins), staff, with server class-load logging:
 SRVJVM="-Xlog:class+load=info:file=classload.log" bash tools/lm-ui-probe/run.sh full mods/LegacyMechanics-4.7.60.jar 1 mods/LegacyMechanics-4.7.60.jar 1
-# KaiPath only, no LM client, requireLmClient at its default (on since 4.8.2): turned away with the install message:
-MAXSHOTS=0 REJECT=1 bash tools/lm-ui-probe/run.sh reject mods/LegacyMechanics-4.8.2.jar 1 - 1
+# KaiPath only, no LM client (required since 4.8.2, no toggle since 4.8.6): turned away with the install message:
+MAXSHOTS=0 STALE_REQUIRE=1 REJECT=1 bash tools/lm-ui-probe/run.sh reject mods/LegacyMechanics-4.8.6.jar 1 - 1
+# 4.8.6: an older LM client against a newer server: disconnected by the hello version check:
+MAXSHOTS=0 REJECT=1 bash tools/lm-ui-probe/run.sh mismatch mods/LegacyMechanics-4.8.6.jar 1 mods/LegacyMechanics-4.8.5.jar 1
 python tools/lm-ui-probe/analyze_layout.py tools/lm-ui-probe/out/full
 python tools/lm-ui-probe/analyze_skin.py tools/lm-ui-probe/out/full tools/lm-ui-probe/out/<older run>
 ```

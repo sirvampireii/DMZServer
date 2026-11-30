@@ -105,6 +105,10 @@ public final class UltraDojoScreens {
     public static void openSystem(ServerPlayer player, String page) {
         String raw = page == null || page.isBlank() ? "main" : page.trim();
         String lower = raw.toLowerCase(Locale.ROOT);
+        // 4.8.6 (E): not done, Dojo Home opens the guide's Step 1; dojo_guide always opens Step 4. No other page.
+        if (SparringTutorial.openStep(player, SparringTutorial.route(lower, SparringTutorial.done(player)))) {
+            return;
+        }
         if (lower.equals("main")) {
             // 4.7.88: opening the Dojo system (hub tile, open:dojo) asks which dojo first when there are two.
             openDojoEntry(player);
@@ -170,7 +174,7 @@ public final class UltraDojoScreens {
         } else if (lower.equals(PAGE_STYLE_PICK)) {
             openStylePick(player, notice);
         } else if (lower.startsWith("dojo_style_ask:")) {
-            openStyleAsk(player, p.substring("dojo_style_ask:".length()));
+            openStyleAsk(player, p.substring("dojo_style_ask:".length()), notice);
         } else if (lower.startsWith("dojo_bonus_ask:")) {
             openBonusAsk(player, p.substring("dojo_bonus_ask:".length()));
         } else if (base.equals(PAGE_MEMBERS) || lower.equals("dojo_elites") || lower.equals("dojo_roster")) {
@@ -638,12 +642,24 @@ public final class UltraDojoScreens {
         spec.send(player);
     }
 
+    /**
+     * 4.8.6 (D): the challenge page carries the same Kind and Wants buttons as Post a spar (the same draft actions,
+     * tagged with this page so the tap re-renders it, {@link #CHALLENGE_ORIGIN}); the line names kind, want and wager.
+     */
     static void openChallengePick(ServerPlayer player, int page, String notice) {
-        UltraScreenSpec spec = sub(UltraPickHelper.pageArg("pick_challenge", page), notice);
-        BoardSpar.Draft d = BoardSpar.draft(player.m_20148_());
-        spec.line(UltraStyle.LABEL + "Challenge one player to a " + (d.ranked() ? "ranked" : "friendly") + " spar with "
-                + BoardSpar.wagerText(BoardSpar.wagerKind(d.wager()), BoardSpar.wagerAmount(d.wager())) + ". To change"
-                + " that, set it on Post a spar first.");
+        UUID me = player.m_20148_();
+        UltraScreenSpec spec = sub(UltraPickHelper.pageArg(CHALLENGE_ORIGIN, page), notice);
+        BoardSpar.Draft d = BoardSpar.draft(me);
+        boolean unlocked = BoardSpar.rankedUnlocked(me);
+        List<String> text = new ArrayList<>();
+        text.add(UltraStyle.LABEL + "Challenge one player to a " + BoardSpar.sparWhat(d.ranked(), d.want(),
+                BoardSpar.wagerKind(d.wager()), BoardSpar.wagerAmount(d.wager())) + ".");
+        text.add(UltraStyle.LABEL + "Potential Unlock trains only in friendly spars, never in ranked ones.");
+        if (!unlocked) {
+            int left = DojoCatalog.RANKED_GATE - BoardSpar.unranked(me);
+            text.add(UltraStyle.LABEL + "Ranked unlocks after " + DojoCatalog.RANKED_GATE + " friendly spars: " + left
+                    + " to go.");
+        }
         List<ServerPlayer> others = new ArrayList<>();
         for (ServerPlayer o : player.m_20194_().m_6846_().m_11314_()) {
             if (o != player && DojoService.dojoOf(o) != null) {
@@ -651,10 +667,26 @@ public final class UltraDojoScreens {
             }
         }
         if (others.isEmpty()) {
-            spec.line(UltraStyle.LABEL + "Nobody online is in a dojo right now.");
+            text.add(UltraStyle.LABEL + "Nobody online is in a dojo right now.");
+        }
+        int textRows = 0;
+        for (String t : text) {
+            spec.line(t);
+            textRows += UltraStyle.wrapBody(t, UltraStyle.bodyTextFitPx(UltraStyle.MENU_W, -1)).size();
         }
         spec.buttonsAfterLines();
-        int per = 8;
+        String origin = UltraPickHelper.pageArg(CHALLENGE_ORIGIN, Math.max(0, page));
+        if (!unlocked && !d.ranked()) {
+            spec.lockedButton("Kind - Friendly");
+        } else {
+            spec.buttonLeft("do:" + BoardSpar.ACT_MODE + ":" + origin, "Kind - " + (d.ranked() ? "Ranked" : "Friendly"),
+                    UltraStyle.STYLE_NORMAL);
+        }
+        spec.buttonRight("do:" + BoardSpar.ACT_WANT + ":" + origin, "Wants - " + shortWant(d.want()),
+                UltraStyle.STYLE_NORMAL).rowGap();
+        // The 300 px budget: five text rows (a two-row challenge line, the PU note, the ranked gate) leave room for
+        // three name rows and the pager; otherwise the usual eight names.
+        int per = textRows > 4 ? 6 : 8;
         int pages = Math.max(1, (others.size() + per - 1) / per);
         int pg = Math.max(0, Math.min(page, pages - 1));
         int placed = 0;
@@ -671,9 +703,16 @@ public final class UltraDojoScreens {
         if (placed % 2 == 1) {
             spec.rowGap();
         }
-        pager(spec, "pick_challenge", pg, pages);
+        pager(spec, CHALLENGE_ORIGIN, pg, pages);
         spec.back();
         spec.send(player);
+    }
+
+    /** 4.8.6 (D): the challenge page id; as a Kind / Wants arg it says the tap came from that page. */
+    static final String CHALLENGE_ORIGIN = "pick_challenge";
+
+    static boolean fromChallenge(String arg) {
+        return arg != null && UltraPickHelper.pageBase(arg.trim().toLowerCase(Locale.ROOT)).equals(CHALLENGE_ORIGIN);
     }
 
     static void openWatch(ServerPlayer player, String notice) {
@@ -799,7 +838,8 @@ public final class UltraDojoScreens {
                 spec.line(UltraStyle.VALUE + own.name + " is closed.")
                         .line(UltraStyle.LABEL + "Reopening keeps your members and style, but every upgrade drops one tier.")
                         .buttonsAfterLines();
-                spec.button("do:dojo_reopen", UltraStyle.confirm("Reopen " + own.name), UltraStyle.STYLE_CONFIRM).rowGap();
+                spec.button("do:dojo_reopen", UltraStyle.confirm("Reopen " + own.name), UltraStyle.STYLE_CONFIRM);
+                guideButton(spec, false).rowGap();
             } else {
                 spec.line(UltraStyle.VALUE + "A dojo is your team's home: you spar in its rings, fight wars as a team, and"
                                 + " train with a master.")
@@ -809,7 +849,8 @@ public final class UltraDojoScreens {
                 DojoFounding.grantLine(spec, player);
                 spec.buttonsAfterLines();
                 spec.button("page:" + DojoFounding.PAGE_NAME, UltraStyle.confirm("Found a dojo (free)"),
-                        UltraStyle.STYLE_CONFIRM).rowGap();
+                        UltraStyle.STYLE_CONFIRM);
+                guideButton(spec, false).rowGap();
             }
             spec.buttonLeft("page:dojo_list", "Browse dojos", UltraStyle.STYLE_NORMAL);
             spec.buttonRight("page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL).rowGap();
@@ -896,10 +937,22 @@ public final class UltraDojoScreens {
                         UltraStyle.STYLE_CONFIRM);
             }
         }
-        spec.rowGap();
         // 4.8.4: the last row: "Your dojos" (2+ dojos, left, the N2 place) and Trophies with the count (right).
-        if (DojoService.affiliations(me).size() > 1) {
+        boolean twoDojos = DojoService.affiliations(me).size() > 1;
+        // 4.8.6 (E): with 2+ dojos the last row's left cell is "Your dojos", so the guide replay takes this row's free
+        // third cell (a row of its own would push Home past 300 px and move "Your dojos"). A master whose free style or
+        // banner pick still holds that cell replays the guide from Sparring Home instead.
+        if (twoDojos && !(master && (noStyle || noBanner))) {
+            col3(spec, 2, "page:" + SparringTutorial.PAGE_STEP1,
+                    fitCol3("How sparring and dojos work", "How sparring works", "How it works"),
+                    UltraStyle.STYLE_NORMAL);
+        }
+        spec.rowGap();
+        if (twoDojos) {
             spec.buttonLeft("page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL);
+        } else {
+            // 4.8.6 (E): the guide replay takes the free left cell of the last row.
+            guideButton(spec, true);
         }
         spec.buttonRight("page:" + PAGE_TROPHIES, "Trophies - "
                 + com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.count(d) + " of "
@@ -907,6 +960,17 @@ public final class UltraDojoScreens {
                 UltraStyle.STYLE_NORMAL).rowGap();
         spec.back();
         spec.send(player);
+    }
+
+    /**
+     * 4.8.6 (E): "How sparring and dojos work" on Dojo Home replays the Sparring &amp; Dojo guide from Step 1 and never
+     * clears the done mark ({@link SparringTutorial}). {@code left}: the left cell of the row, else the right.
+     */
+    static UltraScreenSpec guideButton(UltraScreenSpec spec, boolean left) {
+        String action = "page:" + SparringTutorial.PAGE_STEP1;
+        String label = UltraStyle.plain("How sparring and dojos work");
+        return left ? spec.buttonLeft(action, label, UltraStyle.STYLE_NORMAL)
+                : spec.buttonRight(action, label, UltraStyle.STYLE_NORMAL);
     }
 
     /**
@@ -1251,10 +1315,22 @@ public final class UltraDojoScreens {
                 }
             }
         }
+        boolean canBuy = !maxed && manage && d.points >= cost;
+        // 4.8.6 (B): the builds this purchase would destroy, before the Buy button (nothing at risk: no line). A
+        // whole-hall warning takes the refit line's place and keeps its look.
+        String risk = canBuy ? buildWarning(player, d, com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.upgradeKey(up),
+                "upgrade") : null;
+        if (risk != null && refit != null && risk.startsWith("This upgrade refits the whole hall,")) {
+            risk = risk.replace("refits the whole hall,", "refits the whole hall in the " + DojoCatalog.lookName(hallAfter)
+                    + " look,");
+            refit = null;
+        }
         if (refit != null) {
             spec.line(refit);
         }
-        boolean canBuy = !maxed && manage && d.points >= cost;
+        if (risk != null) {
+            spec.line(UltraStyle.notice(risk));
+        }
         if (maxed) {
             spec.line(UltraStyle.LABEL + "Fully built. Nothing more to buy here.");
         } else if (!manage) {
@@ -1280,6 +1356,18 @@ public final class UltraDojoScreens {
         yourDojosRow(spec, player);
         spec.back();
         spec.send(player);
+    }
+
+    /**
+     * 4.8.6 (B): the warning body for buying {@code key} on {@code d} (cached check), or null when none of the
+     * master's builds is at risk. What the page shows is stashed for the buy's re-check.
+     */
+    static String buildWarning(ServerPlayer player, Dojo d, String key, String what) {
+        com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.Risk r =
+                com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.check(player.m_20194_(), d, key);
+        com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.shown(player, d, key, r);
+        return com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.warning(r, what,
+                DojoService.isMaster(player.m_20148_(), d));
     }
 
     // ------------------------------------------------------------------ style and bonus
@@ -1380,6 +1468,21 @@ public final class UltraDojoScreens {
                 spec.line(UltraStyle.labelValue(s.label, s.covers));
             }
         }
+        if (first) {
+            // 4.8.6 (B): the first pick applies at once (no ask page): any style rebuilds the whole plot the same
+            // way, so one check covers every button and is stashed for each
+            com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.Risk r = com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk
+                    .check(player.m_20194_(), d, com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.styleKey(
+                            DojoCatalog.Style.values()[0].name()));
+            for (DojoCatalog.Style s : DojoCatalog.Style.values()) {
+                com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.shown(player, d,
+                        com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.styleKey(s.name()), r);
+            }
+            String risk = com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.warning(r, "style change", true);
+            if (risk != null) {
+                spec.line(UltraStyle.notice(risk));
+            }
+        }
         spec.buttonsAfterLines();
         int placed = 0;
         for (DojoCatalog.Style s : DojoCatalog.Style.values()) {
@@ -1415,10 +1518,10 @@ public final class UltraDojoScreens {
     }
 
     /** 4.7.73: changing style ends the paid bonus; 4.7.84 (DJ-5) says the total to switch and get a bonus back. */
-    static void openStyleAsk(ServerPlayer player, String styleId) {
+    static void openStyleAsk(ServerPlayer player, String styleId, String notice) {
         Dojo d = viewed(player);
         DojoCatalog.Style to = DojoCatalog.Style.of(styleId);
-        UltraScreenSpec spec = dojoSub("dojo_style_ask:" + styleId, null);
+        UltraScreenSpec spec = dojoSub("dojo_style_ask:" + styleId, notice);   // 4.8.6 (B): a refused change says why
         if (d == null || to == null || !DojoService.isMaster(player.m_20148_(), d)) {
             spec.line(UltraStyle.LABEL + "Only your dojo's master can change its style.").buttonsAfterLines();
             spec.back();
@@ -1443,8 +1546,16 @@ public final class UltraDojoScreens {
                             + DojoCatalog.BONUS_COST) + " Dojo Points (you have " + d.points + ").")
                     .line(UltraStyle.LABEL + "After this, the name, style and banner are locked for 12 hours.");
         }
-        spec.buttonsAfterLines();
         String blocked = first ? null : DojoService.identityChangeProblem(d, DojoCatalog.STYLE_CHANGE_COST);
+        if (blocked == null) {
+            // 4.8.6 (B): a new style rebuilds the whole plot; warn when the master's builds stand in it
+            String risk = buildWarning(player, d, com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.styleKey(
+                    to.name()), "style change");
+            if (risk != null) {
+                spec.line(UltraStyle.notice(risk));
+            }
+        }
+        spec.buttonsAfterLines();
         if (blocked != null) {
             long cd = DojoService.identityCooldownLeft(d);
             spec.lockedButton(cd > 0L ? "Changes again in " + DojoService.cooldownText(cd)
@@ -2203,6 +2314,11 @@ public final class UltraDojoScreens {
         if (board != null) {
             // 4.7.84 (SP-2): the post settings and the wager reopen Post a spar; a post that failed stays there with
             // the reason; everything else (posted, accepted, a challenge, a forfeit) goes to the board's first page.
+            // 4.8.6 (D): Kind and Wants tapped on the challenge page re-render the challenge page (its arg names it).
+            if ((BoardSpar.ACT_MODE.equals(action) || BoardSpar.ACT_WANT.equals(action)) && fromChallenge(a)) {
+                openChallengePick(p, UltraPickHelper.pageIndex(a), board);
+                return true;
+            }
             boolean compose = BoardSpar.ACT_MODE.equals(action) || BoardSpar.ACT_RANGE.equals(action)
                     || BoardSpar.ACT_WANT.equals(action) || BoardSpar.ACT_WAGER_SET.equals(action)
                     || (BoardSpar.ACT_POST.equals(action) && BoardSpar.postOf(p.m_20148_()) == null);
@@ -2240,8 +2356,12 @@ public final class UltraDojoScreens {
                 page = "dojo_up:" + a;
             }
             case "dojo_style" -> {
+                Dojo before = DojoService.viewedDojo(p);
+                boolean firstPick = before != null && (before.style == null || before.style.isBlank());
                 msg = DojoService.setStyle(p, a);
-                page = "dojo_style";
+                // 4.8.6 (B): builds changed since the page opened: back to that page with the fresh warning
+                page = com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.STALE.equals(msg)
+                        ? (firstPick ? PAGE_STYLE_PICK : "dojo_style_ask:" + a) : "dojo_style";
             }
             case "dojo_bonus" -> {
                 msg = DojoService.pickBonus(p, a);

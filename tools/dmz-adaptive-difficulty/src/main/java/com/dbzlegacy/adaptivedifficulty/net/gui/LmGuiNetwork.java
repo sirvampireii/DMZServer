@@ -181,9 +181,10 @@ public final class LmGuiNetwork {
     }
 
     /**
-     * Login probe (runs after {@code requireLmClient} let the player in): whether this connection has
-     * the Legacy Mechanics client. 4.8.2: there is no KaiPath bridge, so a player without the LM client
-     * (only possible with {@code requireLmClient} off) gets no menus, just the install message.
+     * Login probe (runs after the login gate let the player in): whether this connection has the Legacy
+     * Mechanics client. 4.8.2: there is no KaiPath bridge. 4.8.6: the client is required with no toggle, so
+     * a player without it here means something bypassed the login gate; they get no menus, just the install
+     * message.
      */
     public static void logClientGuiCapability(ServerPlayer player) {
         if (player == null) {
@@ -200,7 +201,7 @@ public final class LmGuiNetwork {
                 com.dbzlegacy.adaptivedifficulty.config.DifficultyConfig.get().guiBackend);
         if (!lmClient) {
             AdaptiveDifficultyMod.LOGGER.warn(
-                    "[{}] player={} joined without the Legacy Mechanics client (requireLmClient is off): "
+                    "[{}] player={} is in without the Legacy Mechanics client (the login gate was bypassed): "
                             + "menus will not open for them, each one answers with the install message",
                     AdaptiveDifficultyMod.MOD_ID,
                     safeName(player));
@@ -269,6 +270,8 @@ public final class LmGuiNetwork {
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.DifficultyGuide.selfTest());
         // 4.7.63: the guide shows once per account, then Difficulty opens on Home.
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.DifficultyTutorial.selfTest());
+        // 4.8.6 (E): the Sparring & Dojo guide shows once per account; only the two Homes are rerouted.
+        guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.SparringTutorial.selfTest());
         // 4.7.64: hub dashboard text and the spar board.
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.HubDashboard.selfTest());
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.sparring.SparBoard.selfTest());
@@ -290,12 +293,12 @@ public final class LmGuiNetwork {
                     AdaptiveDifficultyMod.MOD_ID);
         }
         AdaptiveDifficultyMod.LOGGER.info(
-                "[{}] LM menus ready on {} protocol={}: the Legacy Mechanics client is required "
-                        + "(requireLmClient={}); the KaiPath bridge is gone.",
+                "[{}] LM menus ready on {} protocol={}: the Legacy Mechanics client {} is required "
+                        + "(no toggle; other versions are turned away); the KaiPath bridge is gone.",
                 AdaptiveDifficultyMod.MOD_ID,
                 LmNativeNetwork.CHANNEL_ID,
                 LmNativeProtocol.PROTOCOL_VERSION,
-                com.dbzlegacy.adaptivedifficulty.config.DifficultyConfig.get().requireLmClient);
+                AdaptiveDifficultyMod.VERSION);
     }
 
     /**
@@ -642,7 +645,8 @@ public final class LmGuiNetwork {
                 clientSummary(player));
         validatePanelBounds(wire);
         // 4.7.58: the LM client draws the menu itself. 4.8.2: there is no KaiPath bridge, so a menu goes native
-        // or not at all; a player without the LM client (requireLmClient off) gets the install message.
+        // or not at all; a player without the LM client (4.8.6: only after a login-gate bypass) gets the install
+        // message.
         switch (LmNativeNetwork.route(player, wire)) {
             case NATIVE -> LmNativeNetwork.sendOpen(player, wire);
             case REFUSE -> com.dbzlegacy.adaptivedifficulty.util.DmzRewards.msg(

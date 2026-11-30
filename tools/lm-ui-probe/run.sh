@@ -16,10 +16,11 @@
 #   RIG_EXTRA_MODS   space-separated extra jars for both sides (DMZ Ultra build, DMZ Revamp, ...).
 #   RIG_SERVER_ONLY  space-separated extra jars for the server only (optional).
 #   RIG_OUT          results root (default tools/lm-ui-probe/out, gitignored).
-# Options: MAXSHOTS=n (cap screenshot pages), REQUIRE=1 / REQUIRE=0 (requireLmClient true / false; unset or empty:
-#   the shipped default, true since 4.8.2, so a client without the LM jar is turned away), SRVJVM="extra server JVM
-#   flags" (e.g. -Xlog:class+load=info:file=classload.log), REJECT=1 (expect the login to be turned away),
-#   SRVKAI=0 (no KaiPath on the server).
+# Options: MAXSHOTS=n (cap screenshot pages), SRVJVM="extra server JVM flags" (e.g.
+#   -Xlog:class+load=info:file=classload.log), REJECT=1 (expect the login to be turned away: no LM client, or with an
+#   older LM client jar the hello version check), SRVKAI=0 (no KaiPath on the server), STALE_REQUIRE=1 (write the
+#   stale "requireLmClient": false line the live file still had in 4.8.6; LM ignores it). 4.8.6: the LM client is
+#   required with no toggle, so the old REQUIRE=1/0 option is gone.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 R="$(cd "$HERE/../.." && pwd)"
@@ -66,13 +67,14 @@ cd "$T" || exit 1
 rm -rf mods/*.jar world logs crash-reports config defaultconfigs legacymechanics* uiprobe-packets.jsonl uiprobe-script.txt classload.log
 sed -i "s/^level-type=.*/level-type=minecraft\:flat/" server.properties
 mkdir -p config mods && cp -r "$RIG_LIVECFG/dragonminez" config/
-PYTHONUTF8=1 python3 - "$RIG_LIVECFG/legacymechanics.json" config/legacymechanics.json "${REQUIRE:-}" <<'PY'
+PYTHONUTF8=1 python3 - "$RIG_LIVECFG/legacymechanics.json" config/legacymechanics.json "${STALE_REQUIRE:-}" <<'PY'
 import json, sys
 c = json.load(open(sys.argv[1], encoding="utf-8"))
 c["debugLogging"] = True
-# 4.8.2: REQUIRE=1/0 forces requireLmClient; unset leaves it out so LM's shipped default (true) applies.
-if sys.argv[3] in ("0", "1"):
-    c["requireLmClient"] = sys.argv[3] == "1"
+# 4.8.6: requireLmClient is gone (the client is required, no toggle). STALE_REQUIRE=1 writes the stale live line
+# to prove LM ignores it; otherwise any copy of the old key is dropped.
+if sys.argv[3] == "1":
+    c["requireLmClient"] = False
 else:
     c.pop("requireLmClient", None)
 json.dump(c, open(sys.argv[2], "w", encoding="utf-8"), indent=2)
@@ -105,7 +107,7 @@ PYTHONUTF8=1 python3 "$R/tools/legacytextures/test/clientprobe/launch_client.py"
   "$(cygpath -w "$G")" -Xmx4G -Dlmrig.run=$RUNID -Duiprobe.server=localhost:25600 > "$OUTROOT/uic-$L.out" 2>&1 &
 CLI=$!
 if [ "${REJECT:-0}" = 1 ]; then
-  for i in $(seq 1 900); do grep -q "requireLmClient: turning away" "$LOG" && break; sleep 1; done
+  for i in $(seq 1 900); do grep -qE "LM client (required|version mismatch): turning away" "$LOG" && break; sleep 1; done
   sleep 20
   cp "$G/logs/latest.log" "$OUTROOT/uic-$L.log" 2>/dev/null
   kill $CLI 2>/dev/null

@@ -1423,6 +1423,10 @@ public final class UltraScreenSelfTest {
         if (!"OK".equals(nav)) {
             broken.add("nav-history: " + nav);
         }
+        // 4.8.6 (Part F): a board refresh draws only over the same page.
+        for (String problem : BoardRefresh.selfTest()) {
+            broken.add("board-refresh: " + problem);
+        }
         // 4.7.72: the native HUD wire and the bar/HUD text rule.
         for (String problem : LmHud.selfTest()) {
             broken.add("native-hud: " + problem);
@@ -2652,8 +2656,12 @@ public final class UltraScreenSelfTest {
         if (!shell.startsWith("OK")) {
             plan = plan + "; shell " + shell;
         }
+        String risk = com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.selfTest();   // 4.8.6 (B): build warning
+        if (!risk.startsWith("OK")) {
+            plan = plan + "; build risk " + risk;
+        }
         if (layout.startsWith("OK") && plan.startsWith("OK") && pics.startsWith("OK") && trophies.startsWith("OK")
-                && shell.startsWith("OK")) {
+                && shell.startsWith("OK") && risk.startsWith("OK")) {
             LmLog.event("[{}] Dojo placement self-test OK (layout {}, plans {})", AdaptiveDifficultyMod.MOD_ID, layout,
                     plan);
             return;

@@ -177,6 +177,12 @@ public final class PageRegistry {
         item("spar", "weights_confirm:**", "Buy weights", "spar|weights");
         p("spar", "settings", "Spar TP chat", "spar|main", "tp chat messages mentor settings");
         staff("spar", "admin", "Sparring staff tools", "spar|main");
+        // 4.8.6 (E): the Sparring & Dojo guide. Its ids always replay the guide (SparringTutorial.route), so like the
+        // Difficulty guide they are never a parent and only Step 1 is searchable. Step 4 draws on the Dojo screen.
+        p("spar", "spar_guide", "How sparring works", "spar|main", "guide tutorial help how dojo start");
+        item("spar", "spar_guide_first", "Your first spar", "spar|spar_guide");
+        item("spar", "spar_guide_ring", "In the ring", "spar|spar_guide_first");
+        item("dojo", "dojo_guide", "Your dojo", "spar|spar_guide_ring");
 
         // ---- Dojo (Home / Upgrades / Wars), its own system since 4.7.78 (was Sparring > Dojo)
         p("dojo", "home", "Dojo", "hub|main", "my dojo");
@@ -586,7 +592,9 @@ public final class PageRegistry {
     static final String[][] MUST_FIND = {
             {"hair", "character|reskin"}, {"hair", "character|bones:0"}, {"boost", "difficulty|main"},
             {"skills", "prestige|skills"}, {"colour", "hub|skin_custom"}, {"colour", "character|bodycolors"},
-            {"favour", "prestige|shop"}, {"skill check", "skillcheck|main"}, {"ring", "dojo|dojo_up:arena"}};
+            {"favour", "prestige|shop"}, {"skill check", "skillcheck|main"}, {"ring", "dojo|dojo_up:arena"},
+            // 4.8.6 (E): the Sparring & Dojo guide.
+            {"how sparring works", "spar|spar_guide"}, {"guide", "spar|spar_guide"}, {"tutorial", "spar|spar_guide"}};
 
     // ------------------------------------------------------------------ self-test
 
@@ -597,6 +605,13 @@ public final class PageRegistry {
     /** Page ids that always open a guide step (DifficultyTutorial.route), whatever the player's state. */
     static final java.util.Set<String> REPLAY = java.util.Set.of("difficulty|guide", "difficulty|guide_tiers",
             "difficulty|guide_your_tier");
+    /** 4.8.6 (E): the Sparring &amp; Dojo guide's ids (SparringTutorial.route), the same rule. */
+    static final java.util.Set<String> REPLAY_SPAR = java.util.Set.of("spar|spar_guide", "spar|spar_guide_first",
+            "spar|spar_guide_ring", "dojo|dojo_guide");
+
+    static boolean replays(String key) {
+        return REPLAY.contains(key) || REPLAY_SPAR.contains(key);
+    }
 
     public static List<String> problems() {
         List<String> out = new ArrayList<>();
@@ -621,7 +636,7 @@ public final class PageRegistry {
             }
             String[] up = parent(e.screen(), e.pattern());
             // 4.7.73: a guide step id always replays the guide; only guide steps may lead back to one.
-            if (up != null && REPLAY.contains(up[0] + "|" + up[1]) && !REPLAY.contains(e.screen() + "|" + e.pattern())) {
+            if (up != null && replays(up[0] + "|" + up[1]) && !replays(e.screen() + "|" + e.pattern())) {
                 out.add("parent replays the guide: " + e.screen() + "|" + e.pattern() + " -> " + e.parent());
             }
             if (up != null && find(up[0], up[1]) == null) {

@@ -1,0 +1,16 @@
+[14:31:09] [modloading-worker-0/INFO] [LegacyMechanics/]: [legacymechanics] LM menus ready on legacymechanics:native_ui protocol=1: the Legacy Mechanics client 4.8.6 is required (no toggle; other versions are turned away); the KaiPath bridge is gone.
+[14:31:52] [Server thread/INFO] [minecraft/MinecraftServer]: LTProbe joined the game
+[14:31:52] [Server thread/INFO] [LegacyMechanics/]: [legacymechanics] LM client required: turning away LTProbe (no LM client)
+[14:31:53] [Server thread/INFO] [minecraft/ServerGamePacketListenerImpl]: LTProbe lost connection: This server needs the Legacy Mechanics client mod. Add LegacyMechanics-4.8.6.jar to your mods folder, then join again.
+[14:31:55] [Server thread/INFO] [minecraft/MinecraftServer]: LTProbe joined the game
+[14:31:55] [Server thread/INFO] [LegacyMechanics/]: [legacymechanics] LM client required: turning away LTProbe (no LM client)
+[14:31:55] [Server thread/INFO] [minecraft/ServerGamePacketListenerImpl]: LTProbe lost connection: This server needs the Legacy Mechanics client mod. Add LegacyMechanics-4.8.6.jar to your mods folder, then join again.
+[14:31:57] [Server thread/INFO] [minecraft/MinecraftServer]: LTProbe joined the game
+[14:31:57] [Server thread/INFO] [LegacyMechanics/]: [legacymechanics] LM client required: turning away LTProbe (no LM client)
+[14:31:57] [Server thread/INFO] [minecraft/ServerGamePacketListenerImpl]: LTProbe lost connection: This server needs the Legacy Mechanics client mod. Add LegacyMechanics-4.8.6.jar to your mods folder, then join again.
+[14:31:59] [Server thread/INFO] [minecraft/MinecraftServer]: LTProbe joined the game
+[14:31:59] [Server thread/INFO] [LegacyMechanics/]: [legacymechanics] LM client required: turning away LTProbe (no LM client)
+[14:31:59] [Server thread/INFO] [minecraft/ServerGamePacketListenerImpl]: LTProbe lost connection: This server needs the Legacy Mechanics client mod. Add LegacyMechanics-4.8.6.jar to your mods folder, then join again.
+[14:32:14] [Server thread/INFO] [LegacyMechanics/]: [legacymechanics] LM client required: turning away V486Jin (no LM client)
+[14:32:14] [Server thread/INFO] [LegacyMechanics/]: [legacymechanics] LM client required: turning away V486Jin2 (no LM client)
+[14:32:14] [Server thread/INFO] [UiProbe/]: uiscript V486 CLIENT BOOT the boot line says the client is required with no toggle: PASS | ov2026 14:31:09.301] [modloading-worker-0/INFO] [LegacyMechanics/]: [legacymechanics] LM menus ready on legacymechanics:native_ui protocol=1: the Legacy Mechanics client 4.8.6 is required (no toggle; other versions are turned away); the KaiPath bridge is gone.

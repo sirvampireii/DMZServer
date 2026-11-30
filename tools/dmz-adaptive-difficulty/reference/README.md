@@ -699,3 +699,9 @@ or purchase logic changed. The other 19 are unchanged.
 (still versioned 4.8.1; the 4.8.2 bump re-drifts `AdaptiveDifficultyMod` by design, use
 `rebaseline-version-class.sh`). Text only: no price, wallet, favor or purchase logic changed. The other 23 are
 unchanged.
+
+## Re-baseline (2026-11-29, 4.8.6 Part A: LM client required, no toggle)
+
+`ConfigFieldHelp` re-baselined from the 4.8.6 Part A build: the `requireLmClient` help line is gone with the config
+field (the LM client is required with no toggle). Text only: no price, wallet, favor or purchase logic changed. The
+other 24 are unchanged.

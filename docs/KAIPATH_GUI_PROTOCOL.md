@@ -2,7 +2,7 @@
 
 > **LM 4.8.2: the KaiPath bridge is gone.** Legacy Mechanics no longer registers `legacymechanics:gui`, sends no
 > menu, model sync or anything else to KaiPath, and no longer reads KaiPath's feature advertisement. The
-> Legacy Mechanics client is mandatory (`requireLmClient` defaults to true) and draws every LM menu on its own
+> Legacy Mechanics client is mandatory (4.8.6: with no toggle) and draws every LM menu on its own
 > channel, `legacymechanics:native_ui` (the body-parts world sync is native message 5). What follows describes
 > the KaiPath-era protocol: still the reference for other mods and for the Ultra GUI kit, but not what LM's
 > server does today.
@@ -574,6 +574,19 @@ metrics from that box onto the panel after it has been inset by `margin`. `panel
 "center": false,
 "designWidth": 426,
 "designHeight": 240
+```
+
+#### `refreshOnly` (LM 4.8.6)
+
+A page the server re-sends on its own, not because the player clicked (LM 4.8.6: the Spar Board when a post leaves
+it), carries `"refreshOnly": true`. The server cannot tell whether the player still has the menu open, so the client
+draws such a packet **only over the same page**: the screen showing now has the same `screenId` and the same page id
+apart from a trailing `:<digits>` page index (a board page that emptied comes back as the last page). With no menu
+open, or another page open, the client drops the packet; it never opens a menu. Packets without the key behave as
+always. LM's own client does this in `LmClient.open` (`MenuRefresh.keep`); the kit's `LmScreens.open` does the same.
+
+```json
+"refreshOnly": true
 ```
 
 #### Shared body / button metrics

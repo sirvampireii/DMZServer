@@ -464,10 +464,13 @@ public final class DojoAdminCommands {
         if (n.dojo() == null || !n.rest().isEmpty()) {
             return reply(source, false, n.problem() != null ? n.problem() : noDojo(text));
         }
+        // 4.8.6 (B): staff get no warning page; the log line says how many of the master's blocks the rebuild replaces
+        com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.Risk risk =
+                com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.forRebuild(source.m_81377_(), n.dojo());
         if (!DojoWorld.rebuild(source.m_81377_(), n.dojo())) {
             return reply(source, false, DojoWorld.NOT_LOADED);
         }
-        log(source, "rebuild", n.dojo().name);
+        log(source, "rebuild", n.dojo().name + " (" + risk.logText() + ")");
         return reply(source, true, "Rebuilding " + n.dojo().name + "'s whole hall. It takes a few seconds; anyone "
                 + "inside a wall is moved to the path.");
     }
