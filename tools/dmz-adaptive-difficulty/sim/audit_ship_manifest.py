@@ -3227,7 +3227,8 @@ def main() -> int:
     a488_act = read(SRC / "gui/ultra/UltraGuiActions.java")
     check("manifest lm-488-practice-spar row", "| lm-488-practice-spar | 4.8.8. A practice spar against a DMZ shadow" in manifest)
     check("A: Sparring Home's page buttons lead with Practice spar, which opens the practice page (registered)",
-          "PracticeSparScreen.HOME_BUTTON,\n                \"weights|Training weights\"," in a488_home
+          "PracticeSparScreen.HOME_BUTTON,\n                \"weights|Training weights\");" in a488_home
+          and 'spec.buttonRight("page:admin", UltraStyle.danger("Staff Admin"), UltraStyle.STYLE_DANGER);' in a488_home
           and 'public static final String HOME_BUTTON = PAGE + "|Practice spar";' in a488_scr
           and 'public static final String PAGE = "spar_practice";' in a488_scr
           and 'p("spar", "spar_practice", "Practice spar", "spar|main",' in a488_reg
@@ -3239,7 +3240,8 @@ def main() -> int:
           and "for (int s : PracticeSpar.SHARES) {" in a488_scr and "UltraStyle.COL_L + col * COL4_STEP, spec.row(), COL4_W);" in a488_scr
           and 'static final String COPY_STATS = "copyStatsFromPlayerWithPercent";' in a488_ps
           and "dummy.getClass().getMethod(COPY_STATS, ServerPlayer.class, int.class).invoke(dummy, p, pr.share);" in a488_ps
-          and "applyPenalties" not in a488_ps and "dmz_player_shadow" not in a488_ps)
+          and "applyPenalties" not in a488_ps and "dmz_player_shadow" not in a488_ps
+          and "scaleBeyondDmzClamp(dummy, pr.share);" in a488_ps and "int dmz = Math.max(25, Math.min(75, share));" in a488_ps)
     check("A: Sparring Home shows the friendly spar count line (the board's gate count)",
           "spec.line(com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.gateLine(player.m_20148_()));" in a488_home
           and '" of " + DojoCatalog.RANKED_GATE + " for ranked"' in a488_ps)
@@ -3256,7 +3258,9 @@ def main() -> int:
           and not any(t in a488_ps for t in ("WeeklyGoals", "SparCombat", "awardCombatTp", "PotentialProgression",
                                              "DojoService.earn", "DojoService.clout", "startBoardSession",
                                              "registerCombatHit", "rankedSpars++", "rankedWins"))
-          and "return new Settlement(counted, unrankedBefore + (counted ? 1 : 0), 0L, false, false, false);" in a488_ps)
+          and "return new Settlement(counted, unrankedBefore + (counted ? 1 : 0), 0L, false, false, false);" in a488_ps
+          and "public void onPracticeTpGain(DMZEvent.TPGainEvent event) {" in a488_ev
+          and "PracticeSpar.active(event.getPlayer().m_20148_())) {\n            event.setTpGain(0);" in a488_ev)
     a488_end = _after(a488_ps, "static void end(Practice pr, int outcome, String how) {").split("\n    }\n", 1)[0]
     check("A: every practice end despawns the shadow (end runs despawn in a finally); logout, server stop and a stray"
           " tagged shadow on load are covered",
@@ -3279,7 +3283,7 @@ def main() -> int:
           and "if (inBout(id) || PracticeSpar.active(id)) {" in a488_board
           and "is in a practice spar. Try again in a few minutes." in a488_board)
     check("A: the guide's step 2 names the practice option in one row (no new step)",
-          '{"No partner?", "Practice spar on Sparring Home. It counts too."}}' in a488_tut)
+          '{"Solo:", "a practice spar on Sparring Home counts too."}}' in a488_tut)
     check("A: self-test pins the picker, the counted rule, the no-payout settlement and the Home button",
           "PracticeSparScreen.selfTest()" in read(SRC / "sparring/SparBoard.java")
           and "bad.addAll(PracticeSpar.selfTest());" in a488_scr

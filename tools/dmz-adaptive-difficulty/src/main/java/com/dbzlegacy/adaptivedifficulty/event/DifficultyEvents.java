@@ -351,6 +351,19 @@ public final class DifficultyEvents {
      * <p>Silent while at cap — chat spam during combat/mining was unusable.
      * Over-cap buy attempts still tip via {@link #onStatChange}.
      */
+    /**
+     * 4.8.8 (A): a practice spar pays no TP. DMZ's TP gain carries no source, so while a player is in a practice spar
+     * every TP gain is zeroed (hitting the shadow paid about 2 TP a hit on the rig). Lowest priority: nothing adds it
+     * back after this.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onPracticeTpGain(DMZEvent.TPGainEvent event) {
+        if (event != null && event.getTpGain() > 0 && event.getPlayer() != null
+                && com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.active(event.getPlayer().m_20148_())) {
+            event.setTpGain(0);
+        }
+    }
+
     @SubscribeEvent
     public void onTpGain(DMZEvent.TPGainEvent event) {
         if (event == null || event.getTpGain() <= 0) {

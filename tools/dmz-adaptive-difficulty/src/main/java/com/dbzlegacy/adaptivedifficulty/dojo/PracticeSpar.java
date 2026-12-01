@@ -61,6 +61,8 @@ public final class PracticeSpar {
         public UUID player;
         public String name;
         public UUID dummy;
+        /** The shadow itself (looked up by reference: a fresh entity is not always visible by UUID yet). */
+        public transient net.minecraft.world.entity.Mob dummyRef;
         public String host;
         public int arena;
         public int share;
@@ -266,6 +268,7 @@ public final class PracticeSpar {
         pr.lastX = p.m_20185_();
         pr.lastZ = p.m_20189_();
         pr.dummy = dummy.m_20148_();
+        pr.dummyRef = dummy;
         BY_DUMMY.put(pr.dummy, id);
         DojoRoomEffects.boutStarted(p);
         AdaptiveDifficultyMod.LOGGER.info("[{}] practice spar {} vs shadow {}% in {} ring {} (dummy hp {} melee {} bp {})",
@@ -291,6 +294,7 @@ public final class PracticeSpar {
             }
             dummy.m_7678_(pr.cx + 6, DojoWorld.FLOOR_Y + 1, pr.cz, 90.0f, 0.0f);
             dummy.getClass().getMethod(COPY_STATS, ServerPlayer.class, int.class).invoke(dummy, p, pr.share);
+            scaleBeyondDmzClamp(dummy, pr.share);
             CompoundTag tag = com.dbzlegacy.adaptivedifficulty.util.PersistentDataAccess.get(dummy);
             tag.m_128379_(TAG, true);
             tag.m_128359_(TAG_OWNER, p.m_20148_().toString());
@@ -321,6 +325,43 @@ public final class PracticeSpar {
             AdaptiveDifficultyMod.LOGGER.warn("[{}] practice dummy spawn failed for {}: {}", AdaptiveDifficultyMod.MOD_ID,
                     p.m_7755_().getString(), t.toString());
             return null;
+        }
+    }
+
+    /** DMZ's share copy clamps the share to 25-75%; this lifts a share outside that range to the share asked for. */
+    static double clampFactor(int share) {
+        int dmz = Math.max(25, Math.min(75, share));
+        return share / (double) dmz;
+    }
+
+    /**
+     * After DMZ's copy at its clamped share, scale the shadow's max HP, health, melee damage, battle power and ki blast
+     * damage by the rest of the share (100% is DMZ's 75% copy times 4/3), so the pick is what the shadow gets.
+     */
+    private static void scaleBeyondDmzClamp(net.minecraft.world.entity.Mob dummy, int share) {
+        double f = clampFactor(share);
+        if (Math.abs(f - 1.0) < 1e-6) {
+            return;
+        }
+        try {
+            var hp = dummy.m_21051_(Attributes.f_22276_);
+            if (hp != null) {
+                hp.m_22100_(hp.m_22115_() * f);
+                dummy.m_21153_(dummy.m_21233_());
+            }
+            var melee = dummy.m_21051_(Attributes.f_22281_);
+            if (melee != null) {
+                melee.m_22100_(melee.m_22115_() * f);
+            }
+            if (((Object) dummy) instanceof com.dragonminez.common.init.entities.IBattlePower bp) {
+                bp.setBattlePower((int) Math.round(bp.getBattlePower() * f));
+            }
+            java.lang.reflect.Method get = dummy.getClass().getMethod("getKiBlastDamage");
+            java.lang.reflect.Method set = dummy.getClass().getMethod("setKiBlastDamage", float.class);
+            set.invoke(dummy, (float) (((Number) get.invoke(dummy)).doubleValue() * f));
+        } catch (Throwable t) {
+            AdaptiveDifficultyMod.LOGGER.warn("[{}] practice shadow scale to {}%: {}", AdaptiveDifficultyMod.MOD_ID, share,
+                    t.toString());
         }
     }
 
@@ -448,8 +489,11 @@ public final class PracticeSpar {
                 end(pr, DRAW, "DISCONNECT");
                 continue;
             }
-            Entity e = level == null ? null : level.m_8791_(pr.dummy);
-            if (!(e instanceof LivingEntity dummy) || !dummy.m_6084_()) {
+            LivingEntity dummy = pr.dummyRef;
+            if (dummy == null || dummy.m_213877_() || !dummy.m_6084_()) {
+                AdaptiveDifficultyMod.LOGGER.warn("[{}] practice shadow for {} is gone (removed={} reason={} alive={})",
+                        AdaptiveDifficultyMod.MOD_ID, pr.name, dummy == null ? "null" : dummy.m_213877_(),
+                        dummy == null ? "" : dummy.m_146911_(), dummy != null && dummy.m_6084_());
                 end(pr, DRAW, "GONE");
                 continue;
             }
@@ -618,7 +662,7 @@ public final class PracticeSpar {
         }
         BY_DUMMY.remove(pr.dummy);
         ServerLevel level = server == null ? null : DojoWorld.level(server);
-        Entity e = level == null ? null : level.m_8791_(pr.dummy);
+        Entity e = pr.dummyRef != null ? pr.dummyRef : level == null ? null : level.m_8791_(pr.dummy);
         if (e != null) {
             e.m_146870_();
         }
@@ -665,6 +709,10 @@ public final class PracticeSpar {
         }
         long min = DojoCatalog.MIN_FIGHT_MS;
         double dmg = DojoCatalog.MIN_FIGHT_DAMAGE;
+        if (Math.abs(clampFactor(100) - 4.0 / 3.0) > 1e-9 || clampFactor(75) != 1.0 || clampFactor(50) != 1.0
+                || clampFactor(25) != 1.0) {
+            bad.add("practice spar: 100% lifts DMZ's 75% share cap by 4/3; 25, 50 and 75% are DMZ's own copy");
+        }
         Settlement ko = settleRule("KO", min, dmg, dmg, 1);
         Settlement timeout = settleRule("TIMEOUT", min + 1000L, dmg * 5, dmg, 2);
         Settlement ringOut = settleRule("RING_OUT", min, dmg, dmg, 0);

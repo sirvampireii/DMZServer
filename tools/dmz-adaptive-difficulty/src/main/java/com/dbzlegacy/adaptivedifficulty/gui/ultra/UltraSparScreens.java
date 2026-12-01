@@ -205,11 +205,13 @@ public final class UltraSparScreens {
         UltraPickHelper.placePageButtons(
                 spec,
                 PracticeSparScreen.HOME_BUTTON,
-                "weights|Training weights",
-                "settings|Spar TP chat");
+                "weights|Training weights");
+        // 4.8.8 (A): Staff Admin shares the Spar TP chat row, so the added Practice row keeps Home within 300 px.
+        spec.buttonLeft("page:settings", "Spar TP chat", UltraStyle.STYLE_NORMAL);
         if (StaffAccess.isStaff(player)) {
-            spec.buttonLeft("page:admin", UltraStyle.danger("Staff Admin"), UltraStyle.STYLE_DANGER).rowGap();
+            spec.buttonRight("page:admin", UltraStyle.danger("Staff Admin"), UltraStyle.STYLE_DANGER);
         }
+        spec.rowGap();
         spec.back();
         spec.send(player);
     }

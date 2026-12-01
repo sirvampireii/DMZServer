@@ -1186,7 +1186,8 @@ def main() -> int:
     if "admin|Staff Admin" in spar_home_body:
         errors.append("UltraSparScreens.openHome must not use the default Staff Admin button")
     # 4.7.84 (X7): one TP chat setting per system, named for what it sets.
-    if "settings|Spar TP chat" not in spar_home_body:
+    # 4.8.8 (A): placed directly so Staff Admin can share its row (Home stays within 300 px).
+    if "settings|Spar TP chat" not in spar_home_body and '"page:settings", "Spar TP chat"' not in spar_home_body:
         errors.append("UltraSparScreens.openHome must offer Spar TP chat")
     if "settings|Chat settings" in spar_home_body:
         errors.append("UltraSparScreens.openHome must not label TP Chat as Chat settings")

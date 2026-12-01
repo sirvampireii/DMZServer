@@ -166,7 +166,7 @@ public final class SparringTutorial {
                             {"Wager:", "optional, coins or Dojo Points. Winner takes both."},
                             {"Looking for:", "TP, Potential Unlock (friendly) or anything."},
                             {"Accepting:", "check the kind and stake. You match the wager."},
-                            {"No partner?", "Practice spar on Sparring Home. It counts too."}},
+                            {"Solo:", "a practice spar on Sparring Home counts too."}},
                     "When they accept, you're both sent to the poster's ring.");
             case 3 -> new Step("In the ring",
                     "You're in the poster's ring. " + count(boutMin, "minute", "minutes")

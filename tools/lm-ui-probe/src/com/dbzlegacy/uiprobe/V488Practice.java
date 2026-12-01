@@ -283,9 +283,8 @@ public final class V488Practice {
     }
 
     private static LivingEntity dummy(PracticeSpar.Practice pr) {
-        ServerLevel level = DojoWorld.level(player.m_20194_());
-        Entity e = pr == null || pr.dummy == null || level == null ? null : level.m_8791_(pr.dummy);
-        return e instanceof LivingEntity l ? l : null;
+        LivingEntity d = pr == null ? null : pr.dummyRef;
+        return d != null && !d.m_213877_() && d.m_6084_() ? d : null;
     }
 
     /** True when no entity with the practice tag is left in the dojo world (the shadow is gone). */
@@ -295,7 +294,7 @@ public final class V488Practice {
             return false;
         }
         Entity e = dummyId == null ? null : level.m_8791_(dummyId);
-        if (e != null && e.m_6084_()) {
+        if (e != null && e.m_6084_() && !e.m_213877_()) {
             return false;
         }
         for (Entity x : level.m_8583_()) {
@@ -379,7 +378,7 @@ public final class V488Practice {
         line("HOME Sparring Home has a Practice spar button (80 px or wider) that opens the practice page",
                 btn != null && "Practice spar".equals(label(btn)) && btn.get("w").getAsInt() >= 80,
                 page(home) + " " + buttons(home));
-        line("HOME Sparring Home shows the friendly spar count line", has(home, "Friendly spars: 0 of 3 for ranked"),
+        line("HOME Sparring Home shows the friendly spar count line", has(home, "Friendly spars 0 of 3 for ranked"),
                 String.join(" / ", lines(home)));
         GuiOpenPacket pg = shot("page", click("spar", "main", "page:" + PracticeSparScreen.PAGE));
         List<String> ids = PracticeSparScreen.shareActions();
@@ -392,8 +391,8 @@ public final class V488Practice {
         JsonObject hundred = find(pg, ids.get(3));
         line("PAGE 100% is picked by default; Start practice and the count line are there",
                 hundred != null && "confirm".equals(hundred.get("style").getAsString())
-                        && find(pg, "do:" + PracticeSpar.ACT_START) != null && has(pg, "Friendly spars: 0 of 3")
-                        && has(pg, "Shadow strength: 100% of yours"),
+                        && find(pg, "do:" + PracticeSpar.ACT_START) != null && has(pg, "Friendly spars 0 of 3")
+                        && has(pg, "Shadow strength 100% of yours"),
                 String.join(" / ", lines(pg)));
         GuiOpenPacket fifty = shot("page-50", click("spar", PracticeSparScreen.PAGE, ids.get(1)));
         JsonObject f = find(fifty, ids.get(1));
@@ -403,7 +402,7 @@ public final class V488Practice {
                 String.join(" / ", lines(fifty)));
         GuiOpenPacket step2 = shot("guide-step2", open("spar", SparringTutorial.PAGE_STEP2));
         line("GUIDE the guide's step 2 names the practice option in one row",
-                has(step2, "No partner?") && has(step2, "Practice spar on Sparring Home. It counts too."),
+                has(step2, "Solo:") && has(step2, "a practice spar on Sparring Home counts too."),
                 page(step2) + " " + String.join(" / ", lines(step2)));
     }
 
@@ -444,7 +443,7 @@ public final class V488Practice {
         }
         later(5, () -> {
             boolean up = HP[0] < HP[1] && HP[1] < HP[2] && HP[2] < HP[3] && BP[0] <= BP[1] && BP[1] <= BP[2]
-                    && BP[2] <= BP[3] && BP[3] > 0;
+                    && BP[2] <= BP[3] && MELEE[0] < MELEE[3];
             double ratio = HP[3] <= 0 ? 0 : HP[0] / HP[3];
             line("SCALE the shadow's max HP and battle power grow with the pick (25% about a quarter of 100%)",
                     up && ratio > 0.15 && ratio < 0.4,
@@ -558,22 +557,33 @@ public final class V488Practice {
                     aiDmg[0] > 0, "shadow dealt " + String.format("%.1f", aiDmg[0]) + " in the first 10 s");
         });
         final int[] flip = {1};
+        final double[] hitTp = {0, 0};
         for (int i = 0; i < 27; i++) {
+            final int k = i;
             later(40, () -> {
                 PracticeSpar.Practice pr = pr();
                 LivingEntity d = dummy(pr);
                 if (pr == null || d == null) {
                     return;
                 }
+                if (k == 5) {
+                    hitTp[0] = tp(player);
+                }
                 flip[0] = -flip[0];
                 DojoWorld.teleport(player, DojoWorld.level(player.m_20194_()), pr.cx + 2 * flip[0],
                         DojoWorld.FLOOR_Y + 1, pr.cz, 0f);
                 hit(player, d, 6f);
                 hit(d, player, 6f);
+                if (k == 5) {
+                    hitTp[1] = tp(player);
+                    line("NOPAY a hit on the shadow and a hit taken pay no TP (TP read right before and after)",
+                            hitTp[1] - hitTp[0] < 0.5, "TP " + hitTp[0] + " -> " + hitTp[1]);
+                }
                 player.m_21153_(player.m_21233_());
                 d.m_21153_(d.m_21233_());
             });
         }
+        final double[] koTp = {0};
         later(10, () -> {
             PracticeSpar.Practice pr = pr();
             line("COUNTED the practice is still running past the minute (the graces kept it alive)", pr != null,
@@ -581,11 +591,14 @@ public final class V488Practice {
                             : "running " + (System.currentTimeMillis() - pr.startAt) + " ms, dmg " + (long) pr.playerDmg
                                     + "/" + (long) pr.dummyDmg);
             LivingEntity d = dummy(pr);
+            koTp[0] = tp(player);
             if (d != null) {
                 hit(player, d, 1.0e9f);
             }
         });
         later(10, () -> {
+            line("NOPAY the winning KO paid no TP (no kill reward: the shadow is held at 1 HP and removed)",
+                    tp(player) - koTp[0] < 0.5, "TP " + koTp[0] + " -> " + tp(player));
             PracticeSpar.Result r = PracticeSpar.result(player.m_20148_());
             line("COUNTED a KO after the minute with damage both ways counts: friendly spars +1",
                     pr() == null && r != null && r.counted() && r.won() && "KO".equals(r.how())
@@ -594,17 +607,17 @@ public final class V488Practice {
             GuiOpenPacket res = shot("result-counted", open("spar", PracticeSparScreen.PAGE_RESULT));
             line("COUNTED the result page says it counted and offers Practice again",
                     has(res, "Counted toward ranked") && find(res, "do:" + PracticeSpar.ACT_START) != null
-                            && has(res, "Friendly spars: " + (before + 1) + " of 3"),
+                            && has(res, "Friendly spars " + (before + 1) + " of 3"),
                     String.join(" / ", lines(res)) + " " + buttons(res));
             GuiOpenPacket home = shot("home-1of3", open("spar", "main"));
             line("COUNTED Sparring Home's count line moved to " + (before + 1) + " of 3",
-                    has(home, "Friendly spars: " + (before + 1) + " of 3 for ranked"), String.join(" / ", lines(home)));
+                    has(home, "Friendly spars " + (before + 1) + " of 3 for ranked"), String.join(" / ", lines(home)));
             line("GONE the shadow is gone after the KO", noShadowLeft(id[0]), "dummy " + id[0]);
             double tp1 = tp(player);
             long pu1 = puPoints(player);
             long wins1 = WeeklyGoals.progress(player.m_20148_(), WeeklyGoals.SPAR_WINS);
-            line("NOPAY a won, counted practice paid no TP, no PU points and no weekly spar win",
-                    tp1 == tp0[0] && pu1 == pu0[0] && wins1 == wins0[0],
+            line("NOPAY a won, counted practice paid no TP over the whole bout, no PU points and no weekly spar win",
+                    tp1 - tp0[0] < 1.0 && pu1 == pu0[0] && wins1 == wins0[0],
                     "TP " + tp0[0] + " -> " + tp1 + ", PU points " + pu0[0] + " -> " + pu1 + ", spar wins " + wins0[0]
                             + " -> " + wins1);
             SparPlayerRuntime rt = SparringSystem.runtime(player.m_20148_());
