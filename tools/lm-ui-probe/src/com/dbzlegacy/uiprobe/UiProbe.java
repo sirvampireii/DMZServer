@@ -283,10 +283,15 @@ public final class UiProbe {
             pendingV487Duk = () -> V487Duk.run(player, this::note);
         } else if ("v488".equals(set)) {
             // 4.8.8: every V488 set together (each part adds its line here; the lead merges them).
+            V488Menus.run(player, this::note, this::keepAll);
             pendingV488Practice = () -> V488Practice.run(player, this::note, this::keepAll);
         } else if ("v488practice".equals(set)) {
             // 4.8.8 A: practice spars against a shadow dummy (bouts need ticks; pages kept for GUI 3 and 4 shots).
             V488Practice.run(player, this::note, this::keepAll);
+        } else if ("v488menus".equals(set)) {
+            // 4.8.8 B alone: the Spar Board and Dojo menu cleanup (Members, labels, board fixes, Your dojos, copy). With a
+            // real client and no -Duiprobe.norender the kept pages are screenshotted at GUI 2, 3 and 4.
+            V488Menus.run(player, this::note, this::keepAll);
         } else if ("v487duk".equals(set)) {
             // 4.8.7 D: DUK agents pass the LM client gate (needs DUK on the rig server; the agent's stay needs ticks).
             V487Duk.run(player, this::note);
@@ -789,6 +794,10 @@ public final class UiProbe {
         V484Menus.run(player, this::note, this::keepAll);
         // 4.8.7 A: the in-game changelog (also -Duiprobe.only=v487changelog or v487); the key press follows on the client.
         V487Changelog.run(player, this::note, this::keepAll);
+        // 4.8.8 B: the Spar Board and Dojo menu cleanup (also -Duiprobe.only=v488menus or v488).
+        V488Menus.run(player, this::note, this::keepAll);
+        // 4.8.8 A: practice spars (also -Duiprobe.only=v488practice or v488); after the V487 bouts.
+        pendingV488Practice = () -> V488Practice.run(player, this::note, this::keepAll);
         // 4.8.6 B: the build warning on the upgrade, style and banner pages (also -Duiprobe.only=v486buildwarn or v486).
         V486BuildWarn.run(player, this::note, this::keepAll);
         // 4.8.6 C + F (also -Duiprobe.only=v486roomsboard or v486); its steps run on ticks after V485Fights'.
@@ -1132,8 +1141,8 @@ public final class UiProbe {
             note("LEADERBOARD old Hall of Chosen link opens the live leaderboard: " + pf(p.pageId().startsWith("dojo_list")));
         }
         for (GuiOpenPacket p : keep("wars tab leaderboard", () -> UltraGui.open(player, "spar", "dojo_wars"))) {
-            note("LEADERBOARD Wars tab links the dojo leaderboard: " + pf(labels(p).contains("Dojo leaderboard")
-                    || has(p, "Join or found a dojo")));
+            note("LEADERBOARD Wars tab links the dojo leaderboard: " + pf(labels(p).contains("Dojos by war wins")
+                    || has(p, "Join or found a dojo")));   // 4.8.8 (B3): named like the page
         }
         String[] upAsk = PageRegistry.parent("dojo", "dojo_bonus_ask:" + bonus.id());
         note("ASK pages go back to Style and bonus: " + pf(upAsk != null && "dojo_style".equals(upAsk[1])));
@@ -1227,8 +1236,8 @@ public final class UiProbe {
             // ---- no dojo, no spar
             store.dojos.remove(me);
             for (GuiOpenPacket p : keep("dojo board no dojo", () -> UltraGui.open(player, "spar", "sparboard"))) {
-                note("DOJO NO DOJO: board says join a dojo, with Find a dojo, Open the Dojo (no founding here) and a dim Post: " + pf(
-                        has(p, "You need a dojo to spar.") && has(p, "Find a dojo")
+                note("DOJO NO DOJO: board says join a dojo, with Browse dojos, Open the Dojo (no founding here) and a dim Post: " + pf(
+                        has(p, "You need a dojo to spar.") && has(p, "Browse dojos")
                                 && !has(p, "Found a dojo") && labels(p).contains("[Open the Dojo]")
                                 && p.buttonsJson().contains("go:dojo|home") && !p.buttonsJson().contains("dojo_found")
                                 && p.buttonsJson().contains("nav:none")) + " | " + labels(p));
@@ -3730,8 +3739,8 @@ public final class UiProbe {
             }
             for (GuiOpenPacket p : keep("v80 accept ask", () -> UltraGui.open(player, "spar", "board_accept:" + w.m_20148_()))) {
                 note("V80 the accept page says the stake (the same kind and amount) before the click: " + pf(has(p, "You stake")
-                        && has(p, "Emerald (the same as Wager80)") && has(p, "The winner takes both")
-                        && has(p, "Stakes come back only on a disconnect")
+                        // 4.8.8 (B4): the rules are said once, on the Wager page; here only the stake line.
+                        && has(p, "Emerald (the same as Wager80)") && !has(p, "The winner takes both")
                         && (p.buttonsJson().contains("do:board_accept:" + w.m_20148_()) || labels(p).contains("Accept and stake")))
                         + " | " + labels(p));
             }
@@ -3745,7 +3754,7 @@ public final class UiProbe {
             com.dbzlegacy.adaptivedifficulty.dojo.DojoStore.get().dojos.remove(mine.masterUuid);
         }
         for (GuiOpenPacket p : keep("v80 board no dojo", () -> UltraGui.open(player, "spar", "sparboard"))) {
-            note("V80 Spar Board without a dojo: Find a dojo and Open the Dojo, no Found a dojo: " + pf(labels(p).contains("[Find a dojo]")
+            note("V80 Spar Board without a dojo: Browse dojos and Open the Dojo, no Found a dojo: " + pf(labels(p).contains("[Browse dojos]")
                     && labels(p).contains("[Open the Dojo]") && !has(p, "Found a dojo") && !p.buttonsJson().contains("dojo_found")));
         }
         JsonObject bd = new JsonObject();
