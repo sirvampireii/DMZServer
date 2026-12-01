@@ -163,6 +163,9 @@ public final class PageRegistry {
         item("spar", "sparboard:**", "Spar Board", "spar|main");
         p("spar", "board_post", "Post a spar", "spar|sparboard", "post kind wager range looking for wants");
         p("spar", "result", "Last fight", "spar|sparboard", "rematch");
+        // 4.8.8 (A): practice spars against a shadow dummy, from Sparring Home.
+        p("spar", "spar_practice", "Practice spar", "spar|main", "shadow dummy test strength train alone");
+        item("spar", "spar_practice_result", "Practice result", "spar|spar_practice");
         p("spar", "board_wager", "Wager", "spar|board_post", "stake bet coins points");
         p("spar", "board_wager_coins", "Wager Ancient Coins", "spar|board_wager", "stake coins");
         p("spar", "board_wager_points", "Wager Dojo Points", "spar|board_wager", "stake points");

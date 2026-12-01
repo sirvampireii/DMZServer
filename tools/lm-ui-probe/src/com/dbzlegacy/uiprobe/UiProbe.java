@@ -281,6 +281,12 @@ public final class UiProbe {
             pendingV487Grace = () -> V487Grace.run(player, this::note);
             pendingV487Mentor = () -> V487Mentor.run(player, this::note);
             pendingV487Duk = () -> V487Duk.run(player, this::note);
+        } else if ("v488".equals(set)) {
+            // 4.8.8: every V488 set together (each part adds its line here; the lead merges them).
+            pendingV488Practice = () -> V488Practice.run(player, this::note, this::keepAll);
+        } else if ("v488practice".equals(set)) {
+            // 4.8.8 A: practice spars against a shadow dummy (bouts need ticks; pages kept for GUI 3 and 4 shots).
+            V488Practice.run(player, this::note, this::keepAll);
         } else if ("v487duk".equals(set)) {
             // 4.8.7 D: DUK agents pass the LM client gate (needs DUK on the rig server; the agent's stay needs ticks).
             V487Duk.run(player, this::note);
@@ -816,6 +822,8 @@ public final class UiProbe {
     private Runnable pendingV487Mentor;
     /** 4.8.7 D: V487Duk waits for V487Mentor's bouts in the combined set and the crawl. */
     private Runnable pendingV487Duk;
+    /** 4.8.8 A: V488Practice waits for the V487 bouts in the combined set (it uses the probe player's ring). */
+    private Runnable pendingV488Practice;
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
     /** Registry pages a fresh probe account cannot reach (the page needs state the crawl does not make). */
@@ -4902,6 +4910,17 @@ public final class UiProbe {
         }
         // 4.8.7 D: the DUK agent's login, stay and logout.
         if (V487Duk.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.8 A in the combined set: starts once the V487 bouts are done.
+        if (pendingV488Practice != null) {
+            Runnable r = pendingV488Practice;
+            pendingV488Practice = null;
+            r.run();
+            return;
+        }
+        // 4.8.8 A: practice spars (the strength picker, counted and uncounted bouts, the gate).
+        if (V488Practice.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         // 4.8.7 A: wait for the probe client's changelog key report (uikeyrec) before quitting or taking shots.

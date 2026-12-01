@@ -3215,6 +3215,82 @@ def main() -> int:
           (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V487Duk.java").is_file()
           and '"v487duk".equals(set)' in d487_up and "V487Duk." in d487_up)
 
+    print("\n--- § lm 4.8.8 ---")
+    a488_ps = read(SRC / "dojo/PracticeSpar.java")
+    a488_scr = read(SRC / "gui/ultra/PracticeSparScreen.java")
+    a488_home = read(SRC / "gui/ultra/UltraSparScreens.java")
+    a488_ev = read(SRC / "event/DifficultyEvents.java")
+    a488_board = read(SRC / "dojo/BoardSpar.java")
+    a488_rules = read(SRC / "dojo/DojoWorldRules.java")
+    a488_tut = read(SRC / "gui/ultra/SparringTutorial.java")
+    a488_reg = read(SRC / "gui/ultra/PageRegistry.java")
+    a488_act = read(SRC / "gui/ultra/UltraGuiActions.java")
+    check("manifest lm-488-practice-spar row", "| lm-488-practice-spar | 4.8.8. A practice spar against a DMZ shadow" in manifest)
+    check("A: Sparring Home's page buttons lead with Practice spar, which opens the practice page (registered)",
+          "PracticeSparScreen.HOME_BUTTON,\n                \"weights|Training weights\"," in a488_home
+          and 'public static final String HOME_BUTTON = PAGE + "|Practice spar";' in a488_scr
+          and 'public static final String PAGE = "spar_practice";' in a488_scr
+          and 'p("spar", "spar_practice", "Practice spar", "spar|main",' in a488_reg
+          and "if (PracticeSparScreen.open(player, raw, null)) {" in a488_home
+          and "if (PracticeSparScreen.handle(viewer, parts.action, sparArg)) {" in a488_act)
+    check("A: the strength picker is one row of four buttons, 25 / 50 / 75 / 100% (100 by default), the share DMZ copies",
+          "public static final int[] SHARES = {25, 50, 75, 100};" in a488_ps
+          and "public static final int DEFAULT_SHARE = 100;" in a488_ps
+          and "for (int s : PracticeSpar.SHARES) {" in a488_scr and "UltraStyle.COL_L + col * COL4_STEP, spec.row(), COL4_W);" in a488_scr
+          and 'static final String COPY_STATS = "copyStatsFromPlayerWithPercent";' in a488_ps
+          and "dummy.getClass().getMethod(COPY_STATS, ServerPlayer.class, int.class).invoke(dummy, p, pr.share);" in a488_ps
+          and "applyPenalties" not in a488_ps and "dmz_player_shadow" not in a488_ps)
+    check("A: Sparring Home shows the friendly spar count line (the board's gate count)",
+          "spec.line(com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.gateLine(player.m_20148_()));" in a488_home
+          and '" of " + DojoCatalog.RANKED_GATE + " for ranked"' in a488_ps)
+    check("A: practice counts by the board's own rule (BoardSpar.countedRule, used by settle too)",
+          "public static boolean countedRule(String how, long dur, double da, double db) {" in a488_board
+          and "boolean counted = countedRule(how, dur, da, db);" in a488_board
+          and "boolean counted = BoardSpar.countedRule(how, dur, playerDmg, dummyDmg);" in a488_ps)
+    a488_settle = _after(a488_ps, "private static void settle(Practice pr, String how, int outcome) {").split("\n    }\n", 1)[0]
+    check("A: the settle guard: only the player's own record is written (friendly spar count, when counted); the shadow"
+          " has no record and nothing pays TP, PU, mentor TP, weekly spar wins or dojo points",
+          "store.player(pr.player.toString(), pr.name);" in a488_settle
+          and a488_settle.count("store.player(") == 1 and "rec.unrankedSpars = s.unrankedAfter();" in a488_settle
+          and not re.search(r"pr\.dummy\b(?!Dmg)", a488_settle)
+          and not any(t in a488_ps for t in ("WeeklyGoals", "SparCombat", "awardCombatTp", "PotentialProgression",
+                                             "DojoService.earn", "DojoService.clout", "startBoardSession",
+                                             "registerCombatHit", "rankedSpars++", "rankedWins"))
+          and "return new Settlement(counted, unrankedBefore + (counted ? 1 : 0), 0L, false, false, false);" in a488_ps)
+    a488_end = _after(a488_ps, "static void end(Practice pr, int outcome, String how) {").split("\n    }\n", 1)[0]
+    check("A: every practice end despawns the shadow (end runs despawn in a finally); logout, server stop and a stray"
+          " tagged shadow on load are covered",
+          "} finally {\n            despawn(server, pr);" in a488_end
+          and "com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.onLogout(player);" in a488_ev
+          and "com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.onServerStopping();" in a488_ev
+          and "if (com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.rejectStray(event.getEntity())) {" in a488_ev)
+    check("A: the bout keeps the board's graces and ends (activityFailure, graceMsFor, KO cap, death backstop, ring,"
+          " clock, pulse 4x a second) and the shadow's ki may hit its own player in the dojo world",
+          "SparringSystem.activityFailure(apart, false, hitA, hitB, moved, true, false);" in a488_ps
+          and "SparringSystem.firstHitGraceMs(), SparringSystem.sessionGraceMs());" in a488_ps
+          and "if (now - pr.startAt >= DojoCatalog.BOUT_TIMEOUT_MS) {" in a488_ps
+          and "PracticeSpar.onDamage(event.getEntity()," in a488_ev and "PracticeSpar.catchDeath(event.getEntity(), event.getSource())" in a488_ev
+          and "PracticeSpar.blocks(event.getEntity(), causing)" in a488_ev
+          and "safePulse(\"practice-spars\", () -> com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.pulse(server));" in a488_ev
+          and "if (PracticeSpar.dummyKi(v, causing)) {" in a488_rules)
+    check("A: a practice holds its ring and keeps the player off the board while it runs",
+          "PracticeSpar.markArenas(host.masterUuid, used);" in a488_board
+          and "|| PracticeSpar.active(viewer.m_20148_())) {" in a488_board
+          and "if (inBout(id) || PracticeSpar.active(id)) {" in a488_board
+          and "is in a practice spar. Try again in a few minutes." in a488_board)
+    check("A: the guide's step 2 names the practice option in one row (no new step)",
+          '{"No partner?", "Practice spar on Sparring Home. It counts too."}}' in a488_tut)
+    check("A: self-test pins the picker, the counted rule, the no-payout settlement and the Home button",
+          "PracticeSparScreen.selfTest()" in read(SRC / "sparring/SparBoard.java")
+          and "bad.addAll(PracticeSpar.selfTest());" in a488_scr
+          and "s.tp() != 0L || s.potentialPoints() || s.sparWin() || s.dojoPoints()" in a488_ps)
+    check("A: the 4.8.8 changelog release carries 488-practice-spar (Sparring, client update)",
+          "488-practice-spar" in a87_ids.get("4.8.8", set()))
+    a488_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("A: probe V488Practice (set v488practice, also in v488)",
+          (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V488Practice.java").is_file()
+          and '"v488practice".equals(set)' in a488_up and "V488Practice." in a488_up)
+
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")

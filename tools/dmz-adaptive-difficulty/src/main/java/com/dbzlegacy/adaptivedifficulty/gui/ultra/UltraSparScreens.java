@@ -52,6 +52,10 @@ public final class UltraSparScreens {
             UltraDojoScreens.open(player, "dojo_wars", null);
             return;
         }
+        // 4.8.8 (A): the practice spar page and its result.
+        if (PracticeSparScreen.open(player, raw, null)) {
+            return;
+        }
         // 4.7.84 (DJ-2): "Roster and bonds" became the one Members page (UltraDojoScreens.open reads dojo_roster).
         if (UltraDojoScreens.open(player, raw, null)) {
             return;
@@ -182,6 +186,8 @@ public final class UltraSparScreens {
             spec.line(UltraStyle.LABEL + mine);
         }
         spec.line(UltraStyle.LABEL + HubDashboard.sparWinLine(player));
+        // 4.8.8 (A): the same friendly spar count the board shows, so a counted practice spar moves it here too.
+        spec.line(com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.gateLine(player.m_20148_()));
         // 4.7.68: spar sessions train Potential Unlock only when you look for it on a friendly spar.
         spec.line(UltraStyle.LABEL
                 + "Want to train Potential Unlock? Pick 'Looking for - Potential Unlock' on a friendly spar.");
@@ -195,8 +201,10 @@ public final class UltraSparScreens {
         spec.buttonRight("page:" + SparringTutorial.PAGE_STEP1, UltraStyle.plain("How sparring works"),
                 UltraStyle.STYLE_NORMAL).rowGap();
         // 4.7.78: Hall of Infamy and Your stats moved to the Leaderboard tab.
+        // 4.8.8 (A): Practice spar (a shadow dummy, no second player) leads the page buttons.
         UltraPickHelper.placePageButtons(
                 spec,
+                PracticeSparScreen.HOME_BUTTON,
                 "weights|Training weights",
                 "settings|Spar TP chat");
         if (StaffAccess.isStaff(player)) {
