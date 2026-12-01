@@ -84,23 +84,23 @@ public final class SparringSystem {
         return value > 0L ? value : fallback;
     }
 
-    static long meleeHitWindowMs() {
+    public static long meleeHitWindowMs() {
         return cfgMs(DifficultyConfig.get().sparMeleeHitWindowMs, MELEE_HIT_ACTIVITY_WINDOW_MS);
     }
 
-    static long kiHitWindowMs() {
+    public static long kiHitWindowMs() {
         return cfgMs(DifficultyConfig.get().sparKiHitWindowMs, KI_HIT_ACTIVITY_WINDOW_MS);
     }
 
-    static long movementWindowMs() {
+    public static long movementWindowMs() {
         return cfgMs(DifficultyConfig.get().sparMovementWindowMs, MOVEMENT_ACTIVITY_WINDOW_MS);
     }
 
-    static long sessionGraceMs() {
+    public static long sessionGraceMs() {
         return cfgMs(DifficultyConfig.get().sparSessionGraceMs, SESSION_GRACE_PERIOD_MS);
     }
 
-    static long firstHitGraceMs() {
+    public static long firstHitGraceMs() {
         return cfgMs(DifficultyConfig.get().sparFirstHitGraceMs, FIRST_HIT_GRACE_PERIOD_MS);
     }
 
@@ -1432,9 +1432,9 @@ public final class SparringSystem {
         }
     }
 
-    static final String FAIL_APART = "fighters moved too far apart";
-    static final String FAIL_DAMAGE = "both fighters must resume exchanging damage";
-    static final String FAIL_MOVING = "both fighters must resume moving";
+    public static final String FAIL_APART = "fighters moved too far apart";
+    public static final String FAIL_DAMAGE = "both fighters must resume exchanging damage";
+    public static final String FAIL_MOVING = "both fighters must resume moving";
 
     /**
      * The activity gate as a pure rule: "" when the session is fine, else the failure reason. Distance first; a ki /
@@ -1442,7 +1442,7 @@ public final class SparringSystem {
      * Potential Unlock in this session, 4.8.6 D), then movement, which runs where it always has: once both fighters
      * have a recent hit.
      */
-    static String activityFailure(boolean apart, boolean held, boolean hitA, boolean hitB, boolean movedA,
+    public static String activityFailure(boolean apart, boolean held, boolean hitA, boolean hitB, boolean movedA,
             boolean movedB, boolean potential) {
         if (apart) {
             return FAIL_APART;
@@ -1533,7 +1533,7 @@ public final class SparringSystem {
      * 4.8.7: the grace a recoverable failure gets. Distance: 4 s. Damage exchange before either fighter has landed a
      * hit since the session started: the first-hit grace (15 s). Anything else (damage after a hit, movement): 6 s.
      */
-    static long graceMsFor(String reason, boolean firstHitLanded, long distanceMs, long firstHitMs, long sessionMs) {
+    public static long graceMsFor(String reason, boolean firstHitLanded, long distanceMs, long firstHitMs, long sessionMs) {
         if (reason != null && reason.contains("far")) {
             return distanceMs;
         }

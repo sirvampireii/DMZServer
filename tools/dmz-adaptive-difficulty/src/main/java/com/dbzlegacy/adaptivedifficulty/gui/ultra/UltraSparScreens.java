@@ -14,7 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
  * Sparring Ultra UI (Home / Leaderboard) and the training-bond pages drawn on the Dojo screen.
  * Home (4.7.84): how many players are looking for a spar, Open the Spar Board, then Training weights and Spar TP
  * chat. Leaderboard (4.7.84): the Hall of Infamy top 5 itself, More rankings, Your stats.
- * Dojo side: roster, members (your dojo / mentor's dojo), Masters & Disciples. Wars, the Spar Board and the rest
+ * Dojo side: Masters & Disciples and its pickers (4.8.8: the old roster and members pages are gone). Wars, the Spar Board and the rest
  * of the Dojo tab live in {@link UltraDojoScreens}.
  */
 public final class UltraSparScreens {
@@ -52,7 +52,13 @@ public final class UltraSparScreens {
             UltraDojoScreens.open(player, "dojo_wars", null);
             return;
         }
+        // 4.8.8 (A): the practice spar page and its result.
+        if (PracticeSparScreen.open(player, raw, null)) {
+            return;
+        }
         // 4.7.84 (DJ-2): "Roster and bonds" became the one Members page (UltraDojoScreens.open reads dojo_roster).
+        // 4.8.8 (B2): the old roster and members toggle pages are gone; UltraDojoScreens.open sends their old ids to
+        // Members and Previous members.
         if (UltraDojoScreens.open(player, raw, null)) {
             return;
         }
@@ -92,11 +98,6 @@ public final class UltraSparScreens {
             case "leaderboard" -> openLeaderboard(player);
             case "top", "infamy", "hof", "hall_of_infamy" -> openTop(player, "tp");
             case "dojo_rank", "dojo_rankings" -> openTop(player, "rp");
-            case "dojo", "roster" -> openDojo(player, "home");
-            case "dojo_members", "dojo_members_own" -> openDojo(player, "members_own");
-            case "dojo_members_joined" -> openDojo(player, "members_joined");
-            case "dojo_previous_members", "dojo_previous_members_own" -> openDojo(player, "previous_own");
-            case "dojo_previous_members_joined" -> openDojo(player, "previous_joined");
             case "mentor", "actions" -> openMentor(player);
             case "pending", "invites" -> openPending(player, pickPage);
             case "settings" -> openSettings(player);
@@ -182,9 +183,11 @@ public final class UltraSparScreens {
             spec.line(UltraStyle.LABEL + mine);
         }
         spec.line(UltraStyle.LABEL + HubDashboard.sparWinLine(player));
+        // 4.8.8 (A): the same friendly spar count the board shows, so a counted practice spar moves it here too.
+        spec.line(com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.gateLine(player.m_20148_()));
         // 4.7.68: spar sessions train Potential Unlock only when you look for it on a friendly spar.
         spec.line(UltraStyle.LABEL
-                + "Want to train Potential Unlock? Pick 'Looking for - Potential Unlock' on a friendly spar.");
+                + "Want to train Potential Unlock? Set 'Wants' to 'PU training' on a friendly spar.");
         String streak = HubDashboard.streakLine(player);
         if (streak != null) {
             spec.line(UltraStyle.VALUE + streak);
@@ -195,13 +198,17 @@ public final class UltraSparScreens {
         spec.buttonRight("page:" + SparringTutorial.PAGE_STEP1, UltraStyle.plain("How sparring works"),
                 UltraStyle.STYLE_NORMAL).rowGap();
         // 4.7.78: Hall of Infamy and Your stats moved to the Leaderboard tab.
+        // 4.8.8 (A): Practice spar (a shadow dummy, no second player) leads the page buttons.
         UltraPickHelper.placePageButtons(
                 spec,
-                "weights|Training weights",
-                "settings|Spar TP chat");
+                PracticeSparScreen.HOME_BUTTON,
+                "weights|Training weights");
+        // 4.8.8 (A): Staff Admin shares the Spar TP chat row, so the added Practice row keeps Home within 300 px.
+        spec.buttonLeft("page:settings", "Spar TP chat", UltraStyle.STYLE_NORMAL);
         if (StaffAccess.isStaff(player)) {
-            spec.buttonLeft("page:admin", UltraStyle.danger("Staff Admin"), UltraStyle.STYLE_DANGER).rowGap();
+            spec.buttonRight("page:admin", UltraStyle.danger("Staff Admin"), UltraStyle.STYLE_DANGER);
         }
+        spec.rowGap();
         spec.back();
         spec.send(player);
     }
@@ -271,7 +278,7 @@ public final class UltraSparScreens {
     }
 
     private static void openStats(ServerPlayer player) {
-        UltraScreenSpec spec = sub("stats").line(UltraStyle.header("Your spar stats"));
+        UltraScreenSpec spec = sub("stats").line(UltraStyle.header("Your stats"));
         for (String line : SparGuiApi.statsOverviewLines(player)) {
             if (line != null && !line.isBlank()) {
                 spec.line(line);
@@ -387,92 +394,6 @@ public final class UltraSparScreens {
         };
     }
 
-    private static void openDojo(ServerPlayer player, String sub) {
-        String key = sub == null || sub.isBlank() ? "home" : sub;
-        // Members is a sub-page with its own your-dojo / mentor's-dojo toggle.
-        if ("members".equals(key) || "members_own".equals(key) || "members_joined".equals(key)) {
-            if ("members".equals(key)) {
-                key = SparGuiApi.ownsDojo(player) ? "members_own" : "members_joined";
-            }
-            openDojoMembers(player, key);
-            return;
-        }
-        // Previous members: the same toggle, listing who left (4.7.44).
-        if ("previous_own".equals(key) || "previous_joined".equals(key)) {
-            openDojoMembers(player, key);
-            return;
-        }
-        Map<String, String> ph = SparGuiApi.placeholders(player);
-        // 4.7.71: the roster is its own page under the Dojo tab (it shared the tab's page id, so Back, the
-        // breadcrumb and search could not tell them apart).
-        UltraScreenSpec spec = dsub("dojo_roster");
-        if (!"true".equalsIgnoreCase(ph.get("system_enabled"))) {
-            spec.line(UltraStyle.danger("Sparring is turned off. Ask staff to enable it."))
-                    .buttonsAfterLines();
-            spec.back();
-            spec.send(player);
-            return;
-        }
-        for (String line : SparGuiApi.mentorLines(player)) {
-            if (line != null && !line.isBlank()) {
-                spec.line(line);
-            }
-        }
-        spec.buttonsAfterLines();
-        UltraPickHelper.placePageButtons(
-                spec,
-                "dojo_members|Dojo members",
-                "dojo_previous_members|Previous members",
-                "mentor|Masters & Disciples");
-        spec.back();
-        spec.send(player);
-    }
-
-    /**
-     * Dojo members sub-page (the current roster) and, for {@code previous_*} keys, the Previous members
-     * sub-page (who left this season). The toggle is always available, including when the player owns
-     * neither dojo. Recruit and request stay on the Dojo tab.
-     */
-    private static void openDojoMembers(ServerPlayer player, String key) {
-        boolean previous = key != null && key.startsWith("previous");
-        boolean own = "members_own".equals(key) || "previous_own".equals(key);
-        String prefix = previous ? "dojo_previous_members" : "dojo_members";
-        String page = prefix + (own ? "_own" : "_joined");
-        Map<String, String> ph = SparGuiApi.placeholders(player);
-        UltraScreenSpec spec = dsub(page);
-        if (!"true".equalsIgnoreCase(ph.get("system_enabled"))) {
-            spec.line(UltraStyle.danger("Sparring is turned off. Ask staff to enable it."))
-                    .buttonsAfterLines();
-            spec.back();
-            spec.send(player);
-            return;
-        }
-        List<String> lines = previous
-                ? (own ? SparGuiApi.ownedDojoPreviousMemberLines(player)
-                        : SparGuiApi.joinedDojoPreviousMemberLines(player))
-                : (own ? SparGuiApi.ownedDojoMemberLines(player) : SparGuiApi.joinedDojoMemberLines(player));
-        if (lines != null) {
-            for (String line : lines) {
-                if (line != null && !line.isBlank()) {
-                    spec.line(line);
-                }
-            }
-        }
-        spec.buttonsAfterLines();
-        // The view not shown is a live button: normal style (dim is the locked look).
-        spec.buttonLeft(
-                        "page:" + prefix + "_own",
-                        own ? UltraStyle.confirm("Your dojo") : "Your dojo",
-                        own ? UltraStyle.STYLE_CONFIRM : UltraStyle.STYLE_NORMAL)
-                .buttonRight(
-                        "page:" + prefix + "_joined",
-                        own ? "Your mentor's dojo" : UltraStyle.confirm("Your mentor's dojo"),
-                        own ? UltraStyle.STYLE_NORMAL : UltraStyle.STYLE_CONFIRM)
-                .rowGap();
-        spec.back();
-        spec.send(player);
-    }
-
     private static void openMentor(ServerPlayer player) {
         // mentorLines opens with the "Masters & Disciples" heading (the page's registry title).
         UltraScreenSpec spec = dsub("mentor");
@@ -488,7 +409,7 @@ public final class UltraSparScreens {
                 com.dbzlegacy.adaptivedifficulty.sparring.SparStore.get().bond(player.m_20148_());
         boolean hasMentor = bond != null && bond.mentorUuid != null && !bond.mentorUuid.isBlank();
         boolean hasApprentice = bond != null && bond.apprenticeCount() > 0;
-        UltraPickHelper.placePageButtons(spec, "pick_apprentice|Recruit", "pick_mentor|Request master");
+        UltraPickHelper.placePageButtons(spec, "pick_apprentice|Recruit disciples", "pick_mentor|Request master");
         spec.buttonLeft("page:pending", "Bond invites", UltraStyle.STYLE_NORMAL);
         if (hasApprentice) {
             spec.buttonRight("page:pick_release", "Release", UltraStyle.STYLE_NORMAL);
@@ -791,7 +712,8 @@ public final class UltraSparScreens {
                         : "Choose an online player. You confirm on the next page."));
         if (names.isEmpty()) {
             spec.line(UltraStyle.dim(mastersOnly
-                    ? "No dojo master is online right now. Browse dojos on Dojo > Wars to ask one to take you in."
+                    ? "No dojo master is online right now. Find a dojo on the dojo list - you ask to join from"
+                            + " its profile."
                     : "Nobody else is online right now - try again when other players are on."));
         }
         UltraPickHelper.pageLabel(spec, pg, pages);

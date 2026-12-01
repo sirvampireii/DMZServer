@@ -198,6 +198,10 @@ public final class DojoWorldRules {
                 && (BoardSpar.isBoutPair(v, a) || DojoWar.inBoutTogether(v, a))) {
             return false;
         }
+        // 4.8.8 (A): a practice player's own shadow fights back with ki too.
+        if (PracticeSpar.dummyKi(v, causing)) {
+            return false;
+        }
         return true;
     }
 

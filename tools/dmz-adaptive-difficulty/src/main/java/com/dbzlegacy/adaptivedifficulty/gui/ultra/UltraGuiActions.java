@@ -392,6 +392,10 @@ public final class UltraGuiActions {
         if (DojoFounding.handle(viewer, parts.action, sparArg, args)) {
             return;
         }
+        // 4.8.8 (A): practice spar buttons (strength picker, start, stop).
+        if (PracticeSparScreen.handle(viewer, parts.action, sparArg)) {
+            return;
+        }
         if (UltraDojoScreens.handle(viewer, parts.action, sparArg)) {
             return;
         }

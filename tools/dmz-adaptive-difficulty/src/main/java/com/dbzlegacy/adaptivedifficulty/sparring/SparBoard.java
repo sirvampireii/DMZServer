@@ -44,6 +44,8 @@ public final class SparBoard {
             bad.add("board clock");
         }
         bad.addAll(BoardSpar.selfTest());
+        // 4.8.8 (A): practice spars against a shadow dummy.
+        bad.addAll(com.dbzlegacy.adaptivedifficulty.gui.ultra.PracticeSparScreen.selfTest());
         bad.addAll(com.dbzlegacy.adaptivedifficulty.dojo.DojoService.selfTest());
         bad.addAll(com.dbzlegacy.adaptivedifficulty.dojo.DojoWar.selfTest());
         return bad;

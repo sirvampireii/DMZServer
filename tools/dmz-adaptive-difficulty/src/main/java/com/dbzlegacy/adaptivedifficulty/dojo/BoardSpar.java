@@ -250,8 +250,11 @@ public final class BoardSpar {
         if (DojoService.dojoOf(viewer) == null) {
             return "Join a dojo first. No dojo, no spar.";
         }
-        if (inBout(viewer.m_20148_()) || DojoWar.fighting(viewer.m_20148_())) {
+        if (inBout(viewer.m_20148_()) || DojoWar.fighting(viewer.m_20148_()) || PracticeSpar.active(viewer.m_20148_())) {
             return "You're already in a fight.";
+        }
+        if (PracticeSpar.active(post.poster())) {
+            return post.name() + " is in a practice spar. Try again in a few minutes.";
         }
         if (post.ranked() && !rankedUnlocked(viewer.m_20148_())) {
             int left = DojoCatalog.RANKED_GATE - unranked(viewer.m_20148_());
@@ -301,6 +304,8 @@ public final class BoardSpar {
                 used[b.arena] = true;
             }
         }
+        // 4.8.8 (A): a practice spar holds its ring too.
+        PracticeSpar.markArenas(host.masterUuid, used);
         for (int k = 0; k < DojoService.arenas(host); k++) {
             if (!used[k]) {
                 return k;
@@ -389,7 +394,7 @@ public final class BoardSpar {
         if (DojoService.dojoOf(p) == null) {
             return "Join a dojo first. No dojo, no spar.";
         }
-        if (inBout(id)) {
+        if (inBout(id) || PracticeSpar.active(id)) {
             return "You're already in a fight.";
         }
         Draft d = draft(id);
@@ -866,6 +871,17 @@ public final class BoardSpar {
         }
     }
 
+    /**
+     * 4.8.8 (A): the counted rule, shared by board bouts and practice spars ({@link PracticeSpar}): a decisive end (KO,
+     * ring-out or the timeout), at least {@link DojoCatalog#MIN_FIGHT_MS} long, and both sides dealt at least
+     * {@link DojoCatalog#MIN_FIGHT_DAMAGE}. A forfeit, a disconnect or a cancel never counts.
+     */
+    public static boolean countedRule(String how, long dur, double da, double db) {
+        boolean decisive = "KO".equals(how) || "RING_OUT".equals(how) || "TIMEOUT".equals(how);
+        return decisive && dur >= DojoCatalog.MIN_FIGHT_MS && da >= DojoCatalog.MIN_FIGHT_DAMAGE
+                && db >= DojoCatalog.MIN_FIGHT_DAMAGE;
+    }
+
     /** Points, clout, the ranked gate, wagers and the result lines. Runs once per bout. */
     static synchronized void settle(Bout b, UUID winner, String how) {
         if (b.settled) {
@@ -878,9 +894,7 @@ public final class BoardSpar {
         SparPlayerRuntime rb = SparringSystem.runtime(b.b);
         double da = ra == null ? 0 : ra.sessionDmg;
         double db = rb == null ? 0 : rb.sessionDmg;
-        boolean decisive = "KO".equals(how) || "RING_OUT".equals(how) || "TIMEOUT".equals(how);
-        boolean counted = decisive && dur >= DojoCatalog.MIN_FIGHT_MS && da >= DojoCatalog.MIN_FIGHT_DAMAGE
-                && db >= DojoCatalog.MIN_FIGHT_DAMAGE;
+        boolean counted = countedRule(how, dur, da, db);
         String pair = b.a.compareTo(b.b) < 0 ? b.a + "|" + b.b : b.b + "|" + b.a;
         // Two separate cooldowns: ranked credit (only ranked spars set it) and host / training points.
         Long lastRanked = PAIR.get("ranked|" + pair);

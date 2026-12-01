@@ -827,6 +827,17 @@ public final class DojoRankings {
         return previousMemberLinesForKey(key, "Previous members");
     }
 
+    /**
+     * 4.8.8 (B2): players who left the dojo whose master is {@code masterUuid}, with their season contribution (the
+     * Dojo screen's Previous members page, for the dojo the Dojo pages show).
+     */
+    public static List<String> previousMemberLinesOf(String masterUuid) {
+        if (masterUuid == null || masterUuid.isBlank()) {
+            return guidance("Previous members", "Join a dojo to see who left it.", "Browse dojos from Dojo Home.");
+        }
+        return previousMemberLinesForKey(masterUuid.trim().toLowerCase(Locale.ROOT), "Previous members");
+    }
+
     /** Players who left the dojo the player owns, with their season contribution. */
     public static List<String> ownedDojoPreviousMemberLines(ServerPlayer player) {
         String key = selfKey(player);

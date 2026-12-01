@@ -206,6 +206,12 @@ public final class DifficultyEvents {
     @SubscribeEvent
     public void onServerStopping(ServerStoppingEvent event) {
         DragonBallRespawn.reset();
+        try {
+            // 4.8.8 (A): running practice spars end (no count) and their shadows go before the world saves.
+            com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.onServerStopping();
+        } catch (Throwable t) {
+            AdaptiveDifficultyMod.LOGGER.warn("[{}] practice spar stop: {}", AdaptiveDifficultyMod.MOD_ID, t.toString());
+        }
         // Never throw from stop handlers — a hot-swapped LM jar can split classloaders and
         // abort shutdown while players are still flushed to disk (invalid playerdata).
         try {
@@ -345,6 +351,19 @@ public final class DifficultyEvents {
      * <p>Silent while at cap — chat spam during combat/mining was unusable.
      * Over-cap buy attempts still tip via {@link #onStatChange}.
      */
+    /**
+     * 4.8.8 (A): a practice spar pays no TP. DMZ's TP gain carries no source, so while a player is in a practice spar
+     * every TP gain is zeroed (hitting the shadow paid about 2 TP a hit on the rig). Lowest priority: nothing adds it
+     * back after this.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onPracticeTpGain(DMZEvent.TPGainEvent event) {
+        if (event != null && event.getTpGain() > 0 && event.getPlayer() != null
+                && com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.active(event.getPlayer().m_20148_())) {
+            event.setTpGain(0);
+        }
+    }
+
     @SubscribeEvent
     public void onTpGain(DMZEvent.TPGainEvent event) {
         if (event == null || event.getTpGain() <= 0) {
@@ -473,6 +492,8 @@ public final class DifficultyEvents {
             // 4.7.64: the spar board is session-only.
             com.dbzlegacy.adaptivedifficulty.sparring.SparBoard.onLogout(player.m_20148_());
             com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.onLogout(player.m_20148_());
+            // 4.8.8 (A): a practice spar ends as a disconnect (no count) and its shadow goes.
+            com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.onLogout(player);
             com.dbzlegacy.adaptivedifficulty.data.ChangelogNotice.onLogout(player);
             com.dbzlegacy.adaptivedifficulty.rival.ProvingGroundsBar.onLogout(player);
             com.dbzlegacy.adaptivedifficulty.util.TpBossNotify.onLogout(player);
@@ -635,7 +656,15 @@ public final class DifficultyEvents {
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onLivingJoin(EntityJoinLevelEvent event) {
-        if (SystemGate.isDisabled() || event.getLevel().m_5776_()) {
+        if (event.getLevel().m_5776_()) {
+            return;
+        }
+        // 4.8.8 (A): a practice shadow no running practice owns (left by a crash or a restart) never comes back.
+        if (com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.rejectStray(event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
+        if (SystemGate.isDisabled()) {
             return;
         }
         // Viper's Call right-click venom cloud: 10 seconds at most.
@@ -780,6 +809,10 @@ public final class DifficultyEvents {
         safePulse("mob-scaling", () -> BehaviorScheduler.pulse(server, tick));
         safePulse("rival", () -> RivalSystem.pulse(server, tick));
         safePulse("sparring", () -> SparringSystem.pulse(server, tick));
+        if (tick % 5 == 0) {
+            // 4.8.8 (A): practice spars (ring, the shadow's target, the activity graces, the clock), 4x a second.
+            safePulse("practice-spars", () -> com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.pulse(server));
+        }
         // 4.7.68: dojo halls go up a little every tick (a time budget per tick, DMZ's grounds pattern).
         safePulse("dojo-builder", com.dbzlegacy.adaptivedifficulty.dojo.DojoPlacer::tick);
         if (tick % 20 == 0) {
@@ -1209,6 +1242,14 @@ public final class DifficultyEvents {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onSparLethalDamage(LivingDamageEvent event) {
+        // 4.8.8 (A): a hit between a practice player and their shadow counts for its side; a lethal one is a KO.
+        if (event.getEntity() != null && !event.getEntity().m_9236_().f_46443_) {
+            float practice = com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.onDamage(event.getEntity(),
+                    event.getSource(), event.getAmount());
+            if (practice != event.getAmount()) {
+                event.setAmount(practice);
+            }
+        }
         if (event.getEntity() instanceof ServerPlayer victim && event.getSource() != null
                 && event.getSource().m_7639_() instanceof ServerPlayer attacker) {
             // 4.7.68: a war bout counts damage for the timeout and turns a lethal blow into a KO.
@@ -1269,8 +1310,26 @@ public final class DifficultyEvents {
         }
     }
 
+    /** 4.8.8 (A): a practice player and their shadow only trade hits with each other. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onPracticeAttack(LivingAttackEvent event) {
+        if (event.getEntity() == null || event.getEntity().m_9236_().f_46443_) {
+            return;
+        }
+        Entity causing = event.getSource() == null ? null : event.getSource().m_7639_();
+        if (com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.blocks(event.getEntity(), causing)) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onSparLethalDeath(LivingDeathEvent event) {
+        // 4.8.8 (A): a practice player or shadow killed by the other is held at 1 HP: the KO ends the practice.
+        if (event.getEntity() != null && !event.getEntity().m_9236_().f_46443_
+                && com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.catchDeath(event.getEntity(), event.getSource())) {
+            event.setCanceled(true);
+            return;
+        }
         if (event.getEntity() instanceof ServerPlayer warVictim && !warVictim.m_9236_().f_46443_
                 && event.getSource() != null && event.getSource().m_7639_() instanceof ServerPlayer warAttacker
                 && com.dbzlegacy.adaptivedifficulty.dojo.DojoWar.inBoutTogether(warVictim, warAttacker)) {

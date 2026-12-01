@@ -1186,7 +1186,8 @@ def main() -> int:
     if "admin|Staff Admin" in spar_home_body:
         errors.append("UltraSparScreens.openHome must not use the default Staff Admin button")
     # 4.7.84 (X7): one TP chat setting per system, named for what it sets.
-    if "settings|Spar TP chat" not in spar_home_body:
+    # 4.8.8 (A): placed directly so Staff Admin can share its row (Home stays within 300 px).
+    if "settings|Spar TP chat" not in spar_home_body and '"page:settings", "Spar TP chat"' not in spar_home_body:
         errors.append("UltraSparScreens.openHome must offer Spar TP chat")
     if "settings|Chat settings" in spar_home_body:
         errors.append("UltraSparScreens.openHome must not label TP Chat as Chat settings")
@@ -1219,31 +1220,12 @@ def main() -> int:
     )
     hof_body = hof_m.group(0) if hof_m else ""
     del hof_body
-    dojo_m = re.search(
-        r"private static void openDojo\b.*?^\s*private static void ",
-        spar_home,
-        re.S | re.M,
-    )
-    dojo_body = dojo_m.group(0) if dojo_m else ""
-    if "dojo_hof|Hall of Chosen" in dojo_body:
-        errors.append("UltraSparScreens Dojo tab must not duplicate Hall of Chosen")
-    if "dojo_members|Dojo members" not in dojo_body:
-        errors.append("UltraSparScreens Dojo tab must offer Dojo members")
-    if "mentor|Masters & Disciples" not in dojo_body:
-        errors.append("UltraSparScreens Dojo tab must offer Masters & Disciples")
-    members_m = re.search(
-        r"private static void openDojoMembers\b.*?^\s*private static void ",
-        spar_home,
-        re.S | re.M,
-    )
-    members_body = members_m.group(0) if members_m else ""
-    if "Your dojo" not in members_body or "Your mentor's dojo" not in members_body:
-        errors.append("UltraSparScreens Dojo members must toggle your dojo and your mentor's dojo")
-    if "page:mentor" in members_body or "Actions" in members_body:
-        errors.append(
-            "UltraSparScreens Dojo members must not duplicate Actions "
-            "(Actions stays on the Dojo tab)"
-        )
+    # 4.8.8 (B2): the old roster (openDojo) and "Dojo members" toggle page (openDojoMembers) are gone; the one Members
+    # page and Previous members live in UltraDojoScreens.
+    if "private static void openDojo(" in spar_home or "private static void openDojoMembers(" in spar_home:
+        errors.append("UltraSparScreens must not keep the old roster / Dojo members pages (4.8.8: one Members page)")
+    if "dojo_members|Dojo members" in spar_home:
+        errors.append("UltraSparScreens must not link the old Dojo members page")
     if 'dojo|Home' in spar_home:
         errors.append("UltraSparScreens Dojo tab must not keep a Home button")
     if "§8??" in (ULTRA.parent / "SparGuiApi.java").read_text(encoding="utf-8"):

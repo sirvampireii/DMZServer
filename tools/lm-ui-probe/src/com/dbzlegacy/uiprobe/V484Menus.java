@@ -492,7 +492,9 @@ public final class V484Menus {
                 continue;
             }
             int by = arr.get(i).getAsJsonObject().get("y").getAsInt();
-            boolean trophies = bare(arr.get(i).getAsJsonObject().get("id").getAsString()).equals("page:dojo_trophies");
+            String bid = bare(arr.get(i).getAsJsonObject().get("id").getAsString());
+            // 4.8.8 (B3): on Home the guide replay sits in the middle of the last row, between Your dojos and Trophies.
+            boolean trophies = bid.equals("page:dojo_trophies") || bid.equals("page:spar_guide");
             if (by == y && !trophies) {
                 return "shares its row";
             }
@@ -519,8 +521,8 @@ public final class V484Menus {
         // N1: a disciple founds their own dojo; the bond stays.
         GuiOpenPacket home = last(open(s, "home"));
         String[] found = button(home, "page:found");
-        line(note, "NAV", "a disciple's Home offers Found your own dojo", found != null
-                && found[1].contains("Found your own dojo"), buttons(home));
+        line(note, "NAV", "a disciple's Home offers Found a dojo (free) (4.8.8 label)", found != null
+                && found[1].contains("Found a dojo (free)"), buttons(home));
         int grant = DojoService.foundingGrant(store.players.get(su), store.dojos.containsKey(su));
         typed(s, "dojo_found_name", "V484 Pupil Hall");
         act(s, "dojo_found_style", "KI");
@@ -707,22 +709,22 @@ public final class V484Menus {
         d.elites.clear();
 
         GuiOpenPacket members = shot(player, player, keep, "members", () -> open(player, "dojo_members"));
-        String[] nameA = button(members, "page:dojo_promote_ask:" + au);
-        String[] viewA = button(members, "page:dojo_member:" + au);
-        line(note, "PROMOTE", "a disciple's name asks to make them an elite; View opens their page",
-                nameA != null && nameA[1].contains("V484Alder") && viewA != null && "View".equals(viewA[1]),
+        // 4.8.8 (B1): a name opens the member page (no View button, no promote control on the list).
+        String[] nameA = button(members, "page:dojo_member:" + au);
+        line(note, "PROMOTE", "a disciple's name opens their page (4.8.8: no separate View button)",
+                nameA != null && nameA[1].contains("V484Alder") && button(members, "label=View") == null,
                 buttons(members));
         line(note, "PROMOTE", "no Make elite side button and no promote action on the list",
                 button(members, "do:dojo_promote") == null && button(members, "label=Make elite") == null
-                        && has(members, "Tap a name to make them an elite"), "");
+                        && button(members, "page:dojo_promote_ask:") == null
+                        && has(members, "Tap a name to open their page"), "");
 
         GuiOpenPacket blocked = shot(player, player, keep, "promote ask 3-day rule",
                 () -> open(player, "dojo_promote_ask:" + bu));
         String[] lockB = button(blocked, "label=Make elite - not yet");
         line(note, "PROMOTE", "the 3-day rule shows on the page before the click, confirm dim",
                 blocked != null && has(blocked, "can be an elite in") && lockB != null && "dim".equals(lockB[2])
-                        && button(blocked, "do:dojo_promote_list") == null
-                        && button(blocked, "page:dojo_member:" + bu) != null, blocked == null ? "no page" : buttons(blocked));
+                        && button(blocked, "do:dojo_promote_list") == null, blocked == null ? "no page" : buttons(blocked));
         GuiOpenPacket refused = last(act(player, "dojo_promote_list", bu));
         line(note, "PROMOTE", "a refused promote stays on the page with the reason inline", !d.elites.contains(bu)
                 && refused != null && ("dojo_promote_ask:" + bu).equals(refused.pageId()) && has(refused, "can be an elite in"),
@@ -732,16 +734,18 @@ public final class V484Menus {
         String[] yes = button(ask, "do:dojo_promote_list:" + au);
         line(note, "PROMOTE", "the confirm page says what an elite can do and asks first",
                 ask != null && has(ask, "Make V484Alder an elite?") && has(ask, "declare wars") && yes != null
-                        && yes[1].contains("Yes, make elite") && !d.elites.contains(au), ask == null ? "no page" : buttons(ask));
+                        && yes[1].contains("Make elite") && !d.elites.contains(au), ask == null ? "no page" : buttons(ask));
         GuiOpenPacket done = last(act(player, "dojo_promote_list", au));
-        line(note, "PROMOTE", "confirming makes them an elite and returns to Members with the result",
-                d.elites.contains(au) && done != null && "dojo_members".equals(done.pageId()) && has(done, "is now an elite"),
+        // 4.8.8 (B1): back where the tap happened, the member page (its Make elite opens the confirm).
+        line(note, "PROMOTE", "confirming makes them an elite and returns to their member page with the result",
+                d.elites.contains(au) && done != null && ("dojo_member:" + au).equals(done.pageId())
+                        && has(done, "is now an elite"),
                 done == null ? "no page" : done.pageId());
         act(player, "dojo_promote_list", cu);
         GuiOpenPacket two = shot(player, player, keep, "members with two elites", () -> open(player, "dojo_members"));
-        String[] stepA = button(two, "do:dojo_demote:" + au);
-        line(note, "PROMOTE", "an elite's row: name opens their page, Step down stays",
-                stepA != null && stepA[1].contains("Step down") && button(two, "page:dojo_member:" + au) != null
+        // 4.8.8 (B1): Step down left the row; it stays on the member page.
+        line(note, "PROMOTE", "an elite's row: name opens their page, no Step down on the row",
+                button(two, "do:dojo_demote:" + au) == null && button(two, "page:dojo_member:" + au) != null
                         && button(two, "page:dojo_promote_ask:" + au) == null, buttons(two));
         GuiOpenPacket max = shot(player, player, keep, "promote ask two elites", () -> open(player, "dojo_promote_ask:" + eu));
         String[] lockE = button(max, "label=Make elite - 2 already");
@@ -759,11 +763,12 @@ public final class V484Menus {
 
         // View: the member page, with its own Make elite and war rights.
         GuiOpenPacket view = last(open(player, "dojo_member:" + eu));
-        line(note, "PROMOTE", "View opens the member page; its own Make elite stays", view != null
-                && ("dojo_member:" + eu).equals(view.pageId()) && button(view, "label=Make elite") != null
+        line(note, "PROMOTE", "the member page's Make elite opens the confirm (4.8.8)", view != null
+                && ("dojo_member:" + eu).equals(view.pageId()) && button(view, "page:dojo_promote_ask:" + eu) != null
                 && has(view, "War rights"), view == null ? "no page" : buttons(view));
         GuiOpenPacket elitePage = last(open(player, "dojo_member:" + au));
-        line(note, "PROMOTE", "an elite's member page keeps war rights", button(elitePage, "do:dojo_warrights:" + au) != null,
+        line(note, "PROMOTE", "an elite's member page keeps war rights and Step down",
+                button(elitePage, "do:dojo_warrights:" + au) != null && button(elitePage, "do:dojo_demote:" + au) != null,
                 "");
 
         // Step down still works.
@@ -775,7 +780,7 @@ public final class V484Menus {
             bond(player, fake(player, n, fakes), 0L);
         }
         GuiOpenPacket full = last(open(player, "dojo_members"));
-        line(note, "PROMOTE", "a full Members page (4 rows and the pager) keeps name + View rows", full != null
-                && button(full, "label=Next") != null && button(full, "label=View") != null, full == null ? "" : buttons(full));
+        line(note, "PROMOTE", "a full Members page (names two a row and the pager)", full != null
+                && button(full, "label=Next") != null && button(full, "page:dojo_member:") != null, full == null ? "" : buttons(full));
     }
 }
