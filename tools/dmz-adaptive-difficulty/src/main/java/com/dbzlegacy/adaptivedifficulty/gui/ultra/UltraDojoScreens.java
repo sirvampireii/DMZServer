@@ -1864,23 +1864,29 @@ public final class UltraDojoScreens {
             boolean ours = signup.fromDojo.equals(d.masterUuid);
             String vs = ours ? signup.toName : signup.fromName;
             spec.line(UltraStyle.header("War starting!"))
-                    .line(UltraStyle.VALUE + d.name + " vs " + vs + UltraStyle.LABEL + " - "
+                    // 4.8.8: "vs Them - bracket. Sign-up closes in 0:50." on one line (the page fits 300 px).
+                    .line(UltraStyle.VALUE + "vs " + vs + UltraStyle.LABEL + " - "
                             + ("GAUNTLET".equals(signup.format) ? "gauntlet" : "bracket") + ". Sign-up closes in "
                             + BoardSpar.clock(DojoWar.signupLeftMs(signup.id)) + ".")
+                    // 4.8.8: one line (the page fits 300 px with the card, a past war and Your dojos).
                     .line(UltraStyle.LABEL + "Signed up: " + DojoWar.signedCount(signup.id, d.masterUuid)
-                            + " from your dojo, " + DojoWar.signedCount(signup.id, ours ? signup.toDojo : signup.fromDojo)
-                            + " from theirs. With one fighter each it's a single bout; with none it's called off.");
+                            + " yours, " + DojoWar.signedCount(signup.id, ours ? signup.toDojo : signup.fromDojo)
+                            + " theirs. None at all calls it off.");
         }
-        spec.line(UltraStyle.labelValue("Record", d.warWins + " won, " + d.warLosses + " lost") + UltraStyle.LABEL
-                + " - a war is a knockout tournament between two dojos, won bout by bout by KO or ring-out.");
+        // 4.8.8: what a war is only while the page lists no war (the record alone keeps the page in 300 px).
+        List<DojoStore.WarRecord> listed = DojoWar.warsOf(d.masterUuid);
+        spec.line(UltraStyle.labelValue("Record", d.warWins + " won, " + d.warLosses + " lost") + (signup == null
+                && listed.isEmpty() ? UltraStyle.LABEL + " - a war is a knockout tournament between two dojos, won bout"
+                + " by bout by KO or ring-out." : ""));
         // GuiKit 4.7.81: the buttons carry short action labels (a 24-character dojo name cut "Accept vs ..."), so the
         // open wars are named in lines, in the same order as their button rows. 4.7.84: at most 2 open wars and 3 past.
         List<DojoStore.WarRecord> wars = DojoWar.warsOf(d.masterUuid);
         List<DojoStore.WarRecord> open = new ArrayList<>();
         List<DojoStore.WarRecord> past = new ArrayList<>();
-        // With the sign-up card on top, one open war and two past wars, so the page stays within its height.
+        // With the sign-up card on top, one open war and one past war (4.8.8: was two; with Your dojos the page went
+        // past 300 px), so the page stays within its height.
         int openCap = signup == null ? 2 : 1;
-        int pastCap = signup == null ? 3 : 2;
+        int pastCap = signup == null ? 3 : 1;
         for (DojoStore.WarRecord w : wars) {
             if (signup != null && w.id.equals(signup.id)) {
                 continue;                                   // the card above shows it
@@ -1900,8 +1906,11 @@ public final class UltraDojoScreens {
             spec.line(UltraStyle.header("Past wars"));
             int i = 0;
             for (DojoStore.WarRecord w : past) {
-                spec.line(UltraStyle.VALUE + (++i) + ". " + w.fromName + " vs " + w.toName + UltraStyle.LABEL + " - "
-                        + warStatus(w));
+                // 4.8.8: one line a war: "1. vs Other Hall - won 2-1" (the score from this dojo's side).
+                boolean ours = w.fromDojo.equals(d.masterUuid);
+                spec.line(UltraStyle.VALUE + (++i) + ". vs " + (ours ? w.toName : w.fromName) + UltraStyle.LABEL + " - "
+                        + ("DONE".equals(w.status) ? (d.masterUuid.equals(w.winnerDojo) ? "won " : "lost ")
+                        + (ours ? w.fromScore + "-" + w.toScore : w.toScore + "-" + w.fromScore) : warStatus(w)));
             }
         }
         if (!manage) {

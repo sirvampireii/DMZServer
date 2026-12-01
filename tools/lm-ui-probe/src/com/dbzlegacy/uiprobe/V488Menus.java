@@ -340,8 +340,9 @@ public final class V488Menus {
         GuiOpenPacket coins = shot(p, "wager coins", () -> open(p, "board_wager_coins"));
         GuiOpenPacket points = last(open(p, "board_wager_points"));
         ServerPlayer w = fake(p, "V488Wager", fakes);
-        dojo(w, "V488 Wager Hall", "STRIKE");
-        BoardSpar.setDraft(w.m_20148_(), false, 1);
+        dojo(w, "V488 Wager Hall", "STRIKE").points = 50;
+        // A Dojo Points wager (the stand-in carries no coins): the first point step.
+        BoardSpar.setDraft(w.m_20148_(), false, DojoCatalog.COIN_STEPS.length + 1);
         String wp = BoardSpar.apply(w, BoardSpar.ACT_POST, "");
         GuiOpenPacket accept = shot(p, "accept ask", () -> open(p, "board_accept:" + w.m_20148_()));
         String rules = "The winner takes both";
@@ -362,7 +363,7 @@ public final class V488Menus {
         GuiOpenPacket ccoins = last(open(p, "board_wager_coins:pick_challenge"));
         String[] c1 = button(ccoins, "do:board_wager_set:1:pick_challenge");
         line(note, "B4", "the challenge page has a Wager button beside Kind and Wants; its wager pages carry the page",
-                wb != null && wb[1].startsWith("Wager - none") && sameRow(ch, "page:board_wager:", "board_mode")
+                wb != null && wb[1].startsWith("Wager - none") && sameRow(ch, "page:board_wager:", "label=Kind - ")
                         && sameRow(ch, "page:board_wager:", "board_want") && cw != null
                         && "board_wager:pick_challenge".equals(cw.pageId()) && has(cw, "Your next challenge")
                         && cc != null && cn != null && c1 != null, lbl(wb) + " | " + buttons(cw));
@@ -420,7 +421,8 @@ public final class V488Menus {
             int top = Integer.MAX_VALUE;
             for (JsonElement el : JsonParser.parseString(home == null ? "[]" : home.buttonsJson()).getAsJsonArray()) {
                 JsonObject o = el.getAsJsonObject();
-                if (!bare(o.get("id").getAsString()).startsWith("nav:")) {
+                String bid = bare(o.get("id").getAsString());
+                if (!bid.startsWith("nav:") && !bid.startsWith("tab:")) {
                     int y = o.get("y").getAsInt();
                     int xx = o.get("x").getAsInt();
                     if (y < top || (y == top && xx < left)) {
