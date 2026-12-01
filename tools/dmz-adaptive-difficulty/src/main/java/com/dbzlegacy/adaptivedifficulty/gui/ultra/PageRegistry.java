@@ -166,6 +166,10 @@ public final class PageRegistry {
         p("spar", "board_wager", "Wager", "spar|board_post", "stake bet coins points");
         p("spar", "board_wager_coins", "Wager Ancient Coins", "spar|board_wager", "stake coins");
         p("spar", "board_wager_points", "Wager Dojo Points", "spar|board_wager", "stake points");
+        // 4.8.8 (B4): the same wager pages opened from the challenge page (board_wager:pick_challenge, ...).
+        item("spar", "board_wager:**", "Wager", "spar|pick_challenge");
+        item("spar", "board_wager_coins:**", "Wager Ancient Coins", "spar|board_wager");
+        item("spar", "board_wager_points:**", "Wager Dojo Points", "spar|board_wager");
         item("spar", "board_accept:**", "Accept a spar", "spar|sparboard");
         p("spar", "pick_challenge", "Challenge a player", "spar|sparboard");
         item("spar", "pick_challenge:**", "Challenge a player", "spar|sparboard");
@@ -229,8 +233,8 @@ public final class PageRegistry {
         item("dojo", "dojo_hof", "Hall of Chosen", "dojo|dojo_wars");
         p("dojo", "dojo_list", "Dojo leaderboard", "dojo|dojo_wars", "browse dojos ranking clout top join ask master");
         item("dojo", "dojo_list:**", "Dojo leaderboard", "dojo|dojo_wars");
-        p("dojo", "dojo_list_wars", "Dojo leaderboard - war wins", "dojo|dojo_wars", "war wins ranking top dojos");
-        item("dojo", "dojo_list_wars:**", "Dojo leaderboard - war wins", "dojo|dojo_wars");
+        p("dojo", "dojo_list_wars", "Dojos by war wins", "dojo|dojo_wars", "war wins ranking top dojos leaderboard");
+        item("dojo", "dojo_list_wars:**", "Dojos by war wins", "dojo|dojo_wars");
         // 4.7.84 (DJ-3): a list row opens the dojo's profile, which has "Ask to join".
         item("dojo", "dojo_view:**", "Dojo profile", "dojo|dojo_list");
         item("dojo", "dojo_join_ask:**", "Ask to join", "dojo|dojo_list");
@@ -241,6 +245,7 @@ public final class PageRegistry {
         item("dojo", "dojo_members:**", "Members", "dojo|home");
         item("dojo", "dojo_member:**", "Member", "dojo|dojo_members");
         // 4.8.4 (I): tapping a disciple's name on Members asks to make them an elite.
+        // 4.8.8 (B1): opened by Make elite on the member page.
         item("dojo", "dojo_promote_ask:**", "Make elite", "dojo|dojo_members");
         // 4.8.4 (N1): a disciple reopens their closed dojo from their master's dojo Home.
         item("dojo", "dojo_reopen_ask", "Reopen dojo", "dojo|home");
@@ -249,12 +254,9 @@ public final class PageRegistry {
         item("dojo", "dojo_elites", "Members", "dojo|home");
         item("dojo", "dojo_close", "Close dojo", "dojo|home");
         item("dojo", "dojo_roster", "Members", "dojo|home");
-        // 4.7.85: an old link (the one Members page replaced it in 4.7.84); kept routable, not a page of its own.
-        item("dojo", "dojo_members_own", "Dojo members", "dojo|dojo_members");
-        item("dojo", "dojo_members_*", "Dojo members", "dojo|dojo_members");
-        p("dojo", "dojo_previous_members_own", "Previous members", "dojo|dojo_members", "left");
-        item("dojo", "dojo_previous_members", "Previous members", "dojo|dojo_members");
-        item("dojo", "dojo_previous_members_*", "Previous members", "dojo|dojo_members");
+        // 4.8.8 (B2): the old "Dojo members" toggle page and its search entries are gone (its ids open Members);
+        // Previous members is the viewed dojo's page under Members.
+        p("dojo", "dojo_previous_members", "Previous members", "dojo|dojo_members", "left former members who left");
         p("dojo", "mentor", "Masters & Disciples", "dojo|home", "master apprentice");
         p("dojo", "pick_apprentice", "Recruit", "dojo|mentor");
         item("dojo", "pick_apprentice:**", "Recruit", "dojo|mentor");
@@ -381,6 +383,8 @@ public final class PageRegistry {
         // ---- 4.7.84 (N4) short titles for Back labels: the full title does not fit "Back to ..." on a footer.
         shortTitle("spar", "board_wager_coins", "Coin wager");
         shortTitle("spar", "board_wager_points", "Points wager");
+        shortTitle("spar", "board_wager_coins:**", "Coin wager");
+        shortTitle("spar", "board_wager_points:**", "Points wager");
         shortTitle("spar", "pick_challenge", "Challenge");
         shortTitle("spar", "pick_challenge:**", "Challenge");
         shortTitle("spar", "admin", "Staff tools");

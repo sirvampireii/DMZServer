@@ -162,7 +162,9 @@ public final class SparringTutorial {
             case 2 -> new Step("Your first spar",
                     "Post on the board, or challenge one player. Four choices on the post:",
                     new String[][] {
-                            {"Kind:", "friendly or ranked (dim until the gate opens)."},
+                            // 4.8.8 (B6): the gate in words (the row fits one line: 57 characters)
+                            {"Kind:", "friendly, or ranked after "
+                                    + count(gate, "counted friendly spar", "counted friendly spars") + "."},
                             {"Wager:", "optional, coins or Dojo Points. Winner takes both."},
                             {"Looking for:", "TP, Potential Unlock (friendly) or anything."},
                             {"Accepting:", "check the kind and stake. You match the wager."}},

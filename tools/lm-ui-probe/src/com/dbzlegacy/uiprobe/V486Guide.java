@@ -214,8 +214,11 @@ public final class V486Guide {
         line(note, "DONE", "Sparring Home has How sparring works beside Open the Spar Board",
                 action(a, "page:spar_guide", "How sparring works") && sameRow(a, "page:spar_guide", "page:sparboard"),
                 buttons(a));
-        line(note, "DONE", "Dojo Home (no dojo) has How sparring and dojos work beside Found a dojo",
-                action(b, "page:spar_guide", "How sparring and dojos work"), buttons(b));
+        // 4.8.8 (B3): one label, "How sparring works"; on Dojo Home the last row's middle cell.
+        line(note, "DONE", "Dojo Home (no dojo) has How sparring works in the last row, between Browse dojos and Masters"
+                        + " & Disciples",
+                action(b, "page:spar_guide", "How sparring works") && sameRow(b, "page:spar_guide", "page:dojo_list")
+                        && sameRow(b, "page:spar_guide", "page:mentor"), buttons(b));
     }
 
     /** Replay from either Home opens Step 1 and never clears the mark; the guide ids replay every step. */
@@ -227,7 +230,7 @@ public final class V486Guide {
                 isStep(a, 1) && SparringTutorial.done(p) && sparHome(a2), page(a) + " " + page(a2));
         GuiOpenPacket b = last(click(p, "dojo", "home", "page:spar_guide"));
         GuiOpenPacket b2 = last(open(p, "dojo", "main"));
-        line(note, "REPLAY", "How sparring and dojos work opens Step 1, still done; Dojo Home stays Home after",
+        line(note, "REPLAY", "How sparring works (Dojo Home) opens Step 1, still done; Dojo Home stays Home after",
                 isStep(b, 1) && SparringTutorial.done(p) && dojoHome(b2), page(b) + " " + page(b2));
         GuiOpenPacket s2 = last(open(p, "spar", "spar_guide_first"));
         GuiOpenPacket s3 = last(open(p, "spar", "spar_guide_ring"));
@@ -279,8 +282,8 @@ public final class V486Guide {
         dojo(p, "Guide Probe Dojo");
         DojoService.clearView(p.m_20148_());
         GuiOpenPacket a = shot(p, keep, "dojo home one dojo", () -> open(p, "dojo", "home"));
-        line(note, "DONE", "Dojo Home (own dojo) has How sparring and dojos work in the last row, beside Trophies",
-                dojoHome(a) && action(a, "page:spar_guide", "How sparring and dojos work")
+        line(note, "DONE", "Dojo Home (own dojo) has How sparring works in the last row, beside Trophies",
+                dojoHome(a) && action(a, "page:spar_guide", "How sparring works")
                         && sameRow(a, "page:spar_guide", "page:dojo_trophies"),
                 buttons(a));
         ServerPlayer f = fake(p, "GuideMaster", fakes);
@@ -290,21 +293,22 @@ public final class V486Guide {
         // The master's free banner pick holds the third cell of the middle row until it is made; pick one first.
         DojoStore.Dojo mineD = DojoStore.get().dojos.get(p.m_20148_().toString());
         GuiOpenPacket pick = last(open(p, "dojo", "home"));
+        // 4.8.8 (B3): the guide replay keeps the last row's middle cell in every state.
         line(note, "DONE", "Dojo Home in two dojos, free banner pick still open: Pick a banner keeps its cell, Your dojos"
-                        + " its place (the guide replays from Sparring Home)",
+                        + " its place, the guide the last row's middle cell",
                 aff > 1 && dojoHomeAny(pick) && action(pick, "page:dojo_mine", "Your dojos")
-                        && action(pick, "page:dojo_banner", "Pick a banner") && find(pick, "page:spar_guide", null) == null,
+                        && action(pick, "page:dojo_banner", "Pick a banner")
+                        && sameRow(pick, "page:spar_guide", "page:dojo_mine"),
                 buttons(pick));
         if (mineD != null) {
             mineD.bannerBase = "minecraft:white_banner";
         }
         GuiOpenPacket b = shot(p, keep, "dojo home two dojos", () -> open(p, "dojo", "home"));
         JsonObject replay = find(b, "page:spar_guide", "How");
-        line(note, "DONE", "Dojo Home in two dojos keeps Your dojos in the last row and puts the guide replay in the free"
-                        + " third cell of the row above (no extra row)",
+        line(note, "DONE", "Dojo Home in two dojos: last row Your dojos | How sparring works | Trophies (no extra row)",
                 aff > 1 && dojoHomeAny(b) && action(b, "page:dojo_mine", "Your dojos") && replay != null
-                        && !sameRow(b, "page:spar_guide", "page:dojo_mine")
-                        && sameRow(b, "page:spar_guide", "page:dojo_settings"),
+                        && sameRow(b, "page:spar_guide", "page:dojo_mine")
+                        && sameRow(b, "page:spar_guide", "page:dojo_trophies"),
                 "affiliations=" + aff + " " + buttons(b));
     }
 
@@ -383,7 +387,7 @@ public final class V486Guide {
 
     private static boolean dojoHome(GuiOpenPacket p) {
         return p != null && "dojo".equals(p.screenId()) && "home".equals(p.pageId())
-                && has(p, "How sparring and dojos work") && !has(p, "Skip guide");
+                && has(p, "How sparring works") && !has(p, "Skip guide");
     }
 
     /** Dojo Home without the replay-label requirement (the 2+ dojo layout shortens or omits it). */
