@@ -1,0 +1,8 @@
+blocks 24 pages 4 classes {'NativeMenuScreen': 24}
+1080p-gs2: pages=4 native-size=4 scaled=0 min-scale=1.000 scrolling=0
+1080p-gs3: pages=4 native-size=4 scaled=0 min-scale=1.000 scrolling=0
+1080p-gs4: pages=4 native-size=2 scaled=2 min-scale=0.874 scrolling=0
+expected KaiPath fallback: []
+no layout problems
+1080p-gs3 scrolling pages: []
+1080p-gs4 scrolling pages: []

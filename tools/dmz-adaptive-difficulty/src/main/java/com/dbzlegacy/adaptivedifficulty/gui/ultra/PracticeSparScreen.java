@@ -22,6 +22,9 @@ public final class PracticeSparScreen {
     /** Sparring Home's page button for the practice page ({@link UltraPickHelper#placePageButtons} pair). */
     public static final String HOME_BUTTON = PAGE + "|Practice spar";
 
+    /** 4.8.9: the practice page's line about the shadow that can't be knocked out. */
+    public static final String SHADOW_STAYS_UP = "Your shadow won't go down. Spar it until the 5-minute clock runs out.";
+
     /** Four cells on one row: 80 px buttons, 78 px apart on the 350-wide grid (the menu reflows it to 426). */
     private static final int COL4_W = UltraStyle.BTN_MIN_W;
     private static final int COL4_STEP = 78;
@@ -80,6 +83,7 @@ public final class PracticeSparScreen {
                     - (System.currentTimeMillis() - running.startAt);
             spec.line(UltraStyle.VALUE + "You're fighting your shadow at " + running.share + "%.");
             spec.line(UltraStyle.labelValue("Time left", BoardSpar.clock(Math.max(0L, left))));
+            spec.line(UltraStyle.LABEL + SHADOW_STAYS_UP);
             spec.line(UltraStyle.labelValue("Damage", "you " + (long) running.playerDmg + ", shadow "
                     + (long) running.dummyDmg));
             spec.buttonsAfterLines();
@@ -92,8 +96,9 @@ public final class PracticeSparScreen {
         int share = PracticeSpar.share(player.m_20148_());
         boolean dojo = DojoService.dojoOf(player) != null;
         spec.line(UltraStyle.LABEL + "Fight a shadow copy of yourself in your dojo's ring. No other player needed.");
-        spec.line(UltraStyle.LABEL + "It counts toward ranked like a friendly spar: 1 minute, then a KO, ring-out or"
-                + " the clock, with hits both ways.");
+        // 4.8.9: the shadow can't go down, so a counted practice runs to the clock.
+        spec.line(UltraStyle.LABEL + SHADOW_STAYS_UP);
+        spec.line(UltraStyle.LABEL + "With hits both ways, it counts toward ranked like a friendly spar.");
         spec.line(UltraStyle.LABEL + "No TP or Potential Unlock from practice.");
         spec.line(PracticeSpar.gateLine(player.m_20148_()));
         spec.line(UltraStyle.labelValue("Shadow strength", share + "% of yours"));

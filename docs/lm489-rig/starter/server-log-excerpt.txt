@@ -1,0 +1,7 @@
+[02Dec2026 13:52:32.164] [Server thread/INFO] [capsule.loot.StarterLoot/]: playerLogin: giving starters now
+[02Dec2026 13:52:47.121] [Server thread/INFO] [LegacyMechanics/]: [legacymechanics] starter kit already given on another character of LTProbe: set [csg:receivedInventory, capsule:receivedStarter] so it doesn't fire again on slot 0
+[02Dec2026 13:52:47.122] [Server thread/INFO] [capsule.loot.StarterLoot/]: playerLogin: already received starters
+[02Dec2026 13:52:47.602] [Server thread/INFO] [capsule.loot.StarterLoot/]: playerLogin: already received starters
+[02Dec2026 13:52:48.097] [Server thread/INFO] [capsule.loot.StarterLoot/]: playerLogin: giving starters now
+[02Dec2026 13:52:48.305] [Server thread/INFO] [capsule.loot.StarterLoot/]: playerLogin: already received starters
+[02Dec2026 13:52:48.721] [Server thread/INFO] [capsule.loot.StarterLoot/]: playerLogin: giving starters now

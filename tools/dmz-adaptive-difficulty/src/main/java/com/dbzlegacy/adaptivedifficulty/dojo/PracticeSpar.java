@@ -31,9 +31,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
  * summon's penalty is not applied).
  *
  * <p>The bout keeps the board bout's rules: the 15 s first-hit grace, the 6 s exchange and movement grace and the 4 s
- * distance grace ({@link SparringSystem#activityFailure}, {@link SparringSystem#graceMsFor}); a lethal blow is a KO,
- * leaving the dojo is a ring-out, stepping past the ring's edge puts the fighter back, the 5-minute clock is a timeout
- * (more damage wins), and running out of grace ends it as a timeout draw, as a board bout's session does. It counts
+ * distance grace ({@link SparringSystem#activityFailure}, {@link SparringSystem#graceMsFor}); a lethal blow on the
+ * player is a KO (the shadow wins), leaving the dojo is a ring-out, stepping past the ring's edge puts the fighter back,
+ * the 5-minute clock is a timeout (more damage wins), and running out of grace ends it as a timeout draw, as a board
+ * bout's session does. 4.8.9: the shadow can't die. A hit that would kill it heals it to full and the bout goes on, so a
+ * counted practice normally ends on the clock. Its target is locked on its player ({@link #lockedTarget}). It counts
  * by {@link BoardSpar#countedRule}, the board's own rule: a counted practice bout adds one to the player's friendly
  * spar count (the ranked gate), nothing else.
  *
@@ -164,6 +166,29 @@ public final class PracticeSpar {
     // ------------------------------------------------------------------ the rule
 
     /**
+     * 4.8.9: what a hit between a practice player and their shadow does. {@code taken} is the HP it counts for the
+     * hitter's side, {@code apply} the amount that lands, {@code healTo} the HP the victim is set to first (or -1), and
+     * {@code ends} whether the bout ends on it (then {@code outcome} says who won).
+     */
+    public record Hit(float taken, float apply, float healTo, boolean ends, int outcome) {}
+
+    /**
+     * The hit rule. A hit that doesn't kill lands as it is. A lethal hit on the shadow counts its HP for the player,
+     * then heals the shadow to full; the bout goes on. A lethal hit on the player leaves them 1 HP and is a KO: the
+     * shadow wins.
+     */
+    public static Hit hitRule(boolean onShadow, float amount, float hp, float maxHp) {
+        float taken = Math.min(amount, Math.max(0.0f, hp));
+        if (amount < hp) {
+            return new Hit(taken, amount, -1.0f, false, DRAW);
+        }
+        if (onShadow) {
+            return new Hit(taken, 0.0f, Math.max(1.0f, maxHp), false, DRAW);
+        }
+        return new Hit(taken, Math.max(0.0f, hp - 1.0f), -1.0f, true, SHADOW);
+    }
+
+    /**
      * The settlement rule: the board's counted rule, and a counted bout adds one friendly spar. Nothing else: no TP,
      * no PU points, no weekly spar win, no dojo points.
      */
@@ -275,7 +300,8 @@ public final class PracticeSpar {
                 AdaptiveDifficultyMod.MOD_ID, pr.name, share, host.name, arena + 1, (int) pr.dummyMaxHp,
                 (int) pr.dummyMelee, pr.dummyBp);
         return "Practice spar against your shadow at " + share + "% in " + host.name + ", ring " + (arena + 1) + "."
-                + (hadPost ? " Your board post came down." : "") + " KO, ring-out or the 5-minute clock ends it.";
+                + (hadPost ? " Your board post came down." : "") + " Your shadow won't go down. Spar it until the"
+                + " 5-minute clock runs out.";
     }
 
     /**
@@ -369,13 +395,14 @@ public final class PracticeSpar {
 
     /**
      * Every damage event (LivingDamageEvent, final amount): a hit between a practice player and their dummy is counted
-     * for its side and a lethal one is cut to leave 1 HP and ends the bout as a KO. Returns the amount to apply.
+     * for its side. A lethal hit on the dummy heals it to full and the bout goes on; a lethal hit on the player is cut
+     * to leave 1 HP and ends the bout as a KO ({@link #hitRule}). Returns the amount to apply.
      */
     public static float onDamage(LivingEntity victim, DamageSource source, float amount) {
         if (victim == null || source == null || !(amount > 0.0f) || ACTIVE.isEmpty()) {
             return amount;
         }
-        Entity causing = source.m_7639_();
+        Entity causing = attackerOf(source);
         Practice pr;
         boolean playerHit;
         if (victim instanceof ServerPlayer sp && isPair(sp, causing)) {
@@ -391,7 +418,8 @@ public final class PracticeSpar {
             return amount;
         }
         float hp = victim.m_21223_();
-        float taken = Math.min(amount, Math.max(0.0f, hp));
+        Hit hit = hitRule(playerHit, amount, hp, victim.m_21233_());
+        float taken = hit.taken();
         long now = System.currentTimeMillis();
         boolean ki = DmzRewards.isKiDamage(source);
         if (playerHit) {
@@ -403,38 +431,85 @@ public final class PracticeSpar {
             pr.dummyHitAt = now;
             pr.dummyHitKi = ki;
         }
-        if (amount < hp) {
-            return amount;
+        if (hit.healTo() > 0.0f) {
+            // 4.8.9: the shadow can't die; a lethal hit heals it to full and the spar goes on.
+            victim.m_21153_(hit.healTo());
         }
-        queueEnd(pr, playerHit ? PLAYER : SHADOW, "KO");
-        return Math.max(0.0f, hp - 1.0f);
+        if (hit.ends()) {
+            queueEnd(pr, hit.outcome(), "KO");
+        }
+        return hit.apply();
     }
 
     /**
-     * Backstop at LivingDeathEvent: a practice player or dummy killed by the other is held at 1 HP and the bout ends as
-     * a KO. True means the caller cancels the death (no kill reward, no death penalty).
+     * The entity behind a hit: the source's causing entity, or for a projectile with none, the projectile's owner (a
+     * ki blast the dummy fired).
+     */
+    public static Entity attackerOf(DamageSource source) {
+        if (source == null) {
+            return null;
+        }
+        Entity causing = source.m_7639_();
+        if (causing != null) {
+            return causing;
+        }
+        Entity direct = source.m_7640_();
+        if (direct instanceof net.minecraft.world.entity.projectile.Projectile proj && proj.m_19749_() != null) {
+            return proj.m_19749_();
+        }
+        return direct;
+    }
+
+    /**
+     * Backstop at LivingDeathEvent. A practice dummy that would die by any path is healed to full and the bout goes on
+     * (4.8.9: the shadow can't die). A practice player killed by their dummy is held at 1 HP and the bout ends as a KO,
+     * the shadow's win. True means the caller cancels the death (no kill reward, no death penalty).
      */
     public static boolean catchDeath(LivingEntity dead, DamageSource source) {
         if (dead == null || ACTIVE.isEmpty()) {
             return false;
         }
-        Entity causing = source == null ? null : source.m_7639_();
-        Practice pr = null;
-        boolean playerWon = false;
         if (isPracticeDummy(dead)) {
-            pr = ACTIVE.get(ownerOf(dead));
-            playerWon = true;
-        } else if (dead instanceof ServerPlayer sp && isPair(sp, causing)) {
-            pr = ACTIVE.get(sp.m_20148_());
+            Practice pr = ACTIVE.get(ownerOf(dead));
+            if (pr == null) {
+                return false;
+            }
+            // 4.8.9: no end and no KO; the spar continues with the shadow at full HP.
+            dead.m_21153_(Math.max(1.0f, dead.m_21233_()));
+            return true;
         }
+        Entity causing = attackerOf(source);
+        Practice pr = dead instanceof ServerPlayer sp && isPair(sp, causing) ? ACTIVE.get(sp.m_20148_()) : null;
         if (pr == null) {
             return false;
         }
         dead.m_21153_(1.0f);
         if (!pr.settled) {
-            queueEnd(pr, playerWon ? PLAYER : SHADOW, "KO");
+            queueEnd(pr, SHADOW, "KO");
         }
         return true;
+    }
+
+    /**
+     * 4.8.9: the target a practice dummy must have: its own player while they are online, alive and in the same
+     * level, otherwise nobody. Null with {@code locked[0] == false} means {@code mob} is not a live practice dummy.
+     */
+    public static LivingEntity lockedTarget(Entity mob, boolean[] locked) {
+        UUID owner = ownerOf(mob);
+        locked[0] = owner != null && ACTIVE.containsKey(owner);
+        if (!locked[0]) {
+            return null;
+        }
+        MinecraftServer server = mob.m_20194_();
+        ServerPlayer p = server == null ? null : server.m_6846_().m_11259_(owner);
+        return p != null && p.m_6084_() && !p.m_5833_() && p.m_9236_() == mob.m_9236_() ? p : null;
+    }
+
+    /** True when {@code target} is a target the practice dummy {@code mob} may have (its player or nobody). */
+    public static boolean targetAllowed(Entity mob, LivingEntity target) {
+        boolean[] locked = {false};
+        LivingEntity want = lockedTarget(mob, locked);
+        return !locked[0] || target == null || target == want;
     }
 
     /**
@@ -514,8 +589,15 @@ public final class PracticeSpar {
                     || dummy.m_20186_() < DojoWorld.FLOOR_Y - 2) {
                 dummy.m_6021_(pr.cx, DojoWorld.FLOOR_Y + 1, pr.cz);
             }
-            if (dummy instanceof net.minecraft.world.entity.Mob mob && mob.m_5448_() != p) {
-                mob.m_6710_(p);
+            if (dummy instanceof net.minecraft.world.entity.Mob mob) {
+                if (mob.m_5448_() != p) {
+                    mob.m_6710_(p);
+                }
+                // 4.8.9: no revenge memory of anyone else (it would pull the target off its player).
+                LivingEntity last = mob.m_21188_();
+                if (last != null && last != p) {
+                    mob.m_6703_(null);
+                }
             }
             double dx = p.m_20185_() - pr.lastX;
             double dz = p.m_20189_() - pr.lastZ;
@@ -739,6 +821,23 @@ public final class PracticeSpar {
         if (BoardSpar.countedRule("KO", min, dmg, dmg) != ko.counted()
                 || BoardSpar.countedRule("FORFEIT", min * 3, dmg, dmg)) {
             bad.add("practice spar: counts by the board bout's own rule");
+        }
+        // 4.8.9: a lethal hit on the shadow heals it to full and the bout goes on.
+        Hit onShadow = hitRule(true, 1.0e9f, 40.0f, 200.0f);
+        Hit plain = hitRule(true, 15.0f, 40.0f, 200.0f);
+        if (onShadow.ends() || onShadow.healTo() != 200.0f || onShadow.apply() != 0.0f || onShadow.taken() != 40.0f
+                || plain.ends() || plain.apply() != 15.0f || plain.healTo() >= 0.0f) {
+            bad.add("practice spar: a lethal hit on the shadow counts its HP, heals it to full and the bout goes on");
+        }
+        // A full bout to the clock with damage both ways counts and adds one friendly spar.
+        Settlement full = settleRule("TIMEOUT", DojoCatalog.BOUT_TIMEOUT_MS, dmg * 20, dmg * 4, 0);
+        if (!full.counted() || full.unrankedAfter() != 1 || full.tp() != 0L) {
+            bad.add("practice spar: a full bout to the 5-minute clock with damage both ways counts (+1 friendly spar)");
+        }
+        // The player can still be knocked out: a lethal hit on them ends the bout, the shadow's win.
+        Hit onPlayer = hitRule(false, 1.0e9f, 30.0f, 100.0f);
+        if (!onPlayer.ends() || onPlayer.outcome() != SHADOW || onPlayer.apply() != 29.0f || onPlayer.healTo() >= 0.0f) {
+            bad.add("practice spar: a lethal hit on the player still ends the bout as a KO, the shadow's win");
         }
         return bad;
     }

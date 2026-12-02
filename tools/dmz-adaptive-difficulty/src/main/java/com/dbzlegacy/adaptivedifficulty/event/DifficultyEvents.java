@@ -267,6 +267,18 @@ public final class DifficultyEvents {
         }
     }
 
+    /**
+     * 4.8.9 (C): the starter kit fires once per account. LOW sits after DMZ Ultra's only login listener
+     * ({@code SlotService.login}, HIGHEST: index and stamp only, no slot record applied) and before CustomStartingGear's
+     * and Capsule's kit grants (both LOWEST), so the flags a sibling slot carries are live before they are read.
+     */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public void onStarterKitSlots(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !player.m_9236_().f_46443_) {
+            com.dbzlegacy.adaptivedifficulty.progression.shop.StarterKitSlots.onLogin(player);
+        }
+    }
+
     @SubscribeEvent
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
@@ -711,6 +723,39 @@ public final class DifficultyEvents {
                 && !ScaledMobTracker.isPendingRevert(mob.m_20148_())) {
             MobScaling.revertToBases(mob);
             CombatIndex.unmark(mob.m_20148_());
+        }
+    }
+
+    /**
+     * 4.8.9 (B): a practice shadow only ever targets its own player. Any other target DMZ's AI, revenge or anything
+     * else picks is replaced at once by its player (or nobody while the player can't be fought). Runs first and last,
+     * so no handler between can leave it on a bystander.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onPracticeTargetFirst(LivingChangeTargetEvent event) {
+        lockPracticeTarget(event);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public void onPracticeTargetLast(LivingChangeTargetEvent event) {
+        lockPracticeTarget(event);
+    }
+
+    private static void lockPracticeTarget(LivingChangeTargetEvent event) {
+        LivingEntity mob = event.getEntity();
+        if (mob == null || mob.m_9236_().f_46443_) {
+            return;
+        }
+        boolean[] locked = {false};
+        LivingEntity want = com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.lockedTarget(mob, locked);
+        if (!locked[0]) {
+            return;
+        }
+        if (event.isCanceled()) {
+            event.setCanceled(false);
+        }
+        if (event.getNewTarget() != want) {
+            event.setNewTarget(want);
         }
     }
 
@@ -1316,7 +1361,8 @@ public final class DifficultyEvents {
         if (event.getEntity() == null || event.getEntity().m_9236_().f_46443_) {
             return;
         }
-        Entity causing = event.getSource() == null ? null : event.getSource().m_7639_();
+        // 4.8.9 (B): a ki blast with no causing entity still counts as its owner's (the shadow's) attack.
+        Entity causing = com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.attackerOf(event.getSource());
         if (com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.blocks(event.getEntity(), causing)) {
             event.setCanceled(true);
         }
