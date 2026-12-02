@@ -85,6 +85,7 @@ public final class V489Practice {
     private static double byDamage;
     private static String byWhat = "";
     private static boolean listening;
+    private static double lastLiveTp;
 
     private static void later(int ticks, Runnable r) {
         int last = STEPS.isEmpty() ? now : STEPS.peekLast().at();
@@ -173,6 +174,11 @@ public final class V489Practice {
             }
         };
         p.m_150110_().f_35934_ = false;
+        // ServerPlayer.spawnInvulnerableTime (60 ticks) only counts down in tick(), which a fake player never runs: without
+        // this every hit on the bystander is dropped before any attack event fires.
+        java.lang.reflect.Field spawnInv = ServerPlayer.class.getDeclaredField("f_8921_");
+        spawnInv.setAccessible(true);
+        spawnInv.setInt(p, 0);
         online(level.m_7654_(), p, true);
         return p;
     }
@@ -322,6 +328,10 @@ public final class V489Practice {
 
     private static void watchTick() {
         PracticeSpar.Practice pr = pr();
+        if (pr != null) {
+            // TP on the last tick the practice is live (DMZ's passive TP after the end is not a practice payout).
+            lastLiveTp = tp(player);
+        }
         LivingEntity d = dummy(pr);
         if (!(d instanceof Mob mob)) {
             return;
@@ -506,6 +516,7 @@ public final class V489Practice {
         final float[] byHp0 = {0};
         later(1, () -> {
             tp0[0] = tp(player);
+            lastLiveTp = tp0[0];
             start(50);
             PracticeSpar.Practice pr = pr();
             id[0] = pr == null ? null : pr.dummy;
@@ -597,7 +608,8 @@ public final class V489Practice {
             GuiOpenPacket home = shot("home", open("spar", "main"));
             line("BOUT Sparring Home's count line moved to " + (before + 1) + " of 3",
                     has(home, "Friendly spars " + (before + 1) + " of 3 for ranked"), String.join(" / ", lines(home)));
-            line("NOPAY the full bout paid no TP", tp(player) - tp0[0] < 1.0, "TP " + tp0[0] + " -> " + tp(player));
+            line("NOPAY the full bout paid no TP (read on the bout's last live tick)", lastLiveTp - tp0[0] < 1.0,
+                    "TP " + tp0[0] + " -> " + lastLiveTp + " (now " + tp(player) + ")");
             line("TARGET the shadow's target was its player on every tick of the bout (bystander beside the ring)",
                     ticksWatched > 5000 && ticksOff == 0,
                     ticksWatched + " ticks watched, on someone else " + ticksOff + (offWho.isEmpty() ? "" : " (" + offWho

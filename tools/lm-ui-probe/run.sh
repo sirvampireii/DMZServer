@@ -16,6 +16,7 @@
 #   RIG_EXTRA_MODS   space-separated extra jars for both sides (DMZ Ultra build, DMZ Revamp, ...).
 #   RIG_SERVER_ONLY  space-separated extra jars for the server only (optional).
 #   RIG_OUT          results root (default tools/lm-ui-probe/out, gitignored).
+#   RIG_SERVER_CONFIG optional dir copied over the server's config/ after the live config (4.8.9 C: CSG, Capsule).
 # Options: MAXSHOTS=n (cap screenshot pages), SRVJVM="extra server JVM flags" (e.g.
 #   -Xlog:class+load=info:file=classload.log), REJECT=1 (expect the login to be turned away: no LM client, or with an
 #   older LM client jar the hello version check), SRVKAI=0 (no KaiPath on the server), STALE_REQUIRE=1 (write the
@@ -67,6 +68,8 @@ cd "$T" || exit 1
 rm -rf mods/*.jar world logs crash-reports config defaultconfigs legacymechanics* uiprobe-packets.jsonl uiprobe-script.txt classload.log
 sed -i "s/^level-type=.*/level-type=minecraft\:flat/" server.properties
 mkdir -p config mods && cp -r "$RIG_LIVECFG/dragonminez" config/
+# 4.8.9 C: extra server config copied over config/ (e.g. CustomStartingGear and Capsule as live has them).
+[ -n "${RIG_SERVER_CONFIG:-}" ] && cp -r "$RIG_SERVER_CONFIG"/. config/
 PYTHONUTF8=1 python3 - "$RIG_LIVECFG/legacymechanics.json" config/legacymechanics.json "${STALE_REQUIRE:-}" <<'PY'
 import json, sys
 c = json.load(open(sys.argv[1], encoding="utf-8"))

@@ -17,6 +17,19 @@
       ]
     },
     {
+      "id": "489-starter-kit-slots",
+      "version": "4.8.9",
+      "date": "2026-12-02",
+      "title": "Switching characters can't wipe your inventory",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "The starter kit could fire again on a character that never had it and clear everything you carried.",
+        "It now fires once per account, so logging in on any character is safe."
+      ]
+    },
+    {
       "id": "488-practice-spar",
       "version": "4.8.8",
       "date": "2026-11-30",

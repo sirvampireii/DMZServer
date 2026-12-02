@@ -1489,11 +1489,13 @@ def main() -> int:
           and 'Class.forName("com.dmzultra.slots.api.Slots", false' in pc
           and "PrestigeCharacter.register();" in pc_mod)
     # 4.7.43: SlotRecordCapture and its mixin also name it; they load only when the plugin finds Ultra's slots.
-    check("only PrestigeCharacterUltra (and the 4.7.43 slot capture) names the Ultra slots API",
+    # 4.8.9 (C): StarterKitSlotScan names it, called only after StarterKitSlots' Class.forName check finds SlotStore.
+    check("only PrestigeCharacterUltra (and the 4.7.43 slot capture, the 4.8.9 starter-kit scan) names the Ultra slots API",
           not any("com.dmzultra.slots" in read(f) for f in SRC.rglob("*.java")
                   if f.name not in ("PrestigeCharacterUltra.java", "PrestigeCharacter.java",
                                     "SlotRecordCapture.java", "DmzultraSlotCaptureMixin.java",
-                                    "LegacyMechanicsMixinPlugin.java"))
+                                    "LegacyMechanicsMixinPlugin.java", "StarterKitSlots.java",
+                                    "StarterKitSlotScan.java"))
           and "import com.dmzultra" not in pc)
     check("every prestige record goes through the character: held, lifetime, override, confirm, favor",
           "LmPlayerStore" not in pc_ps and pc_ps.count("PrestigeCharacter.root(player)") == 10
@@ -3490,7 +3492,38 @@ def main() -> int:
           and a489_cl["489-practice-dummy"].get("category") == "Sparring"
           and a489_cl["489-practice-dummy"].get("clientUpdate") is True
           and a489_cl["489-practice-dummy"].get("title") == "Practice dummy won't go down")
+    c489_sk = read(SRC / "progression/shop/StarterKitSlots.java")
+    c489_scan = read(SRC / "progression/shop/StarterKitSlotScan.java")
+    check("C: manifest lm-489-starter-kit-slots row (4.8.9)", "| lm-489-starter-kit-slots | 4.8.9." in manifest)
+    check("C: the starter-kit stamp runs at LOW: after Ultra's SlotService.login (HIGHEST) and before CSG's and Capsule's"
+          " grants (LOWEST)",
+          "@SubscribeEvent(priority = EventPriority.LOW)\n    public void onStarterKitSlots(PlayerEvent.PlayerLoggedInEvent event) {" in a489_ev
+          and "com.dbzlegacy.adaptivedifficulty.progression.shop.StarterKitSlots.onLogin(player);" in a489_ev
+          and a489_ev.count("StarterKitSlots.onLogin(") == 1)
+    check("C: only CSG's and Capsule's flags; scan other slots only when a flag is missing live; each flag on its own;"
+          " DUK agents skipped",
+          'public static final List<String> FLAGS = List.of(CSG, CAPSULE);' in c489_sk
+          and 'public static final String CSG = "csg:receivedInventory";' in c489_sk
+          and 'public static final String CAPSULE = "capsule:receivedStarter";' in c489_sk
+          and "List<String> gone = missing(livePersisted);" in c489_sk
+          and "if (gone.isEmpty()) {\n            return out;\n        }\n        List<CompoundTag> others = siblings == null ? null : siblings.get();" in c489_sk
+          and "LmNativeNetwork.isDukAgent(player) || !slotsPresent()" in c489_sk
+          and "if (e == null || e.slot == active || !SlotStore.hasRecord(server, account, e.slot)) {" in c489_scan
+          and 'rec.m_128469_("parts").m_128469_("forge_data").m_128469_(StarterKitSlots.PERSISTED)' in c489_scan
+          and "index = SlotStore.readIndex(server, account);" in c489_scan)
+    check("C: boot self-test covers a flagged sibling (both flags, no grant) and no flagged slot (kit path untouched)",
+          'broken.add("starter-kit-slots: " + problem);' in read(SRC / "gui/ultra/UltraScreenSelfTest.java")
+          and "a flagged sibling slot stamps both flags on a flag-less slot, and no kit fires" in c489_sk
+          and "with no flagged slot anywhere nothing is stamped and the kit fires as before" in c489_sk)
+    check("C: changelog 4.8.9 release carries 489-starter-kit-slots (Sparring, client update)",
+          "489-starter-kit-slots" in a87_ids.get("4.8.9", set())
+          and a489_cl["489-starter-kit-slots"].get("category") == "Sparring"
+          and a489_cl["489-starter-kit-slots"].get("clientUpdate") is True
+          and a489_cl["489-starter-kit-slots"].get("title") == "Switching characters can't wipe your inventory")
     a489_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("C: probe V489Starter (set v489starter, also in v489)",
+          (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V489Starter.java").is_file()
+          and '"v489starter".equals(set)' in a489_up and "V489Starter.run(" in a489_up)
     check("probe V489Practice (set v489practice, also in v489)",
           (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V489Practice.java").is_file()
           and '"v489practice".equals(set)' in a489_up and "V489Practice." in a489_up)

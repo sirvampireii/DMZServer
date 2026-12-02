@@ -267,6 +267,18 @@ public final class DifficultyEvents {
         }
     }
 
+    /**
+     * 4.8.9 (C): the starter kit fires once per account. LOW sits after DMZ Ultra's only login listener
+     * ({@code SlotService.login}, HIGHEST: index and stamp only, no slot record applied) and before CustomStartingGear's
+     * and Capsule's kit grants (both LOWEST), so the flags a sibling slot carries are live before they are read.
+     */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public void onStarterKitSlots(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !player.m_9236_().f_46443_) {
+            com.dbzlegacy.adaptivedifficulty.progression.shop.StarterKitSlots.onLogin(player);
+        }
+    }
+
     @SubscribeEvent
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {

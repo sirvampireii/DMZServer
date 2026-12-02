@@ -1431,6 +1431,10 @@ public final class UltraScreenSelfTest {
         for (String problem : LmHud.selfTest()) {
             broken.add("native-hud: " + problem);
         }
+        // 4.8.9 (C): the starter kit fires once per account across character slots.
+        for (String problem : com.dbzlegacy.adaptivedifficulty.progression.shop.StarterKitSlots.selfTest()) {
+            broken.add("starter-kit-slots: " + problem);
+        }
 
         if (broken.isEmpty()) {
             LmLog.event(
