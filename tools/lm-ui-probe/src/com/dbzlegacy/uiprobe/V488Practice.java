@@ -680,7 +680,8 @@ public final class V488Practice {
                 pr.startAt -= DojoCatalog.MIN_FIGHT_MS + 1000L;
             }
         });
-        for (int i = 0; i < 3; i++) {
+        // 4.8.9: six exchanges (the KO that used to add the shadow's whole HP is gone; 10 damage each way still needed).
+        for (int i = 0; i < 6; i++) {
             later(20, () -> {
                 LivingEntity d = dummy(pr());
                 if (d != null) {

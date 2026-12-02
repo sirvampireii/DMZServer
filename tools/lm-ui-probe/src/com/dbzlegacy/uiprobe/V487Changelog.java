@@ -361,7 +361,8 @@ public final class V487Changelog {
         ChangelogNotice.onLogin(p);
         boolean older = ChangelogNotice.pending(p.m_20148_());
         ChangelogNotice.onLogout(p);
-        ChangelogNotice.markSeen(p.m_20148_(), "4.8.8");
+        // 4.8.9: a version newer than any build (4.8.8 was "newer" only while the server ran 4.8.7).
+        ChangelogNotice.markSeen(p.m_20148_(), "99.0.0");
         ChangelogNotice.onLogin(p);
         boolean newer = ChangelogNotice.pending(p.m_20148_());
         ChangelogNotice.markSeen(p.m_20148_(), AdaptiveDifficultyMod.VERSION);

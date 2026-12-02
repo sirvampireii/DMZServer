@@ -1,0 +1,9 @@
+staff=true
+V489 STARTER SELFTEST flagged sibling stamps both flags and no kit fires; no flagged slot leaves the kit path alone: PASS | clean
+V489 STARTER NEW a brand-new account's first real login got the wallet and the capsule once (no stamp, nothing to copy from): PASS | wallets=1 capsules=1 junk=0 csg=true capsule=true
+V489 STARTER SLOT a login on a flag-less slot whose sibling has the kit: junk stays, no new wallet or capsule, both flags set live: PASS | before: wallets=1 capsules=1 junk=13 live csg=false capsule=false sibling slot 1 csg=true capsule=true | after: wallets=1 capsules=1 junk=13 csg=true capsule=true (active slot 0)
+V489 STARTER HEAL the logout capture saves both flags into the slot's own record: PASS | slot 0 csg=true capsule=true
+V489 STARTER HEAL the same slot again after the heal: nothing granted, nothing wiped: PASS | wallets=1 capsules=1 junk=13 -> wallets=1 capsules=1 junk=13
+V489 STARTER FRESH with no flagged slot anywhere the kit fires once as before (CSG's clear included): one wallet, one capsule, both flags: PASS | wallets=1 capsules=1 junk=26 -> wallets=1 capsules=1 junk=0 csg=true capsule=true
+V489 STARTER ONLY a player whose only flagged slot is the one they log in on: no second kit, no stamp: PASS | wallets=1 capsules=1 junk=0 -> wallets=1 capsules=1 junk=0
+V489 STARTER AGENT a DUK agent is neither stamped nor stamps (flagged sibling, no flags live, LM's login check): PASS | isDukAgent=true index=true live csg=false capsule=false
