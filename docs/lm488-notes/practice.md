@@ -30,12 +30,19 @@ Code: `dojo/PracticeSpar.java` and `gui/ultra/PracticeSparScreen.java`.
 
 - `SparringSystem.activityFailure` and `graceMsFor`: a 15 s first-hit grace, then the 6 s exchange and movement grace, and the 4 s distance grace.
 - The shadow always counts as moving.
-- Ends:
-  - A lethal blow is cut to 1 HP and becomes a KO, with a death backstop as well.
+- Ends (4.8.9):
+  - **The shadow can't be knocked out.** A hit that would kill it counts its HP for the player, then heals it to full,
+    and the bout goes on (`hitRule`, `onDamage`). The death backstop (`catchDeath`) does the same for any other death
+    path. There is no player-KO end any more.
+  - **The 5-minute clock is the normal counted end:** a timeout, more damage wins.
+  - A lethal blow on the player is still cut to 1 HP and is a KO, the shadow's win.
   - Leaving the dojo world or the plot is a ring-out.
   - Stepping past the ring edge puts the player back in the middle.
-  - The 5-minute clock is a timeout: more damage wins.
   - Running out of grace ends the bout as a timeout draw, the same way a board session's inactivity end does.
+  - A shadow that is actually removed from the world ends the bout as "shadow vanished" (GONE); nothing is left to heal.
+  - In 4.8.8 a lethal blow on the shadow was a KO, so a strong player ended the bout in seconds.
+- The shadow's target is locked on its player (4.8.9): `LivingChangeTargetEvent` at highest and lowest priority swaps any
+  other target for its player, and the pulse also forgets any revenge target that isn't its player.
 - A practice holds its ring (`BoardSpar.freeArena`).
 - While it runs, the player cannot post or accept on the board, and nobody can accept their post. Their old post comes down at start.
 - The practice player and their shadow trade hits only with each other. The dojo world's ki rule lets the shadow's ki hit its own player.
@@ -52,7 +59,7 @@ Code: `dojo/PracticeSpar.java` and `gui/ultra/PracticeSparScreen.java`.
 - No weekly spar win, no host points and no clout.
 - DMZ pays about 2 TP a hit on a mob, and its `TPGainEvent` names no source. So every TP gain is zeroed while a practice runs (`onPracticeTpGain`, lowest priority).
 
-**Cleanup:** the shadow despawns on every end: KO, ring-out, timeout, stop, logout and server stop. A tagged shadow that loads with no running practice is dropped on join.
+**Cleanup:** the shadow despawns on every end: a KO of the player, ring-out, timeout, stop, logout and server stop. A tagged shadow that loads with no running practice is dropped on join.
 
 ## Rig
 

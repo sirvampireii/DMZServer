@@ -285,6 +285,10 @@ public final class UiProbe {
             // 4.8.8: every V488 set together (each part adds its line here; the lead merges them).
             V488Menus.run(player, this::note, this::keepAll);
             pendingV488Practice = () -> V488Practice.run(player, this::note, this::keepAll);
+        } else if ("v489".equals(set) || "v489practice".equals(set)) {
+            // 4.8.9: the practice shadow can't die and only fights its player (a real 5-minute bout with a bystander;
+            // the practice pages kept for the GUI 3 and 4 shots).
+            V489Practice.run(player, this::note, this::keepAll);
         } else if ("v488practice".equals(set)) {
             // 4.8.8 A: practice spars against a shadow dummy (bouts need ticks; pages kept for GUI 3 and 4 shots).
             V488Practice.run(player, this::note, this::keepAll);
@@ -798,6 +802,8 @@ public final class UiProbe {
         V488Menus.run(player, this::note, this::keepAll);
         // 4.8.8 A: practice spars (also -Duiprobe.only=v488practice or v488); after the V487 bouts.
         pendingV488Practice = () -> V488Practice.run(player, this::note, this::keepAll);
+        // 4.8.9: the shadow can't die and only fights its player (also -Duiprobe.only=v489practice or v489).
+        pendingV489Practice = () -> V489Practice.run(player, this::note, this::keepAll);
         // 4.8.6 B: the build warning on the upgrade, style and banner pages (also -Duiprobe.only=v486buildwarn or v486).
         V486BuildWarn.run(player, this::note, this::keepAll);
         // 4.8.6 C + F (also -Duiprobe.only=v486roomsboard or v486); its steps run on ticks after V485Fights'.
@@ -833,6 +839,8 @@ public final class UiProbe {
     private Runnable pendingV487Duk;
     /** 4.8.8 A: V488Practice waits for the V487 bouts in the combined set (it uses the probe player's ring). */
     private Runnable pendingV488Practice;
+    /** 4.8.9: V489Practice waits for V488Practice in the crawl (both use the probe player's ring). */
+    private Runnable pendingV489Practice;
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
     /** Registry pages a fresh probe account cannot reach (the page needs state the crawl does not make). */
@@ -4930,6 +4938,17 @@ public final class UiProbe {
         }
         // 4.8.8 A: practice spars (the strength picker, counted and uncounted bouts, the gate).
         if (V488Practice.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.9 in the crawl: starts once V488Practice is done.
+        if (pendingV489Practice != null) {
+            Runnable r = pendingV489Practice;
+            pendingV489Practice = null;
+            r.run();
+            return;
+        }
+        // 4.8.9: the shadow that can't die, the locked target, the bystander.
+        if (V489Practice.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         // 4.8.7 A: wait for the probe client's changelog key report (uikeyrec) before quitting or taking shots.

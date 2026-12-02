@@ -509,13 +509,15 @@ public final class V488Practice {
         later(5, () -> {
             LivingEntity d = dummy(pr());
             if (d != null) {
-                hit(player, d, 1.0e9f);
+                // 4.8.9: the shadow can't be knocked out, so the short KO is the shadow's, on the player.
+                hit(d, player, 1.0e9f);
             }
         });
         later(10, () -> {
             PracticeSpar.Result r = PracticeSpar.result(player.m_20148_());
+            player.m_21153_(player.m_21233_());
             line("SHORT a KO with damage both ways but under 1 minute does not count; the shadow is gone",
-                    pr() == null && r != null && "KO".equals(r.how()) && r.won() && !r.counted() && unranked() == before
+                    pr() == null && r != null && "KO".equals(r.how()) && !r.won() && !r.counted() && unranked() == before
                             && noShadowLeft(id[0]),
                     r == null ? "no result" : "how=" + r.how() + " won=" + r.won() + " dur=" + r.durMs() + " dmg "
                             + (long) r.playerDmg() + "/" + (long) r.dummyDmg() + " counted=" + r.counted());
@@ -590,18 +592,18 @@ public final class V488Practice {
                     pr == null ? "ended early: " + describe(PracticeSpar.result(player.m_20148_()))
                             : "running " + (System.currentTimeMillis() - pr.startAt) + " ms, dmg " + (long) pr.playerDmg
                                     + "/" + (long) pr.dummyDmg);
-            LivingEntity d = dummy(pr);
             koTp[0] = tp(player);
-            if (d != null) {
-                hit(player, d, 1.0e9f);
+            if (pr != null) {
+                // 4.8.9: the shadow can't be knocked out; the clock ends a counted practice (moved to its end here).
+                pr.startAt -= DojoCatalog.BOUT_TIMEOUT_MS;
             }
         });
         later(10, () -> {
-            line("NOPAY the winning KO paid no TP (no kill reward: the shadow is held at 1 HP and removed)",
+            line("NOPAY the end paid no TP (no kill reward)",
                     tp(player) - koTp[0] < 0.5, "TP " + koTp[0] + " -> " + tp(player));
             PracticeSpar.Result r = PracticeSpar.result(player.m_20148_());
-            line("COUNTED a KO after the minute with damage both ways counts: friendly spars +1",
-                    pr() == null && r != null && r.counted() && r.won() && "KO".equals(r.how())
+            line("COUNTED the clock after the minute with damage both ways counts: friendly spars +1",
+                    pr() == null && r != null && r.counted() && "TIMEOUT".equals(r.how())
                             && unranked() == before + 1 && r.unrankedAfter() == before + 1,
                     describe(r) + " unranked " + before + " -> " + unranked());
             GuiOpenPacket res = shot("result-counted", open("spar", PracticeSparScreen.PAGE_RESULT));
@@ -612,7 +614,7 @@ public final class V488Practice {
             GuiOpenPacket home = shot("home-1of3", open("spar", "main"));
             line("COUNTED Sparring Home's count line moved to " + (before + 1) + " of 3",
                     has(home, "Friendly spars " + (before + 1) + " of 3 for ranked"), String.join(" / ", lines(home)));
-            line("GONE the shadow is gone after the KO", noShadowLeft(id[0]), "dummy " + id[0]);
+            line("GONE the shadow is gone after the clock", noShadowLeft(id[0]), "dummy " + id[0]);
             double tp1 = tp(player);
             long pu1 = puPoints(player);
             long wins1 = WeeklyGoals.progress(player.m_20148_(), WeeklyGoals.SPAR_WINS);
@@ -690,9 +692,10 @@ public final class V488Practice {
             });
         }
         later(5, () -> {
-            LivingEntity d = dummy(pr());
-            if (d != null) {
-                hit(player, d, 1.0e9f);
+            PracticeSpar.Practice pr = pr();
+            if (pr != null) {
+                // 4.8.9: ends on the clock (the shadow can't be knocked out).
+                pr.startAt -= DojoCatalog.BOUT_TIMEOUT_MS;
             }
         });
         later(10, () -> {

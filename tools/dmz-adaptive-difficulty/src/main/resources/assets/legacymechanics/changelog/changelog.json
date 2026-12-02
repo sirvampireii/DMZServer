@@ -2,6 +2,21 @@
   "_comment": "LM in-game changelog (4.8.7+). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
   "entries": [
     {
+      "id": "489-practice-dummy",
+      "version": "4.8.9",
+      "date": "2026-12-02",
+      "title": "Practice dummy won't go down",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Your practice shadow heals to full instead of going down, so you can spar it for the whole bout.",
+        "It only fights you, never anyone standing nearby.",
+        "A counted bout still counts toward the 3 friendly spars that unlock ranked.",
+        "No TP or PU from dummy fights."
+      ]
+    },
+    {
       "id": "488-practice-spar",
       "version": "4.8.8",
       "date": "2026-11-30",

@@ -3444,6 +3444,56 @@ def main() -> int:
           (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V488Menus.java").is_file()
           and '"v488menus".equals(set)' in b488_up and '"v488".equals(set)' in b488_up
           and b488_up.count("V488Menus.run(") >= 3)
+    print("\n--- § lm 4.8.9 ---")
+    a489_ps = read(SRC / "dojo/PracticeSpar.java")
+    a489_scr = read(SRC / "gui/ultra/PracticeSparScreen.java")
+    a489_ev = read(SRC / "event/DifficultyEvents.java")
+    check("manifest lm-489-practice-dummy row (4.8.9)", "| lm-489-practice-dummy | 4.8.9." in manifest)
+    a489_dmg = _after(a489_ps, "public static float onDamage(LivingEntity victim, DamageSource source, float amount) {").split("\n    }\n", 1)[0]
+    check("A: onDamage's lethal-heal branch: a lethal hit on the shadow counts its HP, heals it to full and the bout goes"
+          " on; a lethal hit on the player is still a KO, the shadow's win (hitRule)",
+          "Hit hit = hitRule(playerHit, amount, hp, victim.m_21233_());" in a489_dmg
+          and "if (hit.healTo() > 0.0f) {\n            // 4.8.9: the shadow can't die; a lethal hit heals it to full and the spar goes on.\n            victim.m_21153_(hit.healTo());" in a489_dmg
+          and "if (hit.ends()) {\n            queueEnd(pr, hit.outcome(), \"KO\");" in a489_dmg
+          and "return new Hit(taken, 0.0f, Math.max(1.0f, maxHp), false, DRAW);" in a489_ps
+          and "return new Hit(taken, Math.max(0.0f, hp - 1.0f), -1.0f, true, SHADOW);" in a489_ps
+          and "queueEnd(pr, playerHit ? PLAYER : SHADOW" not in a489_ps)
+    a489_death = _after(a489_ps, "public static boolean catchDeath(LivingEntity dead, DamageSource source) {").split("\n    }\n", 1)[0]
+    check("A: catchDeath's continue branch: a practice shadow that would die by any path is healed to full, no end, no KO",
+          "if (isPracticeDummy(dead)) {" in a489_death
+          and "// 4.8.9: no end and no KO; the spar continues with the shadow at full HP.\n            dead.m_21153_(Math.max(1.0f, dead.m_21233_()));\n            return true;" in a489_death
+          and a489_death.count("queueEnd(") == 1 and "queueEnd(pr, SHADOW, \"KO\");" in a489_death
+          and "end(pr, DRAW, \"GONE\");" in a489_ps)
+    check("A: the practice page says the shadow won't go down (idle and running views)",
+          'SHADOW_STAYS_UP = "Your shadow won\'t go down. Spar it until the 5-minute clock runs out.";' in a489_scr
+          and a489_scr.count("spec.line(UltraStyle.LABEL + SHADOW_STAYS_UP);") == 2)
+    check("A: self-test pins the lethal heal, a full bout to the clock counting (+1), and a player KO ending as the shadow's win",
+          "Hit onShadow = hitRule(true, 1.0e9f, 40.0f, 200.0f);" in a489_ps
+          and 'settleRule("TIMEOUT", DojoCatalog.BOUT_TIMEOUT_MS, dmg * 20, dmg * 4, 0);' in a489_ps
+          and "Hit onPlayer = hitRule(false, 1.0e9f, 30.0f, 100.0f);" in a489_ps)
+    check("B: the shadow's target is locked on its player (target-change event first and last, pulse fallback, no"
+          " revenge memory of anyone else)",
+          "public void onPracticeTargetFirst(LivingChangeTargetEvent event) {" in a489_ev
+          and "@SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)\n    public void onPracticeTargetLast(LivingChangeTargetEvent event) {" in a489_ev
+          and "LivingEntity want = com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.lockedTarget(mob, locked);" in a489_ev
+          and "if (event.getNewTarget() != want) {\n            event.setNewTarget(want);" in a489_ev
+          and "if (mob.m_5448_() != p) {\n                    mob.m_6710_(p);" in a489_ps
+          and "if (last != null && last != p) {\n                    mob.m_6703_(null);" in a489_ps)
+    check("B: blocks() unchanged, and a ki blast with no causing entity counts as its owner's attack",
+          "Entity causing = com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.attackerOf(event.getSource());" in a489_ev
+          and "if (direct instanceof net.minecraft.world.entity.projectile.Projectile proj && proj.m_19749_() != null) {" in a489_ps
+          and "if (isPracticeDummy(victim)) {\n            return !isPair(attacker, victim);" in a489_ps
+          and "if (isPracticeDummy(attacker)) {\n            return !isPair(victim, attacker);" in a489_ps)
+    a489_cl = {e.get("id"): e for e in a87_entries}
+    check("changelog 4.8.9 release carries 489-practice-dummy (Sparring, client update)",
+          "489-practice-dummy" in a87_ids.get("4.8.9", set())
+          and a489_cl["489-practice-dummy"].get("category") == "Sparring"
+          and a489_cl["489-practice-dummy"].get("clientUpdate") is True
+          and a489_cl["489-practice-dummy"].get("title") == "Practice dummy won't go down")
+    a489_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("probe V489Practice (set v489practice, also in v489)",
+          (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V489Practice.java").is_file()
+          and '"v489practice".equals(set)' in a489_up and "V489Practice." in a489_up)
 
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
