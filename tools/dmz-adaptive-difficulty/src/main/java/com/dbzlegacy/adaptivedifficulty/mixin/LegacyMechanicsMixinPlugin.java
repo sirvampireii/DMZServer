@@ -55,6 +55,9 @@ public final class LegacyMechanicsMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName != null && mixinClassName.endsWith("VipersCallUnendingVenomMixin")) {
             return vipersCallPresent();
         }
+        if (mixinClassName != null && mixinClassName.endsWith("LivingWorldMeditationMasteryMixin")) {
+            return dmzRevampClassPresent("com/kunyo/dbzmeditation/DMZTrainingBridge.class");
+        }
         if (mixinClassName != null && mixinClassName.endsWith("PrestigeServiceIntegrationMixin")) {
             return dmzRevampClassPresent("com/dmzrevamp/revamp/prestige/PrestigeService.class");
         }

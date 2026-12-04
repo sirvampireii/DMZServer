@@ -34,6 +34,7 @@
     "dmzultra.DmzultraGodChamberTpPreviewMixin",
     "dmzultra.DmzultraSlotCaptureMixin",
     "simplymore.VipersCallUnendingVenomMixin",
+    "livingworld.LivingWorldMeditationMasteryMixin",
     "FusionBonusReadGateMixin",
     "StrikeTechniqueReadGateMixin",
     "FusionUnfuseBonusClearMixin",

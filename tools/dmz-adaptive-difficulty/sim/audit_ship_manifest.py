@@ -3528,6 +3528,32 @@ def main() -> int:
           (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V489Practice.java").is_file()
           and '"v489practice".equals(set)' in a489_up and "V489Practice." in a489_up)
 
+    print("\n--- § lm 4.8.10 ---")
+    a4810_mix = read(SRC / "mixin/livingworld/LivingWorldMeditationMasteryMixin.java")
+    a4810_plugin = read(SRC / "mixin/LegacyMechanicsMixinPlugin.java")
+    a4810_mom = read(SRC / "progression/Momentum.java")
+    check("manifest lm-4810-meditation-mastery-boost row (4.8.10)",
+          "| lm-4810-meditation-mastery-boost | 4.8.10." in manifest)
+    check("meditation mastery is scaled once, at the head of Living World's only grant method, by the MASTERY_GAIN"
+          " multiplier hit mastery uses (no Momentum bank, no TP, no rolls)",
+          '@Mixin(targets = "com.kunyo.dbzmeditation.DMZTrainingBridge", remap = false)' in a4810_mix
+          and '@ModifyVariable(method = "gainActiveFormMastery", at = @At("HEAD"), argsOnly = true, ordinal = 0,' in a4810_mix
+          and "return amount * Momentum.effectMultiplier(player);" in a4810_mix
+          and a4810_mix.count("@ModifyVariable(") == 1 and "@Inject" not in a4810_mix and "@Redirect" not in a4810_mix
+          and "public static double effectMultiplier(Entity entity) {" in a4810_mom
+          and "PotionEffectHelper.getMultiplierFromEffect(living," in a4810_mom)
+    check("the meditation mixin is registered and applies only with Living World installed",
+          '"livingworld.LivingWorldMeditationMasteryMixin"' in read(MOD / "src/main/resources/legacymechanics.mixins.json")
+          and 'endsWith("LivingWorldMeditationMasteryMixin")) {\n            return dmzRevampClassPresent("com/kunyo/dbzmeditation/DMZTrainingBridge.class");' in a4810_plugin)
+    check("changelog 4.8.10 release carries 4810-meditation-mastery-boost (Progression, client update)",
+          "4810-meditation-mastery-boost" in a87_ids.get("4.8.10", set())
+          and a489_cl["4810-meditation-mastery-boost"].get("category") == "Progression"
+          and a489_cl["4810-meditation-mastery-boost"].get("clientUpdate") is True)
+    a4810_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("probe V4810Meditation (set v4810, also in the full crawl)",
+          (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4810Meditation.java").is_file()
+          and '"v4810".equals(set)' in a4810_up and a4810_up.count("V4810Meditation.run(") == 2)
+
     print("\n--- § lm 4.8.3 ---")
     c83 = SRC / "command"
     q83_da = read(c83 / "DojoAdminCommands.java")
