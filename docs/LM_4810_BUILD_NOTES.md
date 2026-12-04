@@ -36,3 +36,13 @@ before prestige. The roll and the stat points are the same as before.
 ## Rig
 
 `V4810Meditation` (set `v4810`) needs the Living World jar in `RIG_EXTRA_MODS`. Output: `docs/lm4810-rig/`.
+
+Jar sha256 `d0cc7d7878e009a86b9624f0b4fbfa9ab90d110f11c90e1af0d52c3e2337e728`.
+
+| Set | Living World on the rig | Pass / fail |
+|---|---|---|
+| v4810 | yes | 18/0 |
+| v484 | no | 151/0 |
+| v487 | no | 53/0 |
+
+The v487 changelog search check now accepts any Dojo row on page 1: the 4.8.10 entry also matches "dojo".
