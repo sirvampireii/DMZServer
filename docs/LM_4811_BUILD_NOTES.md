@@ -120,3 +120,12 @@ wagers, the accept paths, the ranked gate and payouts work as before.
 Probe `V4811Nav` part C: cards and their facts, the filters, Accept / Challenge per card, Challenge's page, Ask to join
 without a dojo, an offline master's request recorded, shown and accepted (the asker becomes a disciple), Practice spar
 from both places, the Upgrades labels, ledger and no Style and bonus.
+
+## Addendum 2: upgrade detail pages
+
+- No upgrade detail page carries the section row any more. Sparring rings and Disciple capacity now match the room
+  pages (name, Now / After, Cost, You have, Buy or Fully upgraded, Visit dojo, Back) and none links How to earn points.
+  The row stays on the Upgrades tab page and on How to earn points.
+- The short-of-points button "How points are earned" (`UltraStyle.getMoreAction(DOJO_POINTS)`) opens
+  `go:dojo|dojo_earn` (the ledger), not the Upgrades list. Its label and the shortfall line are unchanged.
+- Probe `V4811Nav` C7 checks both. Final jar sha256 `7766784f485b0d42b3037e6572ca7534c73f2f65651aaba0bd1e785f1e405402`.

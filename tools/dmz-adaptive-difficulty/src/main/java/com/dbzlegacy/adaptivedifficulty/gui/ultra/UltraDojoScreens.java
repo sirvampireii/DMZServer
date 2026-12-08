@@ -1637,10 +1637,8 @@ public final class UltraDojoScreens {
             spec.offerGetMore(UltraStyle.Shortfall.DOJO_POINTS, null);   // 4.7.85 (N6)
         }
         yourDojosRow(spec, player);
-        // 4.8.11: Sparring rings and Disciple capacity are the Upgrades tab's sections; their pages carry the row.
-        if (DojoCatalog.ARENA.equals(up) || DojoCatalog.CAPACITY.equals(up)) {
-            sectionRow(spec, "page:dojo_up:" + up, UPGRADE_SECTIONS);
-        }
+        // 4.8.11 (addendum 2): no section row on an upgrade's page, rings and capacity included; every detail page has
+        // the same shape and none links the earn ledger (it lives on How to earn points, the Upgrades tab's section).
         spec.back();
         spec.send(player);
     }

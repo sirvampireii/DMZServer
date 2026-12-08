@@ -610,6 +610,26 @@ public final class V4811Nav {
                             && gd[1].endsWith("maxed") && !has(ups, "Host a spar") && has(earn, "Host a spar")
                             && button(ups, "page:dojo_style") == null && button(ups, "page:dojo_earn") != null,
                     buttons(ups));
+            // Addendum 2: no section row on any upgrade's page (rings and capacity like the rooms); the shortfall
+            // button opens How to earn points.
+            own.upgrades.put(DojoCatalog.ARENA, 6);
+            GuiOpenPacket rings = shot(p, "rings maxed", () -> click(p, "dojo", "page:dojo_up:arena", "dojo_upgrades"));
+            GuiOpenPacket cap = last(click(p, "dojo", "page:dojo_up:capacity", "dojo_upgrades"));
+            GuiOpenPacket room = last(click(p, "dojo", "page:dojo_up:meditation", "dojo_upgrades"));
+            line(note, "C7", "Sparring rings and Disciple capacity pages have no section row and no How to earn points,"
+                    + " like a room's page", rings != null && cap != null && room != null
+                            && button(rings, "page:dojo_earn") == null && button(cap, "page:dojo_earn") == null
+                            && button(rings, "page:dojo_up:capacity") == null && button(room, "page:dojo_earn") == null
+                            && has(rings, "Fully built"), buttons(rings) + " | " + buttons(cap));
+            int had = own.points;
+            own.points = 0;
+            GuiOpenPacket poor = last(click(p, "dojo", "page:dojo_up:training_hall", "dojo_upgrades"));
+            String[] more = button(poor, "go:dojo|dojo_earn");
+            GuiOpenPacket ledger = more == null ? null : last(click(p, "dojo", more[0], poor.pageId()));
+            own.points = had;
+            line(note, "C7", "short of points, How points are earned opens How to earn points (the ledger)",
+                    more != null && "How points are earned".equals(more[1]) && ledger != null
+                            && "dojo_earn".equals(ledger.pageId()) && has(ledger, "Host a spar"), buttons(poor));
         } finally {
             BoardSpar.apply(one, BoardSpar.ACT_UNPOST, "");
             BoardSpar.apply(two, BoardSpar.ACT_UNPOST, "");

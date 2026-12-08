@@ -10,10 +10,10 @@
       "clientUpdate": true,
       "order": 1,
       "points": [
-        "Every Dojo and Sparring page shows its tabs, so you can jump anywhere.",
+        "Every Dojo and Sparring page shows its tabs. Style and bonus is in Dojo settings.",
         "Spar Board posts are cards: accept, challenge or ask to join from a post.",
         "Ask to join waits for an offline master; they answer on Masters & Disciples.",
-        "Upgrades show each room's tier and cost. Style and bonus is in Dojo settings."
+        "Upgrades show tier and cost; How to earn points has its own page."
       ]
     },
     {

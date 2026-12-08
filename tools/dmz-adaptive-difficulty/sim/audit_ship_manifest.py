@@ -3649,6 +3649,12 @@ def main() -> int:
           "static String upgradeCell(String up, int tier) {" in a4811_dojo and '" - maxed"' in a4811_dojo
           and "static void openEarn(ServerPlayer player, String notice) {" in a4811_dojo
           and 'p("dojo", "dojo_style", "Style and bonus", "dojo|dojo_settings");' in a4811_reg)
+    a4811_style = read(SRC / "gui/ultra/UltraStyle.java")
+    a4811_upg = _after(a4811_dojo, "static void openUpgrade(ServerPlayer player, String up, String notice) {").split("\n    }\n", 1)[0]
+    check("C7 (addendum 2): no section row on an upgrade's page (rings and capacity too); the shortfall button opens"
+          " How to earn points",
+          "sectionRow(" not in a4811_upg and 'case DOJO_POINTS -> "go:dojo|dojo_earn";' in a4811_style
+          and 'case DOJO_POINTS -> "go:dojo|dojo_upgrades";' not in a4811_style)
     a4811_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
     check("probe V4811Nav (set v4811, also in the full crawl)",
           (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4811Nav.java").is_file()

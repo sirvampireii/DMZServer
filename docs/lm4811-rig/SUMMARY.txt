@@ -1,2 +1,2 @@
-LM 4.8.11 rig, jar sha256 4ecbbad5bb8f8ba6eb2991792ddd9d785a3d09ef1e5d0af7e29dd7608f6b8f1a
-v4811 41/0, v484 151/0, v485 98/0, v486 128/0, v487 53/0, v488 77/0, v489practice 24/0
+LM 4.8.11 rig (Parts A, B, C and addendum 2), jar sha256 7766784f485b0d42b3037e6572ca7534c73f2f65651aaba0bd1e785f1e405402
+v4811 43/0, v484 151/0, v485 98/0, v486 128/0 (one tick-timing flake in the first run, 128/0 on the rerun of the same jar), v487 53/0, v488 77/0, v489practice 24/0
