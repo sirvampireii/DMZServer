@@ -251,9 +251,8 @@ public final class DojoTrophies {
         // 4.8.11 (addendum 3): what the trophies give, the dojo's total, and +2% on each one held.
         double total = TrophyBonus.forDojo(d);
         out.add(UltraStyle.header("Trophies") + UltraStyle.LABEL + " - " + count(d) + " of " + Trophy.values().length
-                + " earned, " + TrophyBonus.percent(total) + " TP and mastery");
-        out.add(UltraStyle.LABEL + "Each trophy held gives every member " + TrophyBonus.percent(TrophyBonus.PER_TROPHY)
-                + " TP and " + TrophyBonus.percent(TrophyBonus.PER_TROPHY) + " mastery.");
+                + " earned, " + TrophyBonus.percent(total) + " TP and mastery for every member ("
+                + TrophyBonus.percent(TrophyBonus.PER_TROPHY) + " each)");
         for (Trophy t : Trophy.values()) {
             DojoStore.Trophy r = earned(d, t);
             out.add(r != null

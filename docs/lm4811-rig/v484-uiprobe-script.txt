@@ -1,23 +1,23 @@
 staff=true
 V484 TROPHY six plinth spots in the trophy hall (from index.json trophyPlinths): PASS | [67,3,83][69,3,83][71,3,83][73,3,83][75,3,83][77,3,83]
-V484 TROPHY a fresh dojo has no trophies and nothing on the plinths: PASS | v2|t=1|s=ki|a=1|0|0|1|0|0|0|b=-|h=3
+V484 TROPHY a fresh dojo has no trophies and nothing on the plinths: PASS | v2|t=1|s=ki|a=1|0|0|1|0|0|0|b=-|h=4
 V484 TROPHY Dojo Home has Trophies (4.8.11: a Home section), one tap to the list: PASS | Trophies","style":"normal","x":150,"y":201,"w":129,"h":16,"pad":8,"args":{"screen":"dojo","system":"dojo","page":"home"}},{"id":"@dojo:page:dojo_settings","label":"Dojo settings","style":"normal","x":287,"y":201,"w":129,"h":16,"pad":8,"args":{"screen":"dojo","system":"dojo","page":"home"}},{"id":"@dojo:nav:hub","label":"Back to main menu","style":"normal","x":218,"y":223,"w":198,"h":16,"pad":8,"args":{"screen":"dojo"
-V484 TROPHY the Trophies page lists all six locked with the condition: PASS | Trophies - 0 of 6 earned (display only) First Blood - locked: win a war bout War Champion - locked: win a dojo war Flawless War - locked: win a war without losing a bout Spar Host - locked: host 100 board spars (0 so far) Ranked Force - locked: members win 100 ranked spars (0 so far) Season Champion - locked: finish a season first in clout
-V484 TROPHY First Blood: a war bout won: on the record (id, when, which dojo), on its plinth after the build: PASS | queued=true plinth=true sig=v2|t=1|s=ki|a=1|0|0|1|0|0|0|tr=1|b=-|h=3
-V484 TROPHY War Champion: a war won 3-2: on the record (id, when, which dojo), on its plinth after the build: PASS | queued=true plinth=true sig=v2|t=1|s=ki|a=1|0|0|1|0|0|0|tr=3|b=-|h=3
+V484 TROPHY the Trophies page lists all six locked with the condition: PASS | Trophies - 0 of 6 earned, +0% TP and mastery for every member (+2% each) First Blood - locked: win a war bout War Champion - locked: win a dojo war Flawless War - locked: win a war without losing a bout Spar Host - locked: host 100 board spars (0 so far) Ranked Force - locked: members win 100 ranked spars (0 so far) Season Champion - locked: finish a season first in clout
+V484 TROPHY First Blood: a war bout won: on the record (id, when, which dojo), on its plinth after the build: PASS | queued=true plinth=true sig=v2|t=1|s=ki|a=1|0|0|1|0|0|0|tr=1|b=-|h=4
+V484 TROPHY War Champion: a war won 3-2: on the record (id, when, which dojo), on its plinth after the build: PASS | queued=true plinth=true sig=v2|t=1|s=ki|a=1|0|0|1|0|0|0|tr=3|b=-|h=4
 V484 TROPHY a war won after losing bouts is not flawless: PASS
-V484 TROPHY Flawless War: a war won with the loser on 0: on the record (id, when, which dojo), on its plinth after the build: PASS | queued=true plinth=true sig=v2|t=1|s=ki|a=1|0|0|1|0|0|0|tr=7|b=-|h=3
+V484 TROPHY Flawless War: a war won with the loser on 0: on the record (id, when, which dojo), on its plinth after the build: PASS | queued=true plinth=true sig=v2|t=1|s=ki|a=1|0|0|1|0|0|0|tr=7|b=-|h=4
 V484 TROPHY Spar Host waits for 100 hosted spars (99 is not enough): PASS
-V484 TROPHY Spar Host: the 100th hosted board spar: on the record (id, when, which dojo), on its plinth after the build: PASS | queued=true plinth=true sig=v2|t=1|s=ki|a=1|0|0|1|0|0|0|tr=15|b=-|h=3
+V484 TROPHY Spar Host: the 100th hosted board spar: on the record (id, when, which dojo), on its plinth after the build: PASS | queued=true plinth=true sig=v2|t=1|s=ki|a=1|0|0|1|0|0|0|tr=15|b=-|h=4
 V484 TROPHY Ranked Force counts on the dojo (98 -> 99 is not enough): PASS
-V484 TROPHY Ranked Force: the dojo's 100th ranked win: on the record (id, when, which dojo), on its plinth after the build: PASS | queued=true plinth=true sig=v2|t=1|s=ki|a=1|0|0|1|0|0|0|tr=31|b=-|h=3
-V484 TROPHY Season Champion: first in clout at the season rollover: on the record (id, when, which dojo), on its plinth after the build: PASS | queued=true plinth=true sig=v2|t=1|s=ki|a=1|0|0|1|0|0|0|tr=63|b=-|h=3
+V484 TROPHY Ranked Force: the dojo's 100th ranked win: on the record (id, when, which dojo), on its plinth after the build: PASS | queued=true plinth=true sig=v2|t=1|s=ki|a=1|0|0|1|0|0|0|tr=31|b=-|h=4
+V484 TROPHY Season Champion: first in clout at the season rollover: on the record (id, when, which dojo), on its plinth after the build: PASS | queued=true plinth=true sig=v2|t=1|s=ki|a=1|0|0|1|0|0|0|tr=63|b=-|h=4
 V484 TROPHY the runner-up gets no Season Champion: PASS
 V484 TROPHY re-earning a trophy does nothing (one record each, first date kept): PASS | 6 records
 V484 TROPHY display only: points, clout and TP untouched by the trophies: PASS | points=0
-V484 TROPHY the Trophies page shows all six earned with the day: PASS | Trophies - 6 of 6 earned (display only) First Blood - earned 8 Dec 2026 War Champion - earned 8 Dec 2026 Flawless War - earned 8 Dec 2026 Spar Host - earned 8 Dec 2026 Ranked Force - earned 8 Dec 2026 Season Champion - earned 8 Dec 2026
+V484 TROPHY the Trophies page shows all six earned with the day: PASS | Trophies - 6 of 6 earned, +12% TP and mastery for every member (+2% each) First Blood - earned 8 Dec 2026, +2% War Champion - earned 8 Dec 2026, +2% Flawless War - earned 8 Dec 2026, +2% Spar Host - earned 8 Dec 2026, +2% Ranked Force - earned 8 Dec 2026, +2% Season Champion - earned 8 Dec 2026, +2%
 V484 TROPHY after a full rebuild all six stand on their plinths, one display each: PASS | displays=6
-V484 TROPHY a hall tier change (basic -> refined) re-places all six: PASS | Bought Trophy hall for 60 points. Now: refined look. | v2|t=2|s=ki|a=3|3|2|2|0|0|0|tr=63|b=-|h=3
+V484 TROPHY a hall tier change (basic -> refined) re-places all six: PASS | Bought Trophy hall for 60 points. Now: refined look. | v2|t=2|s=ki|a=3|3|2|2|0|0|0|tr=63|b=-|h=4
 V484 TROPHY a closed and reopened dojo keeps its trophies (on the record and on the plinth): PASS | Closed Probe Reopen Hall. Reopening keeps your members and style, but every upgrade drops one tier. | Reopened Probe Reopen Hall. Every upgrade is one tier lower than before.
 V484 TROPHY a disbanded dojo loses its trophies (record deleted, plinth display cleared): PASS | Disbanded Probe Reopen Hall: 0 disciples released, 0 wars called off, 0 ladder records removed. Its hall on plot 1 is being cleared to empty void.
 V484 HALL the denominator is every upgrade tier in the catalog: PASS | 29 tiers
@@ -25,10 +25,10 @@ V484 HALL 33% basic, 34% refined, 66% refined, 67% masterwork: PASS
 V484 HALL dojos either side of 34% and 66% get basic / refined / refined / masterwork: PASS | 9->31% t1 10->34% t2 19->65% t2 20->68% t3
 V484 HALL Dojo Home shows the share and the next threshold: PASS | Hall Tiers Master ProbeHallMaster (you) Style Ki Masters - no bonus Dojo Points 0 - Clout 0 this season Members 1 of 6 - Rings 6 of 6 Hall refined, 34% of upgrades - masterwork at 67% Banner default (Light blue), first pick free
 V484 HALL Dojo Home at masterwork says it is the top look: PASS | Hall Tiers Master ProbeHallMaster (you) Style Ki Masters - no bonus Dojo Points 0 - Clout 0 this season Members 1 of 6 - Rings 6 of 6 Hall masterwork, 68% of upgrades - the top look Banner default (Light blue), first pick free
-V484 HALL buying one tier across 34% rebuilds the hall once to refined: PASS | Bought Garden grounds for 30 points. Now: basic look. | v2|t=2|s=ki|a=6|3|0|0|0|0|1|b=-|h=3 | second check queued=false
-V484 HALL a reopen downgrade recomputes the share (44% refined -> 31% basic) and rebuilds once: PASS | Closed Probe Hall Tiers. Reopening keeps your members and style, but every upgrade drops one tier. | Reopened Probe Hall Tiers. Every upgrade is one tier lower than before. | v2|t=1|s=ki|a=3|2|2|0|2|0|0|b=-|h=3
-V484 HALL a live-shaped mostly-built dojo rebuilds once to masterwork (75%), not basic: PASS | v2|t=1|s=ki|a=2|3|3|3|3|3|3|b=-|h=3 -> v2|t=3|s=ki|a=2|3|3|3|3|3|3|b=-|h=3
-V484 HALL a six-ring dojo with basic rooms rebuilds once to refined (41%), not basic: PASS | v2|t=3|s=ki|a=6|1|1|1|1|1|1|b=-|h=3 -> v2|t=2|s=ki|a=6|1|1|1|1|1|1|b=-|h=3
+V484 HALL buying one tier across 34% rebuilds the hall once to refined: PASS | Bought Garden grounds for 30 points. Now: basic look. | v2|t=2|s=ki|a=6|3|0|0|0|0|1|b=-|h=4 | second check queued=false
+V484 HALL a reopen downgrade recomputes the share (44% refined -> 31% basic) and rebuilds once: PASS | Closed Probe Hall Tiers. Reopening keeps your members and style, but every upgrade drops one tier. | Reopened Probe Hall Tiers. Every upgrade is one tier lower than before. | v2|t=1|s=ki|a=3|2|2|0|2|0|0|b=-|h=4
+V484 HALL a live-shaped mostly-built dojo rebuilds once to masterwork (75%), not basic: PASS | v2|t=1|s=ki|a=2|3|3|3|3|3|3|b=-|h=4 -> v2|t=3|s=ki|a=2|3|3|3|3|3|3|b=-|h=4
+V484 HALL a six-ring dojo with basic rooms rebuilds once to refined (41%), not basic: PASS | v2|t=3|s=ki|a=6|1|1|1|1|1|1|b=-|h=4 -> v2|t=2|s=ki|a=6|1|1|1|1|1|1|b=-|h=4
 V484 SHELL self-test: PASS | OK (114921 cells, 3 layers)
 V484 SHELL after the first build, the shell has no gap: PASS | barriers 110853, hall/garden blocks at the edge 4068, gaps 0
 V484 SHELL 3 layers on every side, full height, and the top: PASS
@@ -62,7 +62,7 @@ V484 TRAINING a war reward is not doubled (Dojo Points, not TP): PASS | earned=2
 V484 TRAINING a war fighter in their own plot carries no 2x (the room takes back its own effect): PASS | ratio=1.0
 V484 MEDITATION one step outside the box the pulse no longer refreshes it: PASS | mastery=1/60t tp=3/60t
 V484 HALL layout self-test passes after the re-export: PASS | OK (6 rings, 360 pieces)
-V484 HALL raised hall (hall shape 3, floor 3, ceiling 18, plot 119x58x113), each room's ground box with an upper box over it: PASS
+V484 HALL raised hall (hall shape 4, floor 3, ceiling 18, plot 119x58x113), each room's ground box with an upper box over it: PASS
 V484 HALL all 45 garden pieces are in the jar and the index: PASS | 45
 V484 HALL the index has six trophy plinth spots and their plaques: PASS
 V484 HALL the text map shows both floors (upper: balcony, walkway, gallery, tea room, trophies open above, elite desks; ground: rings, rooms, garden): PASS | Upper floor (mezzanine): / [Balcony] [Walkway] / [Gallery] *Tea room* [Trophies, open above] [Elite desks - empty] / Ground floor: / [Ring 1] [Ring 2] [Ring 3] / [Ring 4] [Ring 5] [Ring 6] / [Training] *Meditation* [Trophies] [Quarters - empty] / [Garden]
@@ -75,7 +75,7 @@ V484 HALL rooms at 3, garden 3: every mezzanine and garden spot as the generator
 V484 HALL garden 3: the build check passes (Visit landing point clear): PASS | OK
 V484 HALL the six trophy plinth spots hold only LM's unlit plinths and their plaques (the cells above clear) in a masterwork trophy hall: PASS
 V484 HALL every room and the garden taken back to 0: lofts, gallery, banners, pond, posts gone, the walkway and stairs stay: PASS
-V484 HALL an old build (signature without the hall shape) rebuilds once to the new hall: PASS | v2|t=2|s=ki|a=6|1|1|1|1|1|1|b=-|h=3
+V484 HALL an old build (signature without the hall shape) rebuilds once to the new hall: PASS | v2|t=2|s=ki|a=6|1|1|1|1|1|1|b=-|h=4
 V484 HALL ... and not again: PASS
 PACKET v484menus founding step 3 -> dojo|found_banner buttons=[Home][Upgrades][Wars][Design a banner here][Use a default banner for now (Light blue)][Back to Style][Main menu] lines={Found a dojo - step 3 of 3: banner (optional)}{Name Probe Shot Hall - Style Ki Masters}{Design your banner here: any base colour and up to 6}{pattern layers. No banner item needed.}{Or fly your style's default and pick one later (free).}
 PACKET v484menus founding editor -> dojo|dojo_banner_edit buttons=[Home][Upgrades][Wars][Base colour][Add a layer][Start over][1. Diagonal cross][2. Border][Use this banner (free)][Back to Banner][Main menu] lines={Banner editor}{Base Red - Layers 2 of 6}{Saving free, for your new dojo}{No banner item needed.}
@@ -145,12 +145,12 @@ PACKET v484menus home two dojos -> dojo|home buttons=[Home][Upgrades][Wars][Spar
 PACKET v484menus your dojos -> dojo|dojo_mine buttons=[Home][Upgrades][Wars][Visit Probe Maxed Hall][View Probe Maxed Hall][Visit V484 Nav Hall][View V484 Nav Hall][Back to main menu] lines={Your dojos}{You belong to 2 dojos. Tap View to open a dojo. What you}{can change depends on whether you're its master or a}{disciple.}{1. Probe Maxed Hall - Master, Ki Masters style (open now)}{2. V484 Nav Hall - Disciple, Melee style}
 PACKET v484menus members recruit -> dojo|dojo_members buttons=[Home][Upgrades][Wars][V484Alder][V484Birch][V484Cedar (elite)][V484Elm][Previous][Next][Recruit disciples][Previous members][Your dojos][Members][Trophies][Dojo settings][Back to Your dojos][Main menu] lines={Members 8 of 30 - master LTProbe (you) - page 1 of 2}{Tap a name to open their page. You make elites and step}{them down there.}
 PACKET v484menus masters and disciples -> dojo|mentor buttons=[Home][Upgrades][Wars][Recruit disciples][Request a master][Release an apprentice][Leave your master][Back to Members][Main menu] lines={Masters & Disciples}{Your mentor V484NavMaster}{Your apprentices 7/29}{V484Alder, V484Birch, V484Cedar, V484Elm, V484Fir,}{V484Gum, V484Hazel}{You get 2.1% of each apprentice's spar TP.}{Spar mentor +18% - peers +10%}{Streak 0 best 0}
-PACKET v484menus trophies page -> dojo|dojo_trophies buttons=[Home][Upgrades][Wars][Your dojos][Members][Trophies][Dojo settings][Back to Masters][Main menu] lines={Trophies - 0 of 6 earned (display only)}{First Blood - locked: win a war bout}{War Champion - locked: win a dojo war}{Flawless War - locked: win a war without losing a bout}{Spar Host - locked: host 100 board spars (0 so far)}{Ranked Force - locked: members win 100 ranked spars (0 so}{far)}{Season Champion - locked: finish a season first in clout}
+PACKET v484menus trophies page -> dojo|dojo_trophies buttons=[Home][Upgrades][Wars][Your dojos][Members][Trophies][Dojo settings][Back to Masters][Main menu] lines={Trophies - 0 of 6 earned, +0% TP and mastery for every}{member (+2% each)}{First Blood - locked: win a war bout}{War Champion - locked: win a dojo war}{Flawless War - locked: win a war without losing a bout}{Spar Host - locked: host 100 board spars (0 so far)}{Ranked Force - locked: members win 100 ranked spars (0 so}{far)}{Season Champion - locked: finish a season first in clout}
 PACKET v484menus disciple home found your own -> dojo|home buttons=[Home][Upgrades][Wars][Spar Board][Masters & Disciples][Visit dojo][Browse dojos][How sparring works][Found a dojo (free)][Members][Trophies][Dojo settings][Back to main menu] lines={LTProbe - Disciple of V484 Nav Hall}{V484 Nav Hall}{Master V484NavMaster}{Style Melee - no bonus}{Dojo Points 0 - Clout 0 this season}{Members 3 of 6 - Rings 1 of 6}{Hall basic, 3% of upgrades - refined at 34%}{Banner default (Red)}
 V484 FIT every edited page these checks opened fits the 300 px height budget: PASS | 95 pages
-V484 MEDITATION one step outside, the effect ran out by itself within seconds; mastery x1.0: PASS | mastery=none tp=3/34t
+V484 MEDITATION one step outside, the effect ran out by itself within seconds; mastery x1.0: PASS | mastery=none tp=3/41t
 V484 MEDITATION out of the room: difficulty-mob hit with banked Momentum x1.5 (as before), without x1.0: PASS | bank=1.5 none=1.0
-V484 TRAINING still in the own plot (outside the room) the TP boost stays: PASS | mastery=none tp=3/34t
+V484 TRAINING still in the own plot (outside the room) the TP boost stays: PASS | mastery=none tp=3/41t
 V484 TRAINING the mentor share (the one training award LM has) doubles for a mentor in their own plot: PASS | with=1508.0 without=758.0
 V484 MEDITATION a visitor in another dojo's room gets x1.0 (no effect): PASS | mastery=none tp=none
 V484 TRAINING outside the own plot x1.0 (no effect): PASS | mastery=none tp=none

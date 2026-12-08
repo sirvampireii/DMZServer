@@ -3,7 +3,7 @@ V485 SELFTEST BoardSpar (ten saves, informal guard, room pill) and DojoWar (ring
 V485 RING WAIT 10 s after sign-up closed with the ring still building: the war waits: PASS | Declared a bracket war on Probe Ring B. They have a day to accept. / War accepted. Sign-up is open for one minute. | status=RUNNING ring war-ring:0,-400000 queued 1 of 1 behind no running job
 V485 RING WAIT 31 s after sign-up closed, ring still not ready: the war is called off (never stuck in sign-up): PASS | status=CANCELLED ring job war-ring:0,-400000 queued 1 of 1 behind no running job
 V485 RING WAIT both masters read the reason in plain words: PASS | The war with Probe Ring B was called off: its fight ring was not ready 30 seconds after sign-up closed. Nothing was lost, and you can declare the war again on Dojo > Wars.
-V485 RING WAIT the WARN log line names both dojos and the ring job state (read back from the server log after the run): PASS | look for 'dojo war war-1796760075138-1237 cancelled: ring' with cbd4e7a4-ece1-39d9-81eb-13fa50123a90 and 6e4f3bd0-fc34-3b20-b3c6-0598ab969ba2
+V485 RING WAIT the WARN log line names both dojos and the ring job state (read back from the server log after the run): PASS | look for 'dojo war war-1796764645108-6648 cancelled: ring' with cbd4e7a4-ece1-39d9-81eb-13fa50123a90 and 6e4f3bd0-fc34-3b20-b3c6-0598ab969ba2
 V485 RING WAIT the masters can declare again after the call-off: PASS | Declared a bracket war on Probe Ring B. They have a day to accept.
 V485 HUD SETUP hud=true mine=LTProbe's Dojo theirs=V485 Mate Dojo disciples=1
 V485 HUD TROPHY no trophy hall: the HUD player gets one dojo toast with the chat's words (Build the trophy hall to put it on display.): PASS | LTProbe's Dojo earned the First Blood trophy. Build the trophy hall to put it on display.
@@ -43,15 +43,15 @@ V485 HUD MENTOR ranked mentor spar: the apprentice reads "Mentor spar · +18% TP
 V485 HUD MENTOR/GATE the chip holds 4 lines: Perfect, combo and recover first, then the mentor line: PASS | Perfect Training active | Combo x5 | Recover within 6s — keep trading | Mentor spar
 V485 HUD restored
 V485 DESIGN layout self-test passes after the re-export: PASS | OK (6 rings, 360 pieces)
-V485 DESIGN hall shape 3; the 4.8.4 interfaces kept (floor 3, ceiling 18, plot 119 x 58 x 113, the one ground-floor meditation box, six plinths from the index): PASS | shape 3
-V485 DESIGN the index has 28 room-design spots: PASS
+V485 DESIGN hall shape 3 or later; the 4.8.4 interfaces kept (floor 3, ceiling 18, plot 119 x 58 x 113, the one ground-floor meditation box, six plinths from the index): PASS | shape 4
+V485 DESIGN the index has 46 room-design spots: PASS
 V485 DESIGN D9 ring corner dressing stands outside every ring's 12-block ring-out half: PASS
-V485 DESIGN a new dojo: every unbuilt room has its outline and rope, the doors under the walkway stay open, ring 1's corner dressing stands: PASS | v2|t=1|s=ki|a=1|0|0|0|0|0|0|b=-|h=3
-V485 DESIGN basic rooms (D1-D6, D10 at level 1): every spot as the generator says, the 4.8.4 mezzanine and garden spots too: PASS | v2|t=1|s=ki|a=1|1|1|1|1|1|1|b=-|h=3
+V485 DESIGN a new dojo: every unbuilt room has its outline and rope, the doors under the walkway stay open, ring 1's corner dressing stands: PASS | v2|t=1|s=ki|a=1|0|0|0|0|0|0|b=-|h=4
+V485 DESIGN basic rooms (D1-D6, D10 at level 1): every spot as the generator says, the 4.8.4 mezzanine and garden spots too: PASS | v2|t=1|s=ki|a=1|1|1|1|1|1|1|b=-|h=4
 V485 DESIGN basic rooms (D1-D6, D10 at level 1): the build check passes (Visit landing point clear): PASS | OK
-V485 DESIGN refined rooms (bamboo, nook, plaques, second mat row, full pond): every spot as the generator says, the 4.8.4 mezzanine and garden spots too: PASS | v2|t=2|s=ki|a=4|2|2|2|2|2|2|b=-|h=3
+V485 DESIGN refined rooms (bamboo, nook, plaques, second mat row, full pond): every spot as the generator says, the 4.8.4 mezzanine and garden spots too: PASS | v2|t=2|s=ki|a=4|2|2|2|2|2|2|b=-|h=4
 V485 DESIGN refined rooms (bamboo, nook, plaques, second mat row, full pond): the build check passes (Visit landing point clear): PASS | OK
-V485 DESIGN masterwork rooms: every spot as the generator says, the 4.8.4 mezzanine and garden spots too: PASS | v2|t=3|s=ki|a=6|3|3|3|3|3|3|b=-|h=3
+V485 DESIGN masterwork rooms: every spot as the generator says, the 4.8.4 mezzanine and garden spots too: PASS | v2|t=3|s=ki|a=6|3|3|3|3|3|3|b=-|h=4
 V485 DESIGN masterwork rooms: the build check passes (Visit landing point clear): PASS | OK
 V485 DESIGN D7 a masterwork hall rebuilt as basic: the basic roof is lower and nothing of the masterwork roof stays over it: PASS | roof top y 44 -> 34 (minecraft:spruce_slab)
 V485 DESIGN ... and the basic rooms are back as the generator says: PASS
@@ -59,7 +59,7 @@ V485 DESIGN D5 a trophy hall with no trophies: six unlit plinths with a Not earn
 V485 DESIGN D5 two trophies earned: their plinths lit (quartz, a light, the item, the dated plaque), the other four unlit: PASS | [lit, lit, unlit, unlit, unlit, unlit]
 V485 DESIGN D5 a full rebuild places the same plinths again, one item each (idempotent): PASS | [lit, lit, unlit, unlit, unlit, unlit]
 V485 DESIGN D5 the trophy hall taken down: no plinths, no items (and its unbuilt marker back): PASS | [none, none, none, none, none, none]
-V485 DESIGN a dojo built under 4.8.4 (hall shape 2) rebuilds once to shape 3: PASS | v2|t=1|s=ki|a=1|1|1|1|1|1|1|tr=3|b=-|h=3
+V485 DESIGN a dojo built under 4.8.4 (hall shape 2) rebuilds once to the current shape: PASS | v2|t=1|s=ki|a=1|1|1|1|1|1|1|tr=3|b=-|h=4
 V485 DESIGN ... and not again: PASS
 V485 SETUP mine=LTProbe's Dojo plot 0 theirs=V485 Mate Dojo plot 1 hud=true
 V485 ROOMS a disciple in the master's tier-1 meditation room gets mastery x1.25 (MASTERY_GAIN amp 0): PASS | mastery=0 tp=7
@@ -112,10 +112,10 @@ V485 FIGHT pill with Friendly Fist off for both: no saves line: PASS | LTProbe 0
 V485 SAVES Friendly Fist off for both: the first knockdown is the KO: PASS | [§6§lYou lost - knockout, §7Opponent §fV485Mate, §7Kind §fFriendly, §7Fight time §f1s, §7TP earned §fnone (friendly spars pay nothing), §7Wager §fnone, §7Potential Unlock §foff (not looked for), §7Didn't count: a spar counts after 1 minute with both fighters landing hits., §7Friendly spars §f0 of 3 for ranked]
 V485 INFORMAL no spar session between the two after the bouts: PASS | 
 V485 INFORMAL dojo world hit took=true
-V485 INFORMAL dojo world, the victim's Friendly Fist on: a lethal hit leaves them at 1 HP and both are told: PASS | hp right after the hit=1.0 notice=1796760109279
+V485 INFORMAL dojo world, the victim's Friendly Fist on: a lethal hit leaves them at 1 HP and both are told: PASS | hp right after the hit=1.0 notice=1796764679323
 V485 INFORMAL attacker-switch hit took=true
 V485 INFORMAL the attacker's Friendly Fist on: held at 1 HP too: PASS | hp right after the hit=1.0
-V485 INFORMAL the held-blow notice is throttled: a second hold within 30 s tells nobody again: PASS | first=1796760109279 now=1796760109279
+V485 INFORMAL the held-blow notice is throttled: a second hold within 30 s tells nobody again: PASS | first=1796764679323 now=1796764679323
 V485 INFORMAL overworld hit took=true
 V485 INFORMAL overworld: held at 1 HP, both told: PASS | hp right after the hit=1.0 dim=minecraft:overworld
 V485 INFORMAL nether=true

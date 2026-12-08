@@ -129,3 +129,31 @@ from both places, the Upgrades labels, ledger and no Style and bonus.
 - The short-of-points button "How points are earned" (`UltraStyle.getMoreAction(DOJO_POINTS)`) opens
   `go:dojo|dojo_earn` (the ledger), not the Upgrades list. Its label and the shortfall line are unchanged.
 - Probe `V4811Nav` C7 checks both. Final jar sha256 `7766784f485b0d42b3037e6572ca7534c73f2f65651aaba0bd1e785f1e405402`.
+
+## Addendum 4: How to earn points carries no section row
+
+`openEarn` is the ledger and nothing else (header, balance, the five ledger lines, Your dojos, Back). The section row is on
+the Upgrades tab page only. Probe C8, audit C8.
+
+## Addendum 3: trophy bonus and the dressing pass
+
+- **Trophy bonus.** `TrophyBonus`: each trophy the player's open dojo holds is +0.02, added as one more share in
+  DragonMineZ's gain sums: `StatsDataTrophyTpMixin` adds it to `StatsData.getTpPotionEffectMultiplier` (the TP sources
+  add their shares above 1x), `PotionEffectHelperTrophyMasteryMixin` adds `amount x share` to
+  `applyMasteryGainMultiplier`, and the Living World meditation mixin adds it beside the effect multiplier. A bought 2x
+  with six trophies reads 2.12, never below 2. None while the dojo is closed; gone when it is disbanded. The Trophies
+  page heading says the total and "+2% each"; each held trophy's line ends ", +2%".
+- **Dressing.** DojoKit adds, from basic: a flush inlay round each ring's ring-out square, lanterns on the column lines,
+  west-wall planters and war banners on the side walls; ring braziers on the column lines and seats on the side walls
+  (outside every ring-out half); training mats round every dummy and a weapon rack; meditation's full cushion ring, a
+  floor border, incense and scrolls on every wall; the trophy runner along the plinths, a light over each plinth and the
+  plaques from basic; the quarters' seating nook from basic, a second rug with a tea table and cups, shelves, a weapon
+  stand, scrolls and plants; balcony cushions, plants, scrolls and rail pots; garden stone edging, flower beds, bushes,
+  two more trees and stepping stones into the pond.
+- **Pipeline.** `make.sh` re-exported every structure piece, `index.json` (hallVersion 4, the `x11_*` check spots) and
+  every menu picture, and re-rendered `docs/dojo-visuals`. The export lint passed (pieces inside their boxes, plinths
+  and the landing point clear). BuildLint: no sealed pocket at basic or refined; one per masterwork plot (22 cells under
+  the north-west corner cherry), down from two in 4.8.5.
+- **Rebuild.** HALL_VERSION 4: every dojo rebuilds once into the new look on its next build check (no member data
+  touched); V485Design checks a shape-2 dojo rebuilds once to the current shape and reads every `x11_*` spot back.
+- Final jar sha256 `af447043413f35206b3ac1a1e7edfb1cdb081c3655d74c77948688432c7f3153`.

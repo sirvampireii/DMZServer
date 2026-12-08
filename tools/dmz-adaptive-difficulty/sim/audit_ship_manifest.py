@@ -3674,7 +3674,7 @@ def main() -> int:
           and "+ com.dbzlegacy.adaptivedifficulty.dojo.TrophyBonus.bonus(player));"
           in read(SRC / "mixin/livingworld/LivingWorldMeditationMasteryMixin.java"))
     check("A3: the Trophies page shows the dojo's total and +2% on each trophy held; the old display-only line is gone",
-          '" earned, " + TrophyBonus.percent(total) + " TP and mastery"' in read(SRC / "dojo/DojoTrophies.java")
+          '" earned, " + TrophyBonus.percent(total) + " TP and mastery for every member ("' in read(SRC / "dojo/DojoTrophies.java")
           and "(display only)" not in read(SRC / "dojo/DojoTrophies.java"))
     check("A3: every structure dressed from basic (hall inlay, braziers, racks, cushions, incense, plinth lights, the"
           " quarters' tea table and shelves, balcony cushions, garden stepping stones); the hall rebuilds once (version 4)",

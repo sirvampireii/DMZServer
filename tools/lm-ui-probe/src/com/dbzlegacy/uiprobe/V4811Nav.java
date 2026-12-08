@@ -702,7 +702,7 @@ public final class V4811Nav {
             p.m_21195_(mFx);
             GuiOpenPacket page = shot(p, "trophies with the bonus", () -> click(p, "dojo", "page:dojo_trophies", "home"));
             line(note, "T3", "the Trophies page says the dojo's total and the +2% each held trophy gives",
-                    has(page, "6 of 6 earned, +12% TP and mastery") && has(page, "Each trophy held gives every member +2% TP")
+                    has(page, "6 of 6 earned, +12% TP and mastery") && has(page, "for every member (+2% each)")
                             && has(page, ", +2%"), text(page));
             own.open = false;
             double closed = com.dbzlegacy.adaptivedifficulty.dojo.TrophyBonus.bonus(p);
