@@ -1,0 +1,2 @@
+LM 4.8.11 rig, jar sha256 4ecbbad5bb8f8ba6eb2991792ddd9d785a3d09ef1e5d0af7e29dd7608f6b8f1a
+v4811 41/0, v484 151/0, v485 98/0, v486 128/0, v487 53/0, v488 77/0, v489practice 24/0
