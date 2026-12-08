@@ -117,6 +117,7 @@ public final class V4811Nav {
             wars(note, player, own, theirs);
             members(note, player, own, a, b);
             partC(note, player, own, theirs, m, fakes);
+            trophyBonus(note, player, own);
 
             List<String> over = UltraScreenSelfTest.overBudgetPages(SEEN);
             line(note, "FIT", "every Sparring and Dojo page these checks opened fits the 300 px height budget",
@@ -648,6 +649,77 @@ public final class V4811Nav {
             online.remove(two.m_20148_());
             theirs.joinRequestAt.clear();
             theirs.joinRequestName.clear();
+        }
+    }
+
+    // ------------------------------------------------------------------ addendum 3: the trophy bonus
+
+    private static void trophyBonus(Consumer<String> note, ServerPlayer p, DojoStore.Dojo own) {
+        List<DojoStore.Trophy> had = new ArrayList<>(own.trophies);
+        net.minecraft.world.effect.MobEffect tpFx = com.dragonminez.common.init.MainEffects.TP_GAIN.get();
+        net.minecraft.world.effect.MobEffect mFx = com.dragonminez.common.init.MainEffects.MASTERY_GAIN.get();
+        try {
+            own.trophies.clear();
+            com.dragonminez.common.stats.StatsData sd = com.dragonminez.common.stats.StatsProvider.get(
+                    com.dragonminez.common.stats.StatsCapability.INSTANCE, p).orElse(null);
+            double tp0 = sd == null ? -1 : sd.getTpPotionEffectMultiplier();
+            double m0 = com.dragonminez.server.util.PotionEffectHelper.applyMasteryGainMultiplier(p, 1.0d);
+            for (com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.Trophy t
+                    : com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.Trophy.values()) {
+                DojoStore.Trophy r = new DojoStore.Trophy();
+                r.id = t.id;
+                r.at = System.currentTimeMillis();
+                r.dojo = own.masterUuid;
+                r.dojoName = own.name;
+                own.trophies.add(r);
+                if (own.trophies.size() == 1) {
+                    double one = sd == null ? -1 : sd.getTpPotionEffectMultiplier();
+                    line(note, "T1", "one trophy: +2% TP and +2% mastery for a member", Math.abs(one - tp0 - 0.02) < 1e-9
+                            && Math.abs(com.dragonminez.server.util.PotionEffectHelper.applyMasteryGainMultiplier(p, 1.0d)
+                                    - m0 - 0.02) < 1e-9, "tp " + tp0 + " -> " + one);
+                }
+            }
+            double tp6 = sd == null ? -1 : sd.getTpPotionEffectMultiplier();
+            double m6 = com.dragonminez.server.util.PotionEffectHelper.applyMasteryGainMultiplier(p, 1.0d);
+            line(note, "T1", "all six: +12% TP and +12% mastery (the gain sums, not the 0.25 potion steps)",
+                    sd != null && Math.abs(tp6 - tp0 - 0.12) < 1e-9 && Math.abs(m6 - m0 - 0.12) < 1e-9
+                            && Math.abs(com.dbzlegacy.adaptivedifficulty.dojo.TrophyBonus.bonus(p) - 0.12) < 1e-9,
+                    "tp " + tp0 + " -> " + tp6 + ", mastery " + m0 + " -> " + m6);
+            // A bought 2x boost (level 4) on top: the boost stays whole and the trophy share is added beside it.
+            p.m_7292_(new net.minecraft.world.effect.MobEffectInstance(tpFx, 600, 3));
+            p.m_7292_(new net.minecraft.world.effect.MobEffectInstance(mFx, 600, 3));
+            double tpB = sd == null ? -1 : sd.getTpPotionEffectMultiplier();
+            double mB = com.dragonminez.server.util.PotionEffectHelper.applyMasteryGainMultiplier(p, 1.0d);
+            List<DojoStore.Trophy> six = new ArrayList<>(own.trophies);
+            own.trophies.clear();
+            double tpB0 = sd == null ? -1 : sd.getTpPotionEffectMultiplier();
+            double mB0 = com.dragonminez.server.util.PotionEffectHelper.applyMasteryGainMultiplier(p, 1.0d);
+            own.trophies.addAll(six);
+            line(note, "T2", "with a bought 2x boost: 2x stays, the trophies add their +12% beside it (never lower)",
+                    tpB0 >= 2.0d - 1e-9 && Math.abs(tpB - tpB0 - 0.12) < 1e-9 && mB0 >= 2.0d - 1e-9
+                            && Math.abs(mB - mB0 - 0.12) < 1e-9, "tp " + tpB0 + " -> " + tpB + ", mastery " + mB0 + " -> " + mB);
+            p.m_21195_(tpFx);
+            p.m_21195_(mFx);
+            GuiOpenPacket page = shot(p, "trophies with the bonus", () -> click(p, "dojo", "page:dojo_trophies", "home"));
+            line(note, "T3", "the Trophies page says the dojo's total and the +2% each held trophy gives",
+                    has(page, "6 of 6 earned, +12% TP and mastery") && has(page, "Each trophy held gives every member +2% TP")
+                            && has(page, ", +2%"), text(page));
+            own.open = false;
+            double closed = com.dbzlegacy.adaptivedifficulty.dojo.TrophyBonus.bonus(p);
+            own.open = true;
+            DojoStore.Dojo kept = DojoStore.get().dojos.remove(own.masterUuid);
+            double gone = com.dbzlegacy.adaptivedifficulty.dojo.TrophyBonus.bonus(p);
+            DojoStore.get().dojos.put(own.masterUuid, kept);
+            line(note, "T4", "the bonus follows the record: none while the dojo is closed or once it is disbanded",
+                    closed == 0.0d && gone == 0.0d, "closed " + closed + ", disbanded " + gone);
+        } catch (Throwable t) {
+            line(note, "T", "trophy bonus " + t, false, "");
+        } finally {
+            p.m_21195_(tpFx);
+            p.m_21195_(mFx);
+            own.trophies.clear();
+            own.trophies.addAll(had);
+            own.open = true;
         }
     }
 

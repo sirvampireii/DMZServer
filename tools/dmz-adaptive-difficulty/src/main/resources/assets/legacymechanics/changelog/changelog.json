@@ -2,6 +2,20 @@
   "_comment": "LM in-game changelog (4.8.7+). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
   "entries": [
     {
+      "id": "4811-dojo-trophies-look",
+      "version": "4.8.11",
+      "date": "2026-12-08",
+      "title": "Trophies pay off, and the dojo looks lived in",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "Each trophy your dojo holds gives every member +2% TP and +2% mastery.",
+        "All six together give +12%, on top of room and bought boosts.",
+        "Every room, the hall floor, the balcony and the garden are dressed from basic."
+      ]
+    },
+    {
       "id": "4811-dojo-spar-menus",
       "version": "4.8.11",
       "date": "2026-12-08",

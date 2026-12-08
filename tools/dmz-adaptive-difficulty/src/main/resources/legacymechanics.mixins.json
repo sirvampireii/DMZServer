@@ -23,6 +23,8 @@
     "StatsDataDeathTpPenaltyMixin",
     "PotionEffectHelperTpBonusMixin",
     "PotionEffectHelperHitTakenMasteryMixin",
+    "PotionEffectHelperTrophyMasteryMixin",
+    "StatsDataTrophyTpMixin",
     "StatsEventsHitTakenMasteryMixin",
     "ResourcesEnergyDrainGuardMixin",
     "ResourcesDeathTpPenaltyMixin",

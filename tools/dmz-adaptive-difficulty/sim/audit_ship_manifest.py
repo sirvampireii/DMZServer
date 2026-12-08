@@ -2297,7 +2297,8 @@ def main() -> int:
           and {c["id"]: c["level"] for c in i484["checks"]}.get("garden_pond") == 1   # 4.8.5 D10: a small pond from 1
           and {c["id"]: c["level"] for c in i484.get("checks485", [])}.get("garden_pond_full") == 2
           and {c["id"]: c["level"] for c in i484["checks"]}.get("garden_post") == 3
-          and "if (garden < 2) return;" in kit484 and "if (garden < 3) return;" in kit484)
+          # 4.8.11 (addendum 3): level 1 ends with its new planting, then "if (garden < 2) {" returns
+          and "if (garden < 2) {" in kit484 and "if (garden < 3) return;" in kit484)
     check("K: garden pieces stay in the garden boxes and off the barrier band; the Visit landing point stays clear (export lint)",
           "static final int SHELL = 3;" in kit484 and "boolean nearSpawn(int x, int z)" in kit484
           and "the Visit landing point is not clear" in kit484 and "cells outside its boxes" in kit484)
@@ -2547,7 +2548,7 @@ def main() -> int:
     lv485 = {k: v["level"] for k, v in c485.items()}
     h485 = [_j485.loads(read(MOD / ("tools/dojo/hall_t%d.json" % t))) for t in (1, 2, 3)]
     check("D7: the hall shape is version 3, so every dojo rebuilds once, whole, on first load under 4.8.5",
-          i485.get("hallVersion") == 3 and "static final int HALL_VERSION = 3;" in kit485)
+          i485.get("hallVersion") >= 3 and "static final int HALL_VERSION = " in kit485)   # 4.8.11: 4 (re-dressed)
     check("D7: each hall tier has its own shell shape (basic: low roof, short straight eaves; masterwork: steeper roof, hip porch with a ring eave)",
           h485[0]["parts"][1]["pitch"] < h485[1]["parts"][1]["pitch"] < h485[2]["parts"][1]["pitch"]
           and h485[0]["parts"][1]["eaves"] < h485[1]["parts"][1]["eaves"] and h485[0]["parts"][1]["flare"] is False
@@ -2562,14 +2563,14 @@ def main() -> int:
           lv485.get("med_basin") == 1 and lv485.get("med_lantern") == 1 and lv485.get("med_scroll") == 1
           and lv485.get("med_bamboo") == 2 and "void basin(int cx, int y, int cz)" in kit485)
     check("D2: quarters: rug and a plant from basic, a seating nook from refined",
-          lv485.get("quarters_rug") == 1 and lv485.get("quarters_plant") == 1 and lv485.get("quarters_nook") == 2)
+          lv485.get("quarters_rug") == 1 and lv485.get("quarters_plant") == 1 and lv485.get("quarters_nook") == 1)   # 4.8.11: nook basic
     check("D3: balcony: rail lanterns from basic, the back-wall banner row from refined",
           lv485.get("balcony_lantern") == 1 and lv485.get("balcony_banner") == 2)
     check("D4: training hall: a target wall and the door mat row from basic, a second mat row from refined (dummy rows unchanged)",
           lv485.get("training_targets") == 1 and lv485.get("training_mat") == 1 and lv485.get("training_mat2") == 2
           and "for (int x = a + 2; x <= b2 - 2; x += 4) dummy(x, y, z0 + 4 + row * 4, level);" in kit485)
     check("D5: trophy hall: banner poles from basic, Hall of Fame plaques from refined; the six plinth spots still kept air in the structures",
-          lv485.get("trophy_pole") == 1 and lv485.get("trophy_plaque") == 2 and len(i485.get("trophyPlinths", [])) == 6
+          lv485.get("trophy_pole") == 1 and lv485.get("trophy_plaque") == 1 and len(i485.get("trophyPlinths", [])) == 6   # 4.8.11: plaques basic
           and "plinth spot not air" in kit485)
     check("D5: every trophy has a plinth when the trophy hall is built: earned lit (quartz, light, item, plaque), unearned unlit (blackstone, locked plaque, no item); re-placed each build",
           "(r != null ? Blocks.f_50282_ : Blocks.f_50734_).m_49966_()" in tr485
@@ -3659,6 +3660,32 @@ def main() -> int:
     check("C8 (addendum 4): How to earn points is the ledger and nothing else (no section row); the row is on the"
           " Upgrades tab page only", "sectionRow(" not in a4811_earn and "sectionRow(spec, null, UPGRADE_SECTIONS);" in a4811_dojo
           and a4811_dojo.count("UPGRADE_SECTIONS);") == 1)
+    a4811_tb = read(SRC / "dojo/TrophyBonus.java")
+    a4811_kit = read(MOD / "tools/fx/DojoKit.java")
+    a4811_idx = _j485.loads(read(MOD / "src/main/resources/data/legacymechanics/dojo/index.json"))
+    a4811_mix = read(MOD / "src/main/resources/legacymechanics.mixins.json")
+    check("A3: each trophy held gives every member +2% TP and +2% mastery (+12% at six), as a share in the gain sums",
+          "public static final double PER_TROPHY = 0.02;" in a4811_tb
+          and "return d == null || !d.open ? 0.0d : PER_TROPHY * DojoTrophies.count(d);" in a4811_tb
+          and '"StatsDataTrophyTpMixin"' in a4811_mix and '"PotionEffectHelperTrophyMasteryMixin"' in a4811_mix
+          and "cir.setReturnValue(cir.getReturnValueD() + bonus);" in read(SRC / "mixin/StatsDataTrophyTpMixin.java")
+          and "cir.setReturnValue(cir.getReturnValueD() + amount * bonus);"
+          in read(SRC / "mixin/PotionEffectHelperTrophyMasteryMixin.java")
+          and "+ com.dbzlegacy.adaptivedifficulty.dojo.TrophyBonus.bonus(player));"
+          in read(SRC / "mixin/livingworld/LivingWorldMeditationMasteryMixin.java"))
+    check("A3: the Trophies page shows the dojo's total and +2% on each trophy held; the old display-only line is gone",
+          '" earned, " + TrophyBonus.percent(total) + " TP and mastery"' in read(SRC / "dojo/DojoTrophies.java")
+          and "(display only)" not in read(SRC / "dojo/DojoTrophies.java"))
+    check("A3: every structure dressed from basic (hall inlay, braziers, racks, cushions, incense, plinth lights, the"
+          " quarters' tea table and shelves, balcony cushions, garden stepping stones); the hall rebuilds once (version 4)",
+          "static final int HALL_VERSION = 4;" in a4811_kit and a4811_idx.get("hallVersion") == 4
+          and all(i in {c["id"] for c in a4811_idx.get("checks485", [])} for i in (
+              "x11_hall_inlay", "x11_ring_brazier", "x11_training_rack", "x11_med_incense", "x11_trophy_light",
+              "x11_quarters_tea", "x11_balcony_cushion", "x11_garden_stones"))
+          and "void hallDressing()" in a4811_kit and "void quartersDressing(" in a4811_kit)
+    check("A3: probe V4811Nav checks the trophy bonus (one, six, with a bought boost, the page, closed and disbanded)",
+          all(t in read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4811Nav.java")
+              for t in ('"T1"', '"T2"', '"T3"', '"T4"')))
     a4811_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
     check("probe V4811Nav (set v4811, also in the full crawl)",
           (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4811Nav.java").is_file()
@@ -3674,7 +3701,8 @@ def main() -> int:
           " multiplier hit mastery uses (no Momentum bank, no TP, no rolls)",
           '@Mixin(targets = "com.kunyo.dbzmeditation.DMZTrainingBridge", remap = false)' in a4810_mix
           and '@ModifyVariable(method = "gainActiveFormMastery", at = @At("HEAD"), argsOnly = true, ordinal = 0,' in a4810_mix
-          and "return amount * Momentum.effectMultiplier(player);" in a4810_mix
+          # 4.8.11 (addendum 3): the dojo trophy share sits beside the effect multiplier
+          and "return amount * (Momentum.effectMultiplier(player)" in a4810_mix
           and a4810_mix.count("@ModifyVariable(") == 1 and "@Inject" not in a4810_mix and "@Redirect" not in a4810_mix
           and "public static double effectMultiplier(Entity entity) {" in a4810_mom
           and "PotionEffectHelper.getMultiplierFromEffect(living," in a4810_mom)
