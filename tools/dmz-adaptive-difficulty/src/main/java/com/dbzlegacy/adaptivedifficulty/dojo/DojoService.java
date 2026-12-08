@@ -457,9 +457,8 @@ public final class DojoService {
         if (disciples(d).size() >= disciplesAllowed(d.masterUuid)) {
             return "dojo full";
         }
-        if (!masterOnline) {
-            return "master offline";
-        }
+        // 4.8.11 (C): the master no longer has to be online; an offline master's request waits for them
+        // (DojoJoinRequests). masterOnline only decides which way the request goes.
         return null;
     }
 

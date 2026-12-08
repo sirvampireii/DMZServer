@@ -288,6 +288,12 @@ public final class DifficultyEvents {
             if (com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.rejectWithoutClient(player)) {
                 return;
             }
+            // 4.8.11 (C): a master hears about Ask to join requests that waited for them.
+            try {
+                com.dbzlegacy.adaptivedifficulty.dojo.DojoJoinRequests.onLogin(player);
+            } catch (RuntimeException ignored) {
+                // a chat hint only
+            }
             try {
                 com.dbzlegacy.adaptivedifficulty.net.gui.LmGuiNetwork.logClientGuiCapability(player);
             } catch (Throwable ignored) {

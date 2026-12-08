@@ -161,6 +161,9 @@ public final class PageRegistry {
         p("spar", "sparboard", "Spar Board", "spar|main", "post accept fight");
         // 4.7.84 (SP-2): the board's later pages; posting has its own page.
         item("spar", "sparboard:**", "Spar Board", "spar|main");
+        // 4.8.11 (C): the board with a filter, and a post card's Challenge (the challenge page with that poster first).
+        item("spar", "sparboard_f:**", "Spar Board", "spar|main");
+        item("spar", "challenge_post:**", "Challenge a player", "spar|sparboard");
         p("spar", "board_post", "Post a spar", "spar|sparboard", "post kind wager range looking for wants");
         p("spar", "result", "Last fight", "spar|sparboard", "rematch");
         // 4.8.8 (A): practice spars against a shadow dummy, from Sparring Home.
@@ -216,13 +219,15 @@ public final class PageRegistry {
         p("dojo", "dojo_up:quarters", "Master quarters", "dojo|dojo_upgrades");
         p("dojo", "dojo_up:garden", "Garden grounds", "dojo|dojo_upgrades");
         p("dojo", "dojo_up:capacity", "Disciple capacity", "dojo|dojo_upgrades");
-        p("dojo", "dojo_style", "Style and bonus", "dojo|dojo_upgrades");
-        item("dojo", "dojo_style:*", "Style and bonus", "dojo|dojo_upgrades");
+        // 4.8.11 (C): Style and bonus sits under Dojo settings (it left Upgrades).
+        p("dojo", "dojo_style", "Style and bonus", "dojo|dojo_settings");
+        item("dojo", "dojo_style:*", "Style and bonus", "dojo|dojo_settings");
+        p("dojo", "dojo_earn", "How to earn points", "dojo|dojo_upgrades", "earn dojo points host train war");
         item("dojo", "dojo_style_ask:**", "Change style", "dojo|dojo_style");
         item("dojo", "dojo_bonus_ask:**", "Buy a bonus", "dojo|dojo_style");
         // 4.7.84 (DJ-5): style and bonus are separate pages.
         // 4.8.11: the style picker is on Style and bonus; the old id opens that page.
-        item("dojo", "dojo_style_pick", "Style and bonus", "dojo|dojo_upgrades");
+        item("dojo", "dojo_style_pick", "Style and bonus", "dojo|dojo_settings");
         p("dojo", "dojo_wars", "Wars", "dojo|home", "war bracket gauntlet");
         item("dojo", "wars", "Wars", "dojo|home");
         item("dojo", "dojo_war", "Wars", "dojo|home");

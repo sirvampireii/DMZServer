@@ -282,9 +282,10 @@ public final class V486Guide {
         dojo(p, "Guide Probe Dojo");
         DojoService.clearView(p.m_20148_());
         GuiOpenPacket a = shot(p, keep, "dojo home one dojo", () -> open(p, "dojo", "home"));
-        line(note, "DONE", "Dojo Home (own dojo) has How sparring works in the last row, beside Trophies",
+        // 4.8.11: Home's last action row is Browse dojos | How sparring works | the free pick (Trophies is a section)
+        line(note, "DONE", "Dojo Home (own dojo) has How sparring works in the last action row, beside Browse dojos",
                 dojoHome(a) && action(a, "page:spar_guide", "How sparring works")
-                        && sameRow(a, "page:spar_guide", "page:dojo_trophies"),
+                        && sameRow(a, "page:spar_guide", "page:dojo_list"),
                 buttons(a));
         ServerPlayer f = fake(p, "GuideMaster", fakes);
         dojo(f, "Guide Master Dojo");
@@ -293,22 +294,25 @@ public final class V486Guide {
         // The master's free banner pick holds the third cell of the middle row until it is made; pick one first.
         DojoStore.Dojo mineD = DojoStore.get().dojos.get(p.m_20148_().toString());
         GuiOpenPacket pick = last(open(p, "dojo", "home"));
-        // 4.8.8 (B3): the guide replay keeps the last row's middle cell in every state.
+        // 4.8.8 (B3): the guide replay keeps the last action row's middle cell in every state. 4.8.11: Your dojos is
+        // in the footer's left slot on Home.
         line(note, "DONE", "Dojo Home in two dojos, free banner pick still open: Pick a banner keeps its cell, Your dojos"
-                        + " its place, the guide the last row's middle cell",
+                        + " its place, the guide the last action row's middle cell",
                 aff > 1 && dojoHomeAny(pick) && action(pick, "page:dojo_mine", "Your dojos")
                         && action(pick, "page:dojo_banner", "Pick a banner")
-                        && sameRow(pick, "page:spar_guide", "page:dojo_mine"),
+                        && sameRow(pick, "page:spar_guide", "page:dojo_banner")
+                        && sameRow(pick, "page:dojo_mine", "nav:hub"),
                 buttons(pick));
         if (mineD != null) {
             mineD.bannerBase = "minecraft:white_banner";
         }
         GuiOpenPacket b = shot(p, keep, "dojo home two dojos", () -> open(p, "dojo", "home"));
         JsonObject replay = find(b, "page:spar_guide", "How");
-        line(note, "DONE", "Dojo Home in two dojos: last row Your dojos | How sparring works | Trophies (no extra row)",
+        line(note, "DONE", "Dojo Home in two dojos: Browse dojos | How sparring works in the last action row, Your dojos"
+                        + " beside Back to main menu (no extra row)",
                 aff > 1 && dojoHomeAny(b) && action(b, "page:dojo_mine", "Your dojos") && replay != null
-                        && sameRow(b, "page:spar_guide", "page:dojo_mine")
-                        && sameRow(b, "page:spar_guide", "page:dojo_trophies"),
+                        && sameRow(b, "page:spar_guide", "page:dojo_list")
+                        && sameRow(b, "page:dojo_mine", "nav:hub"),
                 "affiliations=" + aff + " " + buttons(b));
     }
 

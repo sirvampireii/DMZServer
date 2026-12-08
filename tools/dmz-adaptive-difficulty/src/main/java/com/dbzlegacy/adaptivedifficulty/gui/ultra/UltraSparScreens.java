@@ -418,7 +418,12 @@ public final class UltraSparScreens {
     static void openMentor(ServerPlayer player, int invite, String notice) {
         // mentorLines opens with the "Masters & Disciples" heading (the page's registry title).
         List<String> cards = actionableCards(SparGuiApi.pendingMentorInviteCards(player));
-        int pg = UltraPickHelper.clampPage(invite, Math.max(1, cards.size()));
+        // 4.8.11 (C): Ask to join requests that waited for this master come first, then the bond invites.
+        List<String[]> joins = com.dbzlegacy.adaptivedifficulty.dojo.DojoJoinRequests.pending(
+                com.dbzlegacy.adaptivedifficulty.dojo.DojoService.byMaster(player.m_20148_().toString()));
+        int total = joins.size() + cards.size();
+        int pg = UltraPickHelper.clampPage(invite, Math.max(1, total));
+        String[] join = pg < joins.size() ? joins.get(pg) : null;
         UltraScreenSpec spec = dsub(UltraPickHelper.pageArg("mentor", pg));
         if (notice != null && !notice.isBlank()) {
             spec.notice(notice);
@@ -428,7 +433,12 @@ public final class UltraSparScreens {
                 spec.line(line);
             }
         }
-        String card = cards.isEmpty() ? null : cards.get(pg);
+        String card = join != null || pg - joins.size() >= cards.size() ? null : cards.get(pg - joins.size());
+        String count = total > 1 ? UltraStyle.LABEL + " (" + (pg + 1) + " of " + total + ")" : "";
+        if (join != null) {
+            spec.line(UltraStyle.VALUE + join[1] + UltraStyle.LABEL + " asked to join your dojo while you were away"
+                    + count);
+        }
         String[] parts = card == null ? new String[0] : splitCard(card);
         String picker = null;
         boolean outgoing = false;
@@ -441,7 +451,7 @@ public final class UltraSparScreens {
             // 4.8.11: the invite in one line (with "1 of N" when there are more), its answer just below.
             String line = SparGuiApi.pendingMentorLine(card);
             if (line != null) {
-                spec.line(line + (cards.size() > 1 ? UltraStyle.LABEL + " (" + (pg + 1) + " of " + cards.size() + ")" : ""));
+                spec.line(line + count);
             }
         }
         spec.buttonsAfterLines();
@@ -451,6 +461,12 @@ public final class UltraSparScreens {
                 com.dbzlegacy.adaptivedifficulty.sparring.SparStore.get().bond(player.m_20148_());
         boolean hasMentor = bond != null && bond.mentorUuid != null && !bond.mentorUuid.isBlank();
         boolean hasApprentice = bond != null && bond.apprenticeCount() > 0;
+        if (join != null) {
+            spec.buttonLeft("do:dojo_join_accept:" + join[0], UltraStyle.confirm(UltraDojoScreens.fitHalf(
+                    "Accept " + join[1], "Accept")), UltraStyle.STYLE_CONFIRM);
+            spec.buttonRight("do:dojo_join_decline:" + join[0], UltraStyle.danger("Decline"), UltraStyle.STYLE_DANGER)
+                    .rowGap();
+        }
         if (card != null) {
             String shown = who == null || who.isBlank() ? "-" : UltraStyle.plain(who);
             if (outgoing) {
@@ -463,9 +479,9 @@ public final class UltraSparScreens {
                 spec.buttonRight("do:mentor_decline:" + picker, UltraStyle.danger("Decline"), UltraStyle.STYLE_DANGER)
                         .rowGap();
             }
-            if (cards.size() > 1) {
-                UltraPickHelper.placePrevNext(spec, "mentor", pg, cards.size());
-            }
+        }
+        if (total > 1) {
+            UltraPickHelper.placePrevNext(spec, "mentor", pg, total);
         }
         UltraPickHelper.placePageButtons(spec, "pick_apprentice|Recruit disciples", "pick_mentor|Request a master");
         if (hasApprentice) {

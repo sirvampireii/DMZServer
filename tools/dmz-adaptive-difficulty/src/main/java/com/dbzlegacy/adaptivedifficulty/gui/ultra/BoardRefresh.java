@@ -54,14 +54,23 @@ public final class BoardRefresh {
             return 0;
         }
         Map<UUID, GuiOpenPacket> sent = new LinkedHashMap<>();
-        for (Map.Entry<UUID, String> e : NavHistory.viewing("spar", UltraDojoScreens.TAB_BOARD).entrySet()) {
+        // 4.8.11 (C): a board shown with a filter (sparboard_f:<f>) refreshes with that filter.
+        Map<UUID, String> viewers = new LinkedHashMap<>(NavHistory.viewing("spar", UltraDojoScreens.TAB_BOARD));
+        for (String f : UltraDojoScreens.FILTERS) {
+            viewers.putAll(NavHistory.viewing("spar", UltraDojoScreens.PAGE_BOARD_F + f));
+        }
+        for (Map.Entry<UUID, String> e : viewers.entrySet()) {
             ServerPlayer v = server.m_6846_().m_11259_(e.getKey());
             if (v == null) {
                 continue;
             }
             try {
                 int page = UltraPickHelper.pageIndex(e.getValue());
-                List<GuiOpenPacket> built = UltraScreenSpec.captureSends(() -> UltraDojoScreens.openBoard(v, page, null));
+                String base = UltraPickHelper.pageBase(e.getValue());
+                String filter = base.startsWith(UltraDojoScreens.PAGE_BOARD_F)
+                        ? base.substring(UltraDojoScreens.PAGE_BOARD_F.length()) : "all";
+                List<GuiOpenPacket> built = UltraScreenSpec.captureSends(
+                        () -> UltraDojoScreens.openBoard(v, filter, page, null));
                 if (built.isEmpty()) {
                     continue;
                 }

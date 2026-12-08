@@ -439,7 +439,7 @@ public final class V484Menus {
         GuiOpenPacket pick = last(open(f, "dojo_banner"));
         String[] ed = button(pick, "page:dojo_banner_edit");
         line(note, "BANNER", "pick page with an empty inventory: Design a banner here, no carry copy, no Check again",
-                pick != null && "dojo_banner".equals(pick.pageId()) && ed != null && has(pick, "No banner item needed")
+                pick != null && "dojo_banner".equals(pick.pageId()) && ed != null && has(pick, "no item needed")
                         && !has(pick, "Check again") && !has(pick, "Craft any banner") && !has(pick, "6 wool")
                         && button(pick, "do:dojo_banner_set:") == null, pick == null ? "no page" : buttons(pick));
         act(f, "dojo_bedit_reset", "");
@@ -470,6 +470,28 @@ public final class V484Menus {
      * "Your dojos" on its own row, the last one above the footer: every button after it is on one lower row (the
      * footer), and no other button shares its row. "x=<x>" when so, a reason otherwise, null when it is missing.
      */
+    /** A button's x / y on {@code p} (-1 when it is not there). */
+    private static int x(GuiOpenPacket p, String idPart) {
+        return coord(p, idPart, "x");
+    }
+
+    private static int y(GuiOpenPacket p, String idPart) {
+        return coord(p, idPart, "y");
+    }
+
+    private static int coord(GuiOpenPacket p, String idPart, String k) {
+        if (p == null) {
+            return -1;
+        }
+        for (com.google.gson.JsonElement el : JsonParser.parseString(p.buttonsJson()).getAsJsonArray()) {
+            JsonObject o = el.getAsJsonObject();
+            if (bare(o.get("id").getAsString()).startsWith(idPart)) {
+                return o.get(k).getAsInt();
+            }
+        }
+        return -1;
+    }
+
     private static String switcherSpot(GuiOpenPacket p) {
         if (p == null) {
             return null;
@@ -493,12 +515,11 @@ public final class V484Menus {
             }
             int by = arr.get(i).getAsJsonObject().get("y").getAsInt();
             String bid = bare(arr.get(i).getAsJsonObject().get("id").getAsString());
-            // 4.8.8 (B3): on Home the guide replay sits in the middle of the last row, between Your dojos and Trophies.
-            boolean trophies = bid.equals("page:dojo_trophies") || bid.equals("page:spar_guide");
-            if (by == y && !trophies) {
+            if (by == y) {
                 return "shares its row";
             }
-            if (by > y) {
+            // 4.8.11: the tab's section row sits between Your dojos and the footer (its cells are navigation)
+            if (by > y && !com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraDojoScreens.isSection(bid)) {
                 if (footerY != null && footerY != by) {
                     return "more than the footer below it";
                 }
@@ -552,7 +573,8 @@ public final class V484Menus {
         own.style = "";
         bond(s, t, 0L);
         DojoService.view(s.m_20148_(), su);
-        String[] pages = {"home", "dojo_upgrades", "dojo_up:" + DojoCatalog.ARENA, "dojo_members",
+        // 4.8.11: on Home, Your dojos is in the footer's left slot (Home's footer is a lone Back to main menu).
+        String[] pages = {"dojo_upgrades", "dojo_up:" + DojoCatalog.ARENA, "dojo_members",
                 "dojo_member:" + t.m_20148_(), "dojo_wars", "dojo_settings"};
         StringBuilder spots = new StringBuilder();
         boolean same = true;
@@ -566,18 +588,22 @@ public final class V484Menus {
             }
             first = first == null ? spot : first;
         }
-        line(note, "NAV", "Your dojos sits in the same place on Home, Upgrades, an upgrade, Members, a member, Wars,"
-                + " Settings", same, spots.toString());
+        GuiOpenPacket h0 = last(open(s, "home"));
+        line(note, "NAV", "Your dojos sits in the same place on Upgrades, an upgrade, Members, a member, Wars, Settings;"
+                + " on Home in the footer's left slot", same && button(h0, "page:dojo_mine") != null
+                && x(h0, "page:dojo_mine") < x(h0, "nav:hub") && y(h0, "page:dojo_mine") == y(h0, "nav:hub"),
+                spots.toString());
         GuiOpenPacket trophyHome = last(open(s, "home"));
         GuiOpenPacket trophies = last(open(s, "dojo_trophies"));
         String[] tb = button(trophyHome, "page:dojo_trophies");
-        line(note, "NAV", "Home's last row: Your dojos left, Trophies - N of 6 right; the Trophies page lists all six",
-                tb != null && tb[1].contains("Trophies - 0 of 6") && trophies != null && "dojo_trophies".equals(trophies.pageId())
+        line(note, "NAV", "Trophies is a Home section (one tap); the Trophies page lists all six",
+                tb != null && tb[1].equals("Trophies") && trophies != null && "dojo_trophies".equals(trophies.pageId())
                         && has(trophies, "First Blood") && has(trophies, "Season Champion") && !has(trophyHome, "First Blood"),
                 tb == null ? buttons(trophyHome) : tb[1]);
         GuiOpenPacket noStyle = last(open(s, "home"));
         line(note, "NAV", "a master with no style yet keeps Pick a style and still sees Your dojos",
-                button(noStyle, "label=Pick a style (free)") != null && String.valueOf(switcherSpot(noStyle)).startsWith("x="), buttons(noStyle));
+                button(noStyle, "label=Pick a style (free)") != null && button(noStyle, "page:dojo_mine") != null,
+                buttons(noStyle));
         act(s, "dojo_switch", dm.masterUuid);
         GuiOpenPacket theirs = last(open(s, "dojo_members"));
         line(note, "NAV", "View switches the dojo the pages show and act on", DojoService.viewedDojo(s) == dm
@@ -608,7 +634,7 @@ public final class V484Menus {
                 buttons(mem));
         GuiOpenPacket recruit = last(open(m, "pick_apprentice"));
         line(note, "NAV", "it opens the Recruit page with the unchanged invite flow", recruit != null
-                && recruit.pageId().startsWith("pick_apprentice") && has(recruit, "Invite apprentice")
+                && recruit.pageId().startsWith("pick_apprentice") && has(recruit, "Recruit disciples")
                 && (button(recruit, "pick_confirm:mentor_invite") != null || has(recruit, "Nobody else is online")),
                 recruit == null ? "no page" : recruit.pageId() + " " + buttons(recruit));
         DojoService.view(s.m_20148_(), dm.masterUuid);
@@ -619,10 +645,11 @@ public final class V484Menus {
         // N4: Masters & Disciples everywhere, the route unchanged.
         GuiOpenPacket mentor = last(open(m, "mentor"));
         GuiOpenPacket mh = last(open(m, "home"));
-        line(note, "NAV", "Masters & Disciples on Home, Members and its own page; page:mentor resolves", mentor != null
+        // 4.8.11: Members keeps four names, Recruit disciples and Previous members; Masters & Disciples is on Home.
+        line(note, "NAV", "Masters & Disciples on Home and its own page; page:mentor resolves", mentor != null
                 && "mentor".equals(mentor.pageId()) && has(mentor, "Masters & Disciples") && !has(mentor, "Training bonds")
-                && button(mh, "label=Masters & Disciples") != null && !has(mh, "Training bonds")
-                && button(mem, "label=Masters & Disciples") != null, mentor == null ? "" : mentor.pageId());
+                && button(mh, "label=Masters & Disciples") != null && !has(mh, "Training bonds"),
+                mentor == null ? "" : mentor.pageId());
 
         // Shots: the probe player as a disciple of the nav hall too (two dojos).
         bond(m, player, 0L);

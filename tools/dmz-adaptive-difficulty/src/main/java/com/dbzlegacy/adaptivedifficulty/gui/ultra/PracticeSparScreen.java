@@ -96,7 +96,7 @@ public final class PracticeSparScreen {
         }
         int share = PracticeSpar.share(player.m_20148_());
         boolean dojo = DojoService.dojoOf(player) != null;
-        spec.line(UltraStyle.LABEL + "Fight a shadow copy of yourself in your dojo's ring. No other player needed.");
+        spec.line(UltraStyle.LABEL + "Fight a shadow copy of yourself in your dojo's ring.");
         // 4.8.9: the shadow can't go down, so a counted practice runs to the clock.
         spec.line(UltraStyle.LABEL + SHADOW_STAYS_UP);
         spec.line(UltraStyle.LABEL + "With hits both ways, it counts toward ranked like a friendly spar.");

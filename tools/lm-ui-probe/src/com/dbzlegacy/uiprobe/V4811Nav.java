@@ -116,6 +116,7 @@ public final class V4811Nav {
             styleChain(note, player, own);
             wars(note, player, own, theirs);
             members(note, player, own, a, b);
+            partC(note, player, own, theirs, m, fakes);
 
             List<String> over = UltraScreenSelfTest.overBudgetPages(SEEN);
             line(note, "FIT", "every Sparring and Dojo page these checks opened fits the 300 px height budget",
@@ -197,7 +198,7 @@ public final class V4811Nav {
                 "dojo_style", "dojo_up:arena", "dojo_up:capacity", "dojo_up:training_hall", "dojo_up:meditation",
                 "dojo_up:spectator", "dojo_up:trophy_hall", "dojo_up:quarters", "dojo_up:garden", "dojo_war_pick",
                 "dojo_list_wars", "dojo_list", "mentor", "pick_apprentice", "pick_mentor", "pick_release",
-                "dojo_previous_members", "dojo_member:" + a.m_20148_(), "dojo_war_view:v4811-past",
+                "dojo_previous_members", "dojo_member:" + a.m_20148_(), "dojo_war_view:v4811-past", "dojo_earn",
                 "dojo_view:" + theirs.masterUuid, "dojo_mine", "dojo_rename"};
         String[] sparDest = {"main", "leaderboard", "sparboard", "board_post", "pick_challenge", "watch", "stats",
                 "top_tp", "settings", "spar_practice", "weights"};
@@ -303,7 +304,7 @@ public final class V4811Nav {
 
     private static boolean navigation(String id, String label) {
         return id.startsWith("nav:") || UltraDojoScreens.isSection(id) || "page:dojo_mine".equals(id)
-                || "Previous".equals(label) || "Next".equals(label);
+                || "Previous".equals(label) || "Next".equals(label) || label.startsWith("Show: ");
     }
 
     /** B6: each section's label is its page's title (the heading Back and the breadcrumb name it by). */
@@ -312,7 +313,8 @@ public final class V4811Nav {
         String[][] all = {
             {"dojo", "home", "page:dojo_members"}, {"dojo", "home", "page:dojo_trophies"},
             {"dojo", "home", "page:dojo_settings"}, {"dojo", "dojo_upgrades", "page:dojo_up:arena"},
-            {"dojo", "dojo_upgrades", "page:dojo_up:capacity"}, {"dojo", "dojo_upgrades", "page:dojo_style"},
+            {"dojo", "dojo_upgrades", "page:dojo_up:capacity"}, {"dojo", "dojo_upgrades", "page:dojo_earn"},
+            {"dojo", "dojo_settings", "page:dojo_style"},
             {"dojo", "dojo_wars", "page:dojo_war_pick"}, {"dojo", "dojo_wars", "page:dojo_list_wars"},
             {"spar", "sparboard", "page:pick_challenge"}, {"spar", "sparboard", "page:watch"},
             {"dojo", "home", "page:dojo_list"}, {"dojo", "home", "page:mentor"},
@@ -440,7 +442,7 @@ public final class V4811Nav {
     }
 
     private static void styleChain(Consumer<String> note, ServerPlayer p, DojoStore.Dojo own) {
-        GuiOpenPacket style = shot(p, "style and bonus", () -> click(p, "dojo", "page:dojo_style", "dojo_upgrades"));
+        GuiOpenPacket style = shot(p, "style and bonus", () -> click(p, "dojo", "page:dojo_style", "dojo_settings"));
         String[] change = button(style, "page:dojo_style_ask:MELEE");
         String[] bonus = button(style, "page:dojo_bonus_ask:");
         line(note, "B4", "Style and bonus has the other styles and the bonuses on it (no separate style picker)",
@@ -452,7 +454,7 @@ public final class V4811Nav {
         line(note, "B5", "a style changed on its ask lands on Style and bonus (where the tap happened)",
                 changed != null && "dojo_style".equals(changed.pageId()) && "MELEE".equalsIgnoreCase(own.style)
                         && own.points < before, changed == null ? "none" : changed.pageId() + " " + text(changed));
-        GuiOpenPacket again = last(click(p, "dojo", "page:dojo_style", "dojo_upgrades"));
+        GuiOpenPacket again = last(click(p, "dojo", "page:dojo_style", "dojo_settings"));
         String[] b2 = button(again, "page:dojo_bonus_ask:");
         if (b2 != null) {
             String bid = b2[0].substring("page:dojo_bonus_ask:".length());
@@ -511,6 +513,111 @@ public final class V4811Nav {
         line(note, "B5", "Make elite confirmed lands on the member page where it was tapped", promoted != null
                 && ("dojo_member:" + bu).equals(promoted.pageId()) && own.elites.contains(bu), promoted == null ? "none"
                 : promoted.pageId() + " " + text(promoted));
+    }
+
+    // ------------------------------------------------------------------ Part C: the board, joins, upgrades
+
+    @SuppressWarnings("unchecked")
+    private static Map<UUID, ServerPlayer> byUuid(ServerPlayer p) {
+        try {
+            java.lang.reflect.Field f = net.minecraft.server.players.PlayerList.class.getDeclaredField("f_11197_");
+            f.setAccessible(true);
+            return (Map<UUID, ServerPlayer>) f.get(p.m_20194_().m_6846_());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void partC(Consumer<String> note, ServerPlayer p, DojoStore.Dojo own, DojoStore.Dojo theirs,
+            ServerPlayer m, List<ServerPlayer> fakes) {
+        Map<UUID, ServerPlayer> online = byUuid(p);
+        ServerPlayer one = fake(p, "V4811Poster", fakes);
+        ServerPlayer two = fake(p, "V4811Stake", fakes);
+        ServerPlayer elm = fake(p, "V4811Elm", fakes);
+        DojoStore.Dojo cardHall = dojo(one, "V4811 Card Hall", "STRIKE");
+        DojoStore.Dojo stakeHall = dojo(two, "V4811 Stake Hall", "EVASION");
+        stakeHall.points = 50;
+        online.put(one.m_20148_(), one);                           // the board lists online posters only
+        online.put(two.m_20148_(), two);
+        try {
+            BoardSpar.setDraft(one.m_20148_(), false, 0);
+            String p1 = BoardSpar.apply(one, BoardSpar.ACT_POST, "");
+            BoardSpar.setDraft(two.m_20148_(), false, DojoCatalog.COIN_STEPS.length + 1);
+            String p2 = BoardSpar.apply(two, BoardSpar.ACT_POST, "");
+            GuiOpenPacket board = shot(p, "board cards", () -> click(p, "spar", "tab:sparboard", "main"));
+            String t = text(board);
+            line(note, "C1", "each post is a card: name, level, style, dojo and master; kind, wager, range, wants",
+                    t.contains("V4811Poster Lv") && t.contains("Strike Moves") && t.contains("master of V4811 Card Hall")
+                            && t.contains("friendly, no wager")
+                            && t.contains("V4811Stake Lv") && t.contains("Evasion") && t.contains("Dojo Points")
+                            && t.contains("wants") && (t.contains("any level") || t.contains("Lv,")),
+                    p1 + " | " + p2 + " | " + t);
+            line(note, "C3", "each card has its own Accept (direct for a plain post, the stake ask for a wagered one)"
+                    + " and Challenge", button(board, "page:challenge_post:" + one.m_20148_()) != null
+                            && button(board, "page:challenge_post:" + two.m_20148_()) != null
+                            && (button(board, "do:board_accept:" + one.m_20148_()) != null
+                                    || button(board, "label=Accept V4811Poster") != null)
+                            && (button(board, "page:board_accept:" + two.m_20148_()) != null
+                                    || button(board, "label=Accept V4811Stake") != null), buttons(board));
+            GuiOpenPacket wag = last(click(p, "spar", "page:sparboard_f:wagered", "sparboard"));
+            GuiOpenPacket plain = last(click(p, "spar", "page:sparboard_f:nowager", "sparboard"));
+            GuiOpenPacket ranked = last(click(p, "spar", "page:sparboard_f:ranked", "sparboard"));
+            line(note, "C2", "Show filters the cards (wagered, no wager, ranked) and changes no post",
+                    has(wag, "V4811Stake") && !has(wag, "V4811Poster Lv") && has(plain, "V4811Poster")
+                            && !has(plain, "V4811Stake Lv") && !has(ranked, "V4811Poster Lv")
+                            && has(wag, "Show: Wagered") && BoardSpar.postOf(one.m_20148_()) != null
+                            && BoardSpar.postOf(two.m_20148_()) != null, buttons(wag) + " | " + text(ranked));
+            GuiOpenPacket ch = last(click(p, "spar", "page:challenge_post:" + one.m_20148_(), "sparboard"));
+            line(note, "C3", "a card's Challenge opens the challenge page for that poster (the same Kind / Wager / Wants)",
+                    ch != null && "pick_challenge".equals(ch.pageId()) && button(ch, "label=Kind - ") != null
+                            && button(ch, "page:board_wager:pick_challenge") != null
+                            && (button(ch, "label=V4811Poster") != null || has(ch, "That poster isn't online")),
+                    buttons(ch) + " | " + text(ch));
+            GuiOpenPacket noDojo = shot(p, "board without a dojo", () -> click(elm, "spar", "tab:sparboard", "main"));
+            line(note, "C4", "without a dojo the cards offer Ask to join on the poster's dojo; Accept dim",
+                    button(noDojo, "page:dojo_join_ask:" + one.m_20148_()) != null
+                            && button(noDojo, "label=Accept - needs a dojo") != null, buttons(noDojo));
+            GuiOpenPacket inDojo = board;
+            line(note, "C4", "a player in a dojo sees the poster's dojo but no Ask to join",
+                    has(inDojo, "V4811 Card Hall") && button(inDojo, "page:dojo_join_ask:") == null, "");
+            // Ask to join a dojo whose master is offline: the request waits; the master answers it.
+            String asked = last(click(elm, "dojo", "do:dojo_join:" + theirs.masterUuid, "dojo_join_ask:" + theirs.masterUuid))
+                    == null ? "none" : text(last(click(elm, "dojo", "page:dojo_view:" + theirs.masterUuid, "dojo_list")));
+            boolean recorded = com.dbzlegacy.adaptivedifficulty.dojo.DojoJoinRequests.waiting(theirs, elm.m_20148_());
+            GuiOpenPacket answer = shot(p, "join request on masters and disciples", () -> click(m, "dojo", "page:mentor", "home"));
+            line(note, "C4", "an offline master's Ask to join is recorded and shows on their Masters & Disciples",
+                    recorded && has(answer, "V4811Elm") && button(answer, "do:dojo_join_accept:" + elm.m_20148_()) != null
+                            && button(answer, "do:dojo_join_decline:" + elm.m_20148_()) != null, asked + " | " + buttons(answer));
+            GuiOpenPacket took = last(click(m, "dojo", "do:dojo_join_accept:" + elm.m_20148_(), "mentor"));
+            line(note, "C4", "accepting it makes them a disciple (the same bond) and lands on Masters & Disciples",
+                    DojoService.dojoOf(elm.m_20148_()) == theirs && took != null && took.pageId().startsWith("mentor")
+                            && !com.dbzlegacy.adaptivedifficulty.dojo.DojoJoinRequests.waiting(theirs, elm.m_20148_()),
+                    took == null ? "none" : took.pageId() + " " + text(took));
+            // Practice spar from the board and from Sparring Home: the same page.
+            GuiOpenPacket fromBoard = last(click(p, "spar", "page:spar_practice", "sparboard"));
+            GuiOpenPacket home = last(click(p, "spar", "tab:home", "sparboard"));
+            line(note, "C5", "Practice spar is on the board and on Sparring Home; both open the practice page",
+                    button(board, "page:spar_practice") != null && button(home, "page:spar_practice") != null
+                            && fromBoard != null && "spar_practice".equals(fromBoard.pageId()), buttons(home));
+            // Upgrades: tier and cost (or maxed) on each button, no ledger, no Style and bonus.
+            own.upgrades.put(DojoCatalog.GARDEN, DojoCatalog.maxTier(DojoCatalog.GARDEN));
+            GuiOpenPacket ups = shot(p, "upgrades", () -> click(p, "dojo", "tab:dojo_upgrades", "home"));
+            GuiOpenPacket earn = last(click(p, "dojo", "page:dojo_earn", "dojo_upgrades"));
+            String[] th = button(ups, "page:dojo_up:training_hall");
+            String[] gd = button(ups, "page:dojo_up:garden");
+            line(note, "C6", "Upgrades: each room shows its tier and cost or maxed; the ledger is its own section; no"
+                    + " Style and bonus", th != null && th[1].matches(".* \\d/\\d - \\d+") && gd != null
+                            && gd[1].endsWith("maxed") && !has(ups, "Host a spar") && has(earn, "Host a spar")
+                            && button(ups, "page:dojo_style") == null && button(ups, "page:dojo_earn") != null,
+                    buttons(ups));
+        } finally {
+            BoardSpar.apply(one, BoardSpar.ACT_UNPOST, "");
+            BoardSpar.apply(two, BoardSpar.ACT_UNPOST, "");
+            online.remove(one.m_20148_());
+            online.remove(two.m_20148_());
+            theirs.joinRequestAt.clear();
+            theirs.joinRequestName.clear();
+        }
     }
 
     // ------------------------------------------------------------------ helpers

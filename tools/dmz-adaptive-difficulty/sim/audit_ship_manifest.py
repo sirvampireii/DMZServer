@@ -2228,7 +2228,8 @@ def main() -> int:
           "public static final int RANKED_GATE = 3;" in r84_cat
           and r84_board.count("DojoCatalog.RANKED_GATE") >= 5 and r84_ui.count("DojoCatalog.RANKED_GATE") >= 4
           and "after 30" not in r84_board and "after 30" not in r84_ui and "30 friendly" not in r84_board
-          and "30 friendly" not in r84_ui and '(toGo == 1 ? " more spar" : " more spars")' in r84_ui)
+          and "30 friendly" not in r84_ui
+          and '" friendly spars: "\n                    + unranked + " done, "' in r84_ui)   # 4.8.11 (C): the board's gate line
     # M1: one free Friendly Fist heal per fighter per bout, latched on the bout, all three KO call sites.
     # 4.8.5 (B1): the latch became a count of up to 10 heals per fighter per bout (see the 4.8.5 block).
     check("M1: per-bout per-fighter count; knockdowns heal with Friendly Fist on (4.8.5: up to 10), then the KO",
@@ -2341,7 +2342,8 @@ def main() -> int:
     # J: the editor is the way to pick a banner; no inventory gate; save never re-reads the inventory.
     check("J: banner pick page and founding step 3: editor first, no carry gate or Check again copy",
           "Check again" not in q84m_found and "Craft any banner" not in q84m_found
-          and "You carry no banner" not in q84m_found and q84m_found.count("No banner item needed.") >= 2
+          and "You carry no banner" not in q84m_found and q84m_found.count("No banner item needed.") >= 1
+          and "layers, no item needed." in q84m_found   # 4.8.11: the banner pick's line shortened (tab row, 300 px)
           and 'spec.buttonWide("page:" + DojoBannerEditor.PAGE_EDIT' in q84m_found.split("static void openBanner(", 1)[1]
           and "You can also copy a banner you carry. It stays yours." in q84m_found
           and "static void useDesign(ServerPlayer p, String base, List<String> layers)" in q84m_found)
@@ -2849,7 +2851,9 @@ def main() -> int:
     check("F: the refresh runs once on the next tick (tell, never execute), only for Spar Board viewers, page kept",
           "QUEUED.compareAndSet(false, true)" in c86_ref and "server.m_6937_(new net.minecraft.server.TickTask(" in c86_ref
           and 'NavHistory.viewing("spar", UltraDojoScreens.TAB_BOARD)' in c86_ref
-          and "UltraDojoScreens.openBoard(v, page, null)" in c86_ref
+          # 4.8.11 (C): a filtered board (sparboard_f:<f>) refreshes with its filter, page kept
+          and "UltraDojoScreens.openBoard(v, filter, page, null)" in c86_ref
+          and "NavHistory.viewing(\"spar\", UltraDojoScreens.PAGE_BOARD_F + f)" in c86_ref
           and "UltraPickHelper.pageIndex(e.getValue())" in c86_ref
           and "LmGuiNetwork.sendOpen(v, packet);" in c86_ref)
     check("F: a re-sent page is marked refreshOnly; the LM client draws it only over the same page (closed menu or "
@@ -3316,7 +3320,7 @@ def main() -> int:
     b488_home = _after(b488_ui, "static void openDojo(ServerPlayer player, String notice) {").split("\n    }\n", 1)[0]
     b488_wars = _after(b488_ui, "static void openWars(ServerPlayer player, String notice) {").split("\n    }\n", 1)[0]
     b488_post = _after(b488_ui, "static void openBoardPost(ServerPlayer player, String notice) {").split("\n    }\n", 1)[0]
-    b488_board = _after(b488_ui, "static void openBoard(ServerPlayer player, int page, String notice) {").split("\n    }\n", 1)[0]
+    b488_board = _after(b488_ui, "static void openBoard(ServerPlayer player, String filter, int page, String notice) {").split("\n    }\n", 1)[0]
     b488_wager = _after(b488_ui, "static void openWager(ServerPlayer player, String origin, String notice) {").split("\n    }\n", 1)[0]
     b488_amt = _after(b488_ui, "static void openWagerAmounts(ServerPlayer player, String kind, String origin, String notice) {").split("\n    }\n", 1)[0]
     b488_acc = _after(b488_ui, "static void openAcceptAsk(ServerPlayer player, String posterRaw, String notice) {").split("\n    }\n", 1)[0]
@@ -3411,7 +3415,7 @@ def main() -> int:
     check("B4: Dojo Home slot 0 stays Spar Board during a war sign-up; Join the war on the Wars tab, the notice says so",
           'col3(spec, 0, "go:spar|" + TAB_BOARD, UltraStyle.confirm("Spar Board"), UltraStyle.STYLE_CONFIRM);' in b488_home
           and "DojoWar.ACT_JOIN" not in b488_home and "canJoinWar" not in b488_ui
-          and '" left to join on the Wars tab."' in b488_home
+          and '": join on Wars, " + left + " left."' in b488_home   # 4.8.11: one line
           and '"do:" + DojoWar.ACT_JOIN + ":" + signup.id, UltraStyle.confirm("Join the war")' in b488_wars)
     # 4.8.11: the style picker is part of Style and bonus (openStylePick is gone)
     b488_need = ["openStyle", "openStyleAsk", "openBonusAsk", "openTrophies", "openPreviousMembers",
@@ -3441,7 +3445,7 @@ def main() -> int:
           and '" dojos. Tap View to open a dojo. What you can"\n                        + " change depends on whether you\'re its master or a disciple."' in b488_ui
           and '"No dojo master is online right now. Find a dojo on the dojo list - you ask to join from"\n                            + " its profile."' in b488_sp
           and "Dojo > Wars to ask one" not in b488_sp
-          and '"Your first style is free. The bonus you buy for it boosts your members\' spar TP."' in b488_ui
+          and 'spec.line(UltraStyle.header("Pick a style (free)"));' in b488_ui   # 4.8.11: first pick heading (300 px)
           and 'UltraStyle.labelValue("Dojo Points", String.valueOf(d.points));' in b488_ui
           and "upgrades cost points" not in b488_ui)
     check("B6: tutorial Step 2 Kind row says when ranked unlocks (number from the code; one line, 57 characters)",
@@ -3569,7 +3573,8 @@ def main() -> int:
           '{"page:dojo_members", "Members"}, {"page:dojo_trophies", "Trophies"},' in a4811_dojo
           and '{"page:dojo_settings", "Dojo settings"}' in a4811_dojo
           and '{"page:dojo_up:arena", "Sparring rings"}' in a4811_dojo
-          and '{"page:dojo_up:capacity", "Disciple capacity"}, {"page:dojo_style", "Style and bonus"}' in a4811_dojo
+          and '{"page:dojo_up:capacity", "Disciple capacity"}, {"page:" + "dojo_earn", "How to earn points"}' in a4811_dojo
+          and 'spec.buttonLeft("page:" + PAGE_STYLE, "Style and bonus", UltraStyle.STYLE_NORMAL);' in a4811_dojo
           and '{"page:dojo_war_pick", "Declare a war"}' in a4811_dojo
           and '{"page:dojo_list_wars", "Dojos by war wins"}' in a4811_dojo
           and '{"page:pick_challenge", "Challenge a player"}, {"page:watch", "Watch spars"}' in a4811_dojo
@@ -3604,13 +3609,46 @@ def main() -> int:
           and "UltraSparScreens.pickConfirmLauncher(stringArg(args, \"page\"));" in a4811_act
           and 'NavHistory.previous(p.m_20148_(), DOJO, "dojo_war_fmt:" + target);' in a4811_dojo
           and "openWarFormat(p, target, war);" in a4811_dojo)
-    check("B: no rule handler changed (BoardSpar, DojoService, DojoWar, DojoStore untouched by 4.8.11)",
-          "4.8.11" not in read(SRC / "dojo/BoardSpar.java") and "4.8.11" not in read(SRC / "dojo/DojoService.java")
-          and "4.8.11" not in read(SRC / "dojo/DojoWar.java") and "4.8.11" not in read(SRC / "dojo/DojoStore.java"))
+    a4811_svc = read(SRC / "dojo/DojoService.java")
+    a4811_store = read(SRC / "dojo/DojoStore.java")
+    check("B: no rule handler changed (BoardSpar, DojoWar untouched; DojoService and DojoStore only the C join wait)",
+          "4.8.11" not in read(SRC / "dojo/BoardSpar.java") and "4.8.11" not in read(SRC / "dojo/DojoWar.java")
+          and a4811_svc.count("4.8.11") == 1 and "4.8.11 (C): the master no longer has to be online" in a4811_svc
+          and a4811_store.count("4.8.11") == 1 and "public Map<String, Long> joinRequestAt" in a4811_store)
     check("changelog 4.8.11 release carries 4811-dojo-spar-menus (HUD & Menus, client update)",
           "4811-dojo-spar-menus" in a87_ids.get("4.8.11", set())
           and a489_cl["4811-dojo-spar-menus"].get("category") == "HUD & Menus"
           and a489_cl["4811-dojo-spar-menus"].get("clientUpdate") is True)
+    a4811_jr = read(SRC / "dojo/DojoJoinRequests.java")
+    a4811_board = _after(a4811_dojo, "static void openBoard(ServerPlayer player, String filter, int page, String notice) {").split("\n    }\n", 1)[0]
+    check("C1: board posts are three-line cards (name, level, style, dojo and master; kind, wager, range, wants), two a page",
+          "public static List<String> postCard(int n, BoardSpar.Post p, UUID me, ServerPlayer viewer) {" in a4811_dojo
+          and "static final int BOARD_SHOWN = 2;" in a4811_dojo and "postCard(++n, p, me, player)" in a4811_board
+          and '"Nobody is looking for a spar right now. Post your own, or"' in a4811_board)
+    check("C2: Show filters the cards (All, Friendly, Ranked, Wagered, No wager), display only",
+          'static final String[] FILTERS = {"all", "friendly", "ranked", "wagered", "nowager"};' in a4811_dojo
+          and 'posts.removeIf(p -> p.poster().equals(me) || !shows(f, p));' in a4811_board
+          and '"Show: " + filterLabel(f)' in a4811_board)
+    check("C3: each card's Accept keeps the two paths; its Challenge opens the challenge page with that poster first",
+          '"page:" + PAGE_ACCEPT + p.poster() : "do:" + BoardSpar.ACT_ACCEPT + ":" + p.poster();' in a4811_board
+          and '"page:" + PAGE_CHALLENGE_POST + p.poster()' in a4811_board
+          and "CHALLENGE_FOCUS.put(player.m_20148_()" in a4811_dojo and "UUID focus = CHALLENGE_FOCUS.get(me);" in a4811_dojo)
+    check("C4: without a dojo a card offers Ask to join (the join ask); an offline master's request waits and is"
+          " answered on Masters & Disciples",
+          '"page:" + PAGE_JOIN_ASK + theirs.masterUuid' in a4811_board
+          and "m == null ? com.dbzlegacy.adaptivedifficulty.dojo.DojoJoinRequests.record(p, d)" in a4811_dojo
+          and "public static final long WAIT_MS = 7L * 24L * 60L * 60L * 1000L;" in a4811_jr
+          and "SparringSystem.bindMentorByUuid(d.masterUuid," in a4811_jr
+          and '"do:dojo_join_accept:" + join[0]' in a4811_spar and "Ask to join works while they're online" not in a4811_dojo
+          and 'return "master offline";' not in a4811_svc)
+    check("C5: Practice spar on the board and on Sparring Home (the same page)",
+          '"page:" + PracticeSparScreen.PAGE, "Practice spar"' in a4811_board
+          and "PracticeSparScreen.HOME_BUTTON" in a4811_spar)
+    check("C6: Upgrades: tier and cost or maxed on each button; How to earn points its own section; Style and bonus in"
+          " Dojo settings",
+          "static String upgradeCell(String up, int tier) {" in a4811_dojo and '" - maxed"' in a4811_dojo
+          and "static void openEarn(ServerPlayer player, String notice) {" in a4811_dojo
+          and 'p("dojo", "dojo_style", "Style and bonus", "dojo|dojo_settings");' in a4811_reg)
     a4811_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
     check("probe V4811Nav (set v4811, also in the full crawl)",
           (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4811Nav.java").is_file()
@@ -4510,7 +4548,7 @@ def main() -> int:
           and "LEVEL_RANGES = {0, 25, 50, 100};" in p68_cat)
     # 4.8.4 (G): the gate dropped from 30 to 5; 4.8.6 (D): 5 to 3. The copy still reads the constant.
     check("ranked gate: 3 friendly spars (5 before 4.8.6), the count shown, ranked dim until then",
-          "RANKED_GATE = 3;" in p68_cat and '" friendly spars: " + unranked + " done, "' in p68_ui
+          "RANKED_GATE = 3;" in p68_cat and '" friendly spars: "\n                    + unranked + " done, "' in p68_ui
           and 'spec.lockedButton("Kind - Friendly");' in p68_ui and "return unranked(id) >= DojoCatalog.RANKED_GATE;" in p68_board)
     check("friendly pays nothing; ranked pays spar TP and alone feeds the leaderboard, streak and season RP",
           "if (!rt.boardRanked) {\n            return 0;\n        }" in p68_combat
@@ -4632,7 +4670,8 @@ def main() -> int:
           "dojo" not in p68_pu.replace("dojo arena", "")
           and "potential" not in (p68_svc + p68_cat + p68_war).lower())
     check("dim, never hidden: ranked before the gate, upgrades out of reach, spars without a dojo",
-          'spec.lockedButton("Post a spar")' in p68_ui and 'spec.lockedButton(maxed ? "Fully upgraded" : "Buy for "' in p68_ui)
+          # 4.8.11 (C): without a dojo the board's cards show Accept dim with the reason (Ask to join beside it)
+          'spec.lockedButtonRight(fitHalf("Accept - needs a dojo"' in p68_ui and 'spec.lockedButton(maxed ? "Fully upgraded" : "Buy for "' in p68_ui)
 
     print("\n--- § lm 4.7.67 ---")
     p67_svc = read(SRC / "character/CosmeticBodyPartService.java")
@@ -6598,7 +6637,7 @@ def main() -> int:
     gf_chal = _after(gf_rival, "private static void openChallenge(").split("\n    }\n", 1)[0]
     check("manifest gui-followups-249 row", "gui-followups-249" in manifest)
     check("Home-tab footer reads Back to main menu (no lone Main menu)",
-          "UltraStyle.BACK_TO_MAIN" in gf_main and "placeFooter(null, null, action, label)" in gf_main)
+          "UltraStyle.BACK_TO_MAIN" in gf_main and "placeFooter(home ? homeFooterLeftAction : null, home ? homeFooterLeftLabel : null, action, label)" in gf_main)
     check("Staff Admin has one footer: Back to main menu",
           "spec.back();" in gf_admin and 'footerBack("nav:hub"' not in gf_admin)
     check("Difficulty sub-pages say Back to Difficulty Home and the label fits (real glyph widths)",
@@ -6820,7 +6859,7 @@ def main() -> int:
     # 4.8.11: the Bond invites page is gone; Masters & Disciples shows one invite a page, its line and its answer
     pend = _after(spar_ui, "static void openMentor(ServerPlayer player, int invite, String notice) {").split("\n    }\n", 1)[0]
     check("bond invites: an invite's line and its buttons are on the same page (4.6.233; 4.8.11 on Masters & Disciples)",
-          "String card = cards.isEmpty() ? null : cards.get(pg);" in pend
+          "String card = join != null || pg - joins.size() >= cards.size() ? null : cards.get(pg - joins.size());" in pend
           and "SparGuiApi.pendingMentorLine(card)" in pend and '"do:mentor_accept:" + picker' in pend
           and "private static void openPending(" not in spar_ui)
     rival_ui = read(ultra_dir / "UltraRivalScreens.java")

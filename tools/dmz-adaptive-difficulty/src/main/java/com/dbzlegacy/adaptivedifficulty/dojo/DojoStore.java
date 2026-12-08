@@ -98,6 +98,13 @@ public final class DojoStore {
         /** 4.7.78: when the name, style or banner last changed after founding (one shared 12-hour cooldown). */
         public long identityChangedAt;
         /**
+         * 4.8.11 (C): Ask to join requests that wait for the master (UUID to when it was asked, and to the asker's name).
+         * Missing in older dojos.json: Gson keeps these empty maps. The master answers on Masters &amp; Disciples
+         * ({@link DojoJoinRequests}).
+         */
+        public Map<String, Long> joinRequestAt = new LinkedHashMap<>();
+        public Map<String, String> joinRequestName = new LinkedHashMap<>();
+        /**
          * 4.8.2: the one free rename is spent. Missing in older dojos.json, so Gson leaves it false and every existing
          * dojo starts with its free rename available. The free rename skips the cost and the cooldown and starts none.
          */

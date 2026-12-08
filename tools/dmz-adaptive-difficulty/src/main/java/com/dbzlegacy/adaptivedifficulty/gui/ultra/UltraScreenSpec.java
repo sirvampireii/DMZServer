@@ -51,6 +51,9 @@ public final class UltraScreenSpec {
      * where the player came from, not to the main menu.
      */
     private boolean underTab;
+    /** 4.8.11: a button for the empty left slot of a system Home's footer (Dojo Home's Your dojos), or null. */
+    private String homeFooterLeftAction;
+    private String homeFooterLeftLabel;
     private final List<Tab> tabs = new ArrayList<>();
     private final List<String> lines = new ArrayList<>();
     private final List<Button> buttons = new ArrayList<>();
@@ -214,6 +217,16 @@ public final class UltraScreenSpec {
     public UltraScreenSpec underTab(String tabId) {
         this.underTab = true;
         return activeTab(tabId);
+    }
+
+    /**
+     * 4.8.11: on a system Home, whose footer is a lone "Back to main menu" on the right, put this button in the footer's
+     * empty left slot (Dojo Home's Your dojos). Other pages ignore it (their left slot is Back).
+     */
+    public UltraScreenSpec homeFooterLeft(String actionId, String label) {
+        this.homeFooterLeftAction = actionId;
+        this.homeFooterLeftLabel = label;
+        return this;
     }
 
     /** 4.8.11: true for a page drawn with {@link #underTab}. */
@@ -724,7 +737,7 @@ public final class UltraScreenSpec {
         }
         // Back that already goes to the main menu is the one exit: no second "Main menu" beside it.
         if (home || UltraStyle.BACK_TO_MAIN.equals(label)) {
-            placeFooter(null, null, action, label);
+            placeFooter(home ? homeFooterLeftAction : null, home ? homeFooterLeftLabel : null, action, label);
         } else {
             placeFooter(action, label, "nav:hub", UltraStyle.MAIN_MENU);
         }

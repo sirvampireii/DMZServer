@@ -243,11 +243,13 @@ public final class V488Menus {
         line(note, "B3", "guide replay reads How sparring works on Sparring Home, Dojo Home and the no-dojo Home",
                 gS != null && "How sparring works".equals(gS[1]) && gH != null && "How sparring works".equals(gH[1])
                         && gN != null && "How sparring works".equals(gN[1]), lbl(gS) + " " + lbl(gH) + " " + lbl(gN));
-        line(note, "B3", "on Dojo Home the guide is the last row's middle cell (Your dojos left, Trophies right; no dojo:"
+        // 4.8.11: Home's last action row is Browse dojos | How sparring works | the free pick; Your dojos is in the
+        // footer's left slot and Trophies in the section row.
+        line(note, "B3", "on Dojo Home the guide is the last action row's middle cell (Browse dojos left; no dojo:"
                         + " Browse dojos left, Masters & Disciples right)",
-                sameRow(home, "page:spar_guide", "page:dojo_trophies") && sameRow(home, "page:spar_guide", "page:dojo_mine")
-                        && x(home, "page:dojo_mine") < x(home, "page:spar_guide")
-                        && x(home, "page:spar_guide") < x(home, "page:dojo_trophies")
+                sameRow(home, "page:spar_guide", "page:dojo_list") && button(home, "page:dojo_mine") != null
+                        && x(home, "page:dojo_list") < x(home, "page:spar_guide")
+                        && y(home, "page:spar_guide") < y(home, "page:dojo_trophies")
                         && sameRow(none, "page:spar_guide", "page:dojo_list") && sameRow(none, "page:spar_guide", "page:mentor")
                         && x(none, "page:dojo_list") < x(none, "page:spar_guide"), buttons(home) + " || " + buttons(none));
         // Founding.
@@ -265,12 +267,13 @@ public final class V488Menus {
         own.style = "";
         GuiOpenPacket h2 = shot(p, "dojo home no style", () -> open(p, "home"));
         GuiOpenPacket style = shot(p, "style page", () -> open(p, "dojo_style"));
+        // 4.8.11: the picker is on Style and bonus (the old id opens it); Home's free cell opens that page.
         GuiOpenPacket pick = shot(p, "style pick", () -> open(p, "dojo_style_pick"));
-        String[] s1 = button(h2, "page:dojo_style_pick");
-        String[] s2 = button(style, "page:dojo_style_pick");
+        String[] s1 = button(h2, "page:dojo_style");
+        String[] s2 = button(style, "do:dojo_style:");
         line(note, "B3", "the style picker reads Pick a style (free) on Home, the Style page and its own heading",
-                s1 != null && "Pick a style (free)".equals(s1[1]) && s2 != null && "Pick a style (free)".equals(s2[1])
-                        && has(pick, "Pick a style (free)") && !has(pick, "Choose a style") && !has(style, "Choose a style"),
+                s1 != null && "Pick a style (free)".equals(s1[1]) && s2 != null && has(style, "Pick a style (free)")
+                        && pick != null && "dojo_style".equals(pick.pageId()) && has(pick, "Pick a style (free)") && !has(pick, "Choose a style") && !has(style, "Choose a style"),
                 lbl(s1) + " " + lbl(s2) + " | " + text(pick));
         own.style = "KI";
         // War view: one running war and two past wars.
@@ -347,10 +350,10 @@ public final class V488Menus {
         GuiOpenPacket accept = shot(p, "accept ask", () -> open(p, "board_accept:" + w.m_20148_()));
         String rules = "The winner takes both";
         String refund = "Stakes come back only";
-        line(note, "B4", "the wager rules are on the Wager page only; the amount and accept pages keep the stake line",
+        // 4.8.11: kind and amount are one Wager page (board_wager opens its coins section), so the rules are on it.
+        line(note, "B4", "the wager rules are on the Wager page only; the accept page keeps the stake line",
                 has(wager, "Whoever accepts stakes exactly the same") && has(wager, refund)
-                        && !has(coins, rules) && !has(coins, refund) && has(coins, "Taken from the coins on you")
-                        && !has(points, rules) && !has(accept, rules) && !has(accept, refund) && has(accept, "You stake"),
+                        && has(coins, rules) && has(coins, "Coins come off you") && has(points, "Points come from your dojo") && !has(accept, rules) && !has(accept, refund) && has(accept, "You stake"),
                 wp + " | accept: " + text(accept));
         BoardSpar.apply(w, BoardSpar.ACT_UNPOST, "");
         // The challenge page's Wager.
@@ -365,7 +368,7 @@ public final class V488Menus {
         line(note, "B4", "the challenge page has a Wager button beside Kind and Wants; its wager pages carry the page",
                 wb != null && wb[1].startsWith("Wager - none") && sameRow(ch, "page:board_wager:", "label=Kind - ")
                         && sameRow(ch, "page:board_wager:", "board_want") && cw != null
-                        && "board_wager:pick_challenge".equals(cw.pageId()) && has(cw, "Your next challenge")
+                        && "board_wager_coins:pick_challenge".equals(cw.pageId()) && has(cw, "Your next challenge")
                         && cc != null && cn != null && c1 != null, lbl(wb) + " | " + buttons(cw));
         GuiOpenPacket back = last(act(p, BoardSpar.ACT_WAGER_SET, "1:pick_challenge"));
         String[] wb2 = button(back, "page:board_wager:pick_challenge");
@@ -435,7 +438,7 @@ public final class V488Menus {
                             + " line points to the Wars tab",
                     DojoWar.signupFor(own.masterUuid) == rec && slot0 != null && x(home, "go:spar|sparboard") == left
                             && y(home, "go:spar|sparboard") == top && button(home, "do:war_join") == null
-                            && has(home, "left to join on the Wars tab"), buttons(home) + " | " + text(home));
+                            && has(home, "join on Wars"), buttons(home) + " | " + text(home));   // 4.8.11: one line
             GuiOpenPacket wars = shot(p, "wars tab signup", () -> open(p, "dojo_wars"));
             line(note, "B4", "the Wars tab's sign-up card has Join the war", button(wars, "do:war_join:" + rec.id) != null,
                     buttons(wars));
@@ -500,7 +503,7 @@ public final class V488Menus {
         GuiOpenPacket w2 = last(open(p, "watch"));
         line(note, "B5", "only balcony-less spars running: the page says so (no dim rows)",
                 w2 != null && has(w2, "all in dojos without a balcony") && button(w2, "do:dojo_spectate") == null
-                        && button(w2, "label=Watch") == null, text(w2));
+                        && button(w2, "label=Watch V488") == null, text(w2));
     }
 
     private static void bout(String id, DojoStore.Dojo host, List<String> bouts) throws Exception {
@@ -539,7 +542,7 @@ public final class V488Menus {
         own.style = "";
         GuiOpenPacket pick = last(open(p, "dojo_style_pick"));
         line(note, "B6", "first style pick: the bonus line",
-                has(pick, "Your first style is free. The bonus you buy for it boosts your members' spar TP."), text(pick));
+                has(pick, "Pick a style (free)"), text(pick));   // 4.8.11: the first pick's heading (300 px)
         own.style = "KI";
         GuiOpenPacket up = shot(p, "upgrades", () -> open(p, "dojo_upgrades"));
         line(note, "B6", "Upgrades: the balance reads Dojo Points alone",

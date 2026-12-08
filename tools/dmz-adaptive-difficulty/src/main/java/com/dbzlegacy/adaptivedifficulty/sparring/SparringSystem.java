@@ -2686,6 +2686,20 @@ public final class SparringSystem {
         com.dbzlegacy.adaptivedifficulty.dojo.DojoService.onDiscipleJoined(mentor.m_20148_().toString(), apprentice.m_20148_().toString());
     }
 
+    /**
+     * 4.8.11 (C): {@link #bindMentor} by UUID, for an Ask to join request the master accepts while the asker is offline
+     * (DojoJoinRequests). The same bond, the same records, the same dojo join.
+     */
+    public static void bindMentorByUuid(String mentorUuid, String mentorName, String apprenticeUuid, String apprenticeName) {
+        SparStore.MentorBond m = SparStore.get().bond(java.util.UUID.fromString(mentorUuid));
+        SparStore.MentorBond a = SparStore.get().bond(java.util.UUID.fromString(apprenticeUuid));
+        m.addApprentice(apprenticeUuid, apprenticeName);
+        a.mentorUuid = mentorUuid;
+        a.mentorName = mentorName;
+        SparStore.get().markDirty();
+        com.dbzlegacy.adaptivedifficulty.dojo.DojoService.onDiscipleJoined(mentorUuid, apprenticeUuid);
+    }
+
     private static void clearBond(String apprenticeUuid, String mentorUuid, boolean cooldown) {
         long ready = System.currentTimeMillis() + MENTOR_CHANGE_COOLDOWN_MS;
         SparStore.MentorBond a = SparStore.get().bondsByPlayer.get(apprenticeUuid);

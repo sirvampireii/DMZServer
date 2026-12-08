@@ -278,7 +278,8 @@ public final class V487Changelog {
         line(note, "SEARCH", "/lm changelog search dojo filters: only dojo changes, header names the search, Clear search",
                 a != null && "changelog:find:dojo".equals(a.pageId()) && has(a, "What's new - search 'dojo'")
                         // Any Dojo change: which ones fit on page 1 moves with every release that mentions a dojo.
-                        && !rows.isEmpty() && !has(a, "[Admin]") && has(a, "[Dojo] ")
+                        && !rows.isEmpty() && !has(a, "[Admin]")
+                        && (has(a, "[Dojo] ") || has(a, "Dojo and sparring menus"))   // 4.8.11's dojo change leads page 1
                         && action(a, "page:changelog", "Clear search"),
                 String.join(" / ", lines(a)));
         GuiOpenPacket none = last(cmd(p, "lm changelog search zzzqqq"));

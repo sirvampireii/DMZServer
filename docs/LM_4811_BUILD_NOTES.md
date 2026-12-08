@@ -93,3 +93,30 @@ apprentice, Leave your master, Dojos by war wins, Style and bonus.
   the mentor, wager, style, war and member flows and their landings.
 - `docs/KAIPATH_GUI_PROTOCOL.md`: sub-pages may carry a tab row (wire unchanged).
 - Audit `§ lm 4.8.11`; older checks that pinned the 4.8.4-4.8.8 layouts now pin the 4.8.11 rule (each marked 4.8.11).
+
+## Part C: the Spar Board rebuild (amendment, same release)
+
+Presentation and navigation, plus the join-request wait. `BoardSpar` and `DojoWar` are untouched; posts, drafts,
+wagers, the accept paths, the ranked gate and payouts work as before.
+
+- **Cards.** Two posts a page, two lines each: "1. Name Lv 12 - Dragon Hall (master Bob)" (or "master of Dragon Hall")
+  and "Ki Masters, friendly, 5 Dojo Points, +/- 25 Lv, wants TP". The heading carries the one status (no dojo, your post)
+  except the ranked gate, which keeps its own line ("N done, M to go").
+- **Per card:** Accept (direct for a plain post, the stake ask for a wagered one) and Challenge (the challenge page
+  with that poster first, the same Kind / Wager / Wants). A player without a dojo gets Ask to join on the poster's dojo
+  (the join ask) with Accept dim; a player in a dojo sees the dojo but no join action.
+- **Show:** cycles All, Friendly, Ranked, Wagered, No wager (`sparboard_f:<f>`); display only. A filtered board
+  refreshes live with its filter (BoardRefresh).
+- **Practice spar** on the board beside Post a spar; still on Sparring Home (the same page).
+- **Ask to join while the master is offline.** `DojoService.joinProblem` no longer refuses an offline master. Online: the
+  live bond invite, as before. Offline: the request is stored on the dojo (`Dojo.joinRequestAt` / `joinRequestName`,
+  `DojoJoinRequests`), waits up to 7 days, shows first on the master's Masters & Disciples with Accept / Decline, and the
+  master hears of it at login. Accept runs the live invite's checks (no master already, the leave cooldown, capacity,
+  not in a dojo) and makes the same bond (`SparringSystem.bindMentorByUuid`, the same records as `bindMentor`).
+- **Upgrades.** The six rooms as half-width buttons with tier and next cost ("Training hall 1/3 - 60") or "maxed".
+  How to earn points is the tab's section (the ledger unchanged). Style and bonus moved to Dojo settings (two taps from
+  Home); Home's free first pick opens the same page.
+
+Probe `V4811Nav` part C: cards and their facts, the filters, Accept / Challenge per card, Challenge's page, Ask to join
+without a dojo, an offline master's request recorded, shown and accepted (the asker becomes a disciple), Practice spar
+from both places, the Upgrades labels, ledger and no Style and bonus.
