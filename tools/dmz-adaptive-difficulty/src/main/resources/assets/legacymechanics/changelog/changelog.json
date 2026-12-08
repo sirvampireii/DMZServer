@@ -2,6 +2,21 @@
   "_comment": "LM in-game changelog (4.8.7+). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
   "entries": [
     {
+      "id": "4810-meditation-mastery-boost",
+      "version": "4.8.10",
+      "date": "2026-12-04",
+      "title": "Mastery boosts work while you meditate",
+      "category": "Progression",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "A mastery boost now also raises the form mastery you gain from /meditate.",
+        "That covers boosts you bought, server-wide boosts and your dojo's meditation room.",
+        "If you have more than one, the strongest one counts.",
+        "Meditation TP and your chance of a breakthrough are the same as before."
+      ]
+    },
+    {
       "id": "489-practice-dummy",
       "version": "4.8.9",
       "date": "2026-12-02",

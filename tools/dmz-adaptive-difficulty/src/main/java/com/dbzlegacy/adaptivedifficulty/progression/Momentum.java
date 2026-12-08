@@ -286,8 +286,11 @@ public final class Momentum {
         return mark == null ? value : scale(mark.attacker(), entity, mark.factor(), effectMultiplier(entity), value);
     }
 
-    /** 4.8.4: the MASTERY_GAIN effect multiplier DMZ already put in the hit mastery (1.0 without the effect). */
-    private static double effectMultiplier(Entity entity) {
+    /**
+     * 4.8.4: the MASTERY_GAIN effect multiplier DMZ already put in the hit mastery (1.0 without the effect). 4.8.10:
+     * also what Living World meditation mastery is multiplied by (LivingWorldMeditationMasteryMixin).
+     */
+    public static double effectMultiplier(Entity entity) {
         try {
             if (entity instanceof LivingEntity living) {
                 return com.dragonminez.server.util.PotionEffectHelper.getMultiplierFromEffect(living,

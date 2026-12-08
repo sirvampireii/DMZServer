@@ -292,6 +292,9 @@ public final class UiProbe {
             if ("v489".equals(set)) {
                 pendingV489Starter = () -> V489Starter.run(player, this::note);
             }
+        } else if ("v4810".equals(set)) {
+            // 4.8.10: mastery boosts on Living World meditation (needs dmzlivingworldrenewed and DMZ Revamp on the rig).
+            V4810Meditation.run(player, this::note);
         } else if ("v489starter".equals(set)) {
             // 4.8.9 C: the starter kit fires once per account across character slots (needs CSG, Capsule, Ultra; DUK).
             V489Starter.run(player, this::note);
@@ -812,6 +815,8 @@ public final class UiProbe {
         pendingV489Practice = () -> V489Practice.run(player, this::note, this::keepAll);
         // 4.8.9 C: the starter kit across character slots (skips itself without CSG, Capsule and Ultra on the rig).
         pendingV489Starter = () -> V489Starter.run(player, this::note);
+        // 4.8.10: mastery boosts on Living World meditation (skips itself without Living World on the rig).
+        pendingV4810 = () -> V4810Meditation.run(player, this::note);
         // 4.8.6 B: the build warning on the upgrade, style and banner pages (also -Duiprobe.only=v486buildwarn or v486).
         V486BuildWarn.run(player, this::note, this::keepAll);
         // 4.8.6 C + F (also -Duiprobe.only=v486roomsboard or v486); its steps run on ticks after V485Fights'.
@@ -851,6 +856,8 @@ public final class UiProbe {
     private Runnable pendingV489Practice;
     /** 4.8.9 C: V489Starter waits for V489Practice (it re-posts logins for the probe player). */
     private Runnable pendingV489Starter;
+    /** 4.8.10: V4810Meditation waits for V489Starter (it moves the probe player into their dojo). */
+    private Runnable pendingV4810;
 
     // ---- 4.7.71 navigation audit and scripted checks (test only) ----
     /** Registry pages a fresh probe account cannot reach (the page needs state the crawl does not make). */
@@ -4969,6 +4976,16 @@ public final class UiProbe {
             return;
         }
         if (V489Starter.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.10: starts once V489Starter is done.
+        if (pendingV4810 != null) {
+            Runnable r = pendingV4810;
+            pendingV4810 = null;
+            r.run();
+            return;
+        }
+        if (V4810Meditation.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         // 4.8.7 A: wait for the probe client's changelog key report (uikeyrec) before quitting or taking shots.
