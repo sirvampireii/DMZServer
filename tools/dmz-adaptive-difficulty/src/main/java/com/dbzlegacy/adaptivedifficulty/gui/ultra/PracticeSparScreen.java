@@ -67,7 +67,8 @@ public final class PracticeSparScreen {
     }
 
     static UltraScreenSpec sub(String page, String notice) {
-        UltraScreenSpec spec = UltraScreenSpec.of("spar").fitMenu().title("Sparring").page(page);
+        // 4.8.11: with the Sparring tab row (Home lit), like every Sparring page.
+        UltraScreenSpec spec = UltraSparScreens.sub(page);
         if (notice != null && !notice.isBlank()) {
             spec.notice(notice);
         }

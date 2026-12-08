@@ -2098,7 +2098,8 @@ def main() -> int:
     check("A: Trophies page (one tap from Dojo Home) lists all six, earned with the day or locked with the condition",
           "DojoTrophies.homeLines(d)" in q84_ui.split("static void openTrophies(", 1)[-1][:900]
           and 'static final String PAGE_TROPHIES = "dojo_trophies";' in q84_ui
-          and '"page:" + PAGE_TROPHIES, "Trophies - "' in q84_ui
+          # 4.8.11: Trophies is a Home section (the row above the footer), no longer a Home button with the count
+          and '{"page:dojo_trophies", "Trophies"}' in q84_ui
           and "DojoTrophies.homeLines(d)" not in q84_ui.split("static void openDojo(", 1)[1].split("static void openTrophies(", 1)[0]
           and '" - locked: "' in q84_tr and '" - earned "' in q84_tr)
     # F: hall tier by upgrade share
@@ -2367,14 +2368,14 @@ def main() -> int:
           "static void yourDojosRow(UltraScreenSpec spec, ServerPlayer player)" in q84m_ui
           and q84m_ui.count("yourDojosRow(spec, player);") >= 6   # 4.8.8 B4: on every dojo sub-page
           and 'spec.buttonLeft("page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL).rowGap();' in q84m_ui
-          # 4.8.8 (B3): on Home the last row is Your dojos | How sparring works | Trophies (Your dojos keeps the left cell)
-          and 'col3(spec, 0, "page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL);' in q84m_ui
+          # 4.8.11: on Home too Your dojos has its own row (above the section row); no Home cell carries it
+          and 'col3(spec, 0, "page:" + PAGE_MINE' not in q84m_ui
           and 'col3(spec, 2, "page:" + PAGE_MINE' not in q84m_ui and 'col3(spec, 1, "page:" + PAGE_MINE' not in q84m_ui)
     check("N3: Recruit disciples on Members (master) opens the Recruit page",
-          'col3(spec, 0, "page:pick_apprentice", UltraStyle.confirm("Recruit disciples")' in q84m_ui)
+          'spec.buttonLeft("page:pick_apprentice", UltraStyle.confirm("Recruit disciples")' in q84m_ui)
     q84m_tb = [f for f in (SRC.rglob("*.java")) if "Training bonds" in read(f)]
     check("N4: no Training bonds left in LM player copy; Masters & Disciples on the mentor route",
-          not q84m_tb and 'p("dojo", "mentor", "Masters & Disciples", "dojo|home", "master apprentice");' in q84m_reg,
+          not q84m_tb and 'p("dojo", "mentor", "Masters & Disciples", "dojo|home",' in q84m_reg,
           ", ".join(f.name for f in q84m_tb))
     check("N: probe V484Menus navigation checks", 'line(note, "NAV"' in q84m_vt and "static void navigation(" in q84m_vt)
     print("\n--- § lm 4.8.5 E2 E3 E5 E6 (dojo HUD) ---")
@@ -2892,8 +2893,10 @@ def main() -> int:
           and "Post a spar first" not in d486_ui
           and '"Potential Unlock trains only in friendly spars, never in ranked ones."' in d486_pick
           and '"Ranked unlocks after " + DojoCatalog.RANKED_GATE + " friendly spars: "' in d486_pick)
-    check("D: the challenge page keeps to the 300 px budget (six names a page when the text takes five rows, else eight)",
-          "int per = textRows > 4 ? 6 : 8;" in d486_pick and ".fitMenu()" in d486_ui)
+    # 4.8.11: three names a page (one row of three), so with Kind / Wager / Wants the page has six buttons
+    check("D: the challenge page keeps to the 300 px budget (4.8.11: three names a page, six buttons)",
+          "int per = CHALLENGE_SHOWN;" in d486_pick and "static final int CHALLENGE_SHOWN = 3;" in d486_ui
+          and ".fitMenu()" in d486_ui)
     check("D: post()'s what names the want (notice and the 'Challenged X to a ...' line): a friendly PU challenge is a spar for PU training",
           "String what = sparWhat(d.ranked(), d.want(), kind, amount);" in d486_post
           and "postNotice(t, p.m_7755_().getString(), what);" in d486_post
@@ -3368,17 +3371,21 @@ def main() -> int:
           and 'lockedButtonRight("Found a dojo")' not in b488_ui)
     check("B3: style pick: Pick a style everywhere ((free) while the first pick is free); no Choose a style",
           "Choose a style" not in b488_ui and 'UltraStyle.confirm("Pick a style (free)")' in b488_home
-          and '"Pick a style (free)" : "Change style - "' in b488_ui
-          and 'UltraStyle.header(first ? "Pick a style (free)" : "Change style")' in b488_ui)
+          # 4.8.11: the picker is on Style and bonus; Home's free cell opens it, the other styles say "Change to X"
+          and 'col3(spec, 2, "page:dojo_style", UltraStyle.confirm("Pick a style (free)")' in b488_home
+          and 'fitCol3((longForm ? "Change to " : "To ") + s.label, s.label)' in b488_ui
+          and "static void openStylePick(" not in b488_ui)
     check("B3: war view: View the war everywhere; past wars numbered like their lines; Dojos by war wins",
           '"View the bracket"' not in b488_ui and '"View war "' not in b488_ui
           and 'spec.buttonRight("page:dojo_war_view:" + w.id, "View the war", UltraStyle.STYLE_NORMAL)' in b488_wars
           and 'past.size() > 1 ? "View the war - " + (placed + 1) : "View the war"' in b488_wars
-          and 'spec.buttonRight("page:dojo_list_wars", "Dojos by war wins", UltraStyle.STYLE_NORMAL)' in b488_wars
+          # 4.8.11: Dojos by war wins is a Wars section (its row), named like the page's heading
+          and '{"page:dojo_list_wars", "Dojos by war wins"}' in b488_ui and "warSections(spec, player, d, null);" in b488_wars
           and '"Dojo leaderboard"' not in b488_ui
           and 'p("dojo", "dojo_list_wars", "Dojos by war wins", "dojo|dojo_wars",' in b488_reg)
     check("B3: Browse dojos / Members / Recruit disciples / Your stats: one label per destination",
           '"Find a dojo"' not in b488_ui and b488_ui.count('"page:dojo_list", "Browse dojos"') >= 4
+          and 'p("dojo", "dojo_list", "Browse dojos", "dojo|home",' in b488_reg
           and '"Dojo members"' not in b488_sp and '"pick_apprentice|Recruit disciples"' in b488_sp
           and '"pick_apprentice|Recruit"' not in b488_sp
           and 'sub("stats").line(UltraStyle.header("Your stats"))' in b488_sp and '"stats|Your stats"' in b488_sp)
@@ -3386,9 +3393,10 @@ def main() -> int:
           '"do:" + BoardSpar.ACT_UNPOST, "Take my post down"' in b488_board and "ACT_UNPOST" not in b488_post
           and "Take my post down" not in b488_post and 'spec.lockedButton("Post for 15 min").rowGap();' in b488_post
           and '"You have a post up. Take it down on the Spar Board to post a new one."' in b488_post)
-    check("B4: the wager rules once, on the Wager page; the amount and accept pages keep only the stake line",
-          '"Whoever accepts stakes exactly the same. The winner takes both stakes."' in b488_wager and "REFUND_LINE" in b488_wager
-          and "The winner takes both" not in b488_amt and "REFUND_LINE" not in b488_amt and "Taken from the coins on you" in b488_amt
+    # 4.8.11: kind and amount are one Wager page, so the rules are on it once; openWager only picks the kind it opens on
+    check("B4: the wager rules once, on the Wager page; the accept page keeps only the stake line",
+          '"Whoever accepts stakes exactly the same. The winner takes both stakes, a"' in b488_amt and "REFUND_LINE" in b488_amt
+          and b488_amt.count("The winner takes both") == 1 and "REFUND_LINE" not in b488_wager
           and "The winner takes both" not in b488_acc and "REFUND_LINE" not in b488_acc
           and 'labelValue("You stake", stake + " (the same as " + post.name() + ")")' in b488_acc)
     check("B4: the challenge page has the Wager button (Kind / Wager / Wants in one row); an amount picked there lands"
@@ -3405,7 +3413,8 @@ def main() -> int:
           and "DojoWar.ACT_JOIN" not in b488_home and "canJoinWar" not in b488_ui
           and '" left to join on the Wars tab."' in b488_home
           and '"do:" + DojoWar.ACT_JOIN + ":" + signup.id, UltraStyle.confirm("Join the war")' in b488_wars)
-    b488_need = ["openStyle", "openStylePick", "openStyleAsk", "openBonusAsk", "openTrophies", "openPreviousMembers",
+    # 4.8.11: the style picker is part of Style and bonus (openStylePick is gone)
+    b488_need = ["openStyle", "openStyleAsk", "openBonusAsk", "openTrophies", "openPreviousMembers",
                  "openPromoteAsk", "openWarPick", "openWarFormat", "openWarView", "openList", "openDojoView", "openJoinAsk",
                  "openReopenAsk", "openCloseConfirm", "openSettings", "openUpgrades", "openUpgrade", "openMembers",
                  "openMember", "openWars"]
@@ -3414,6 +3423,8 @@ def main() -> int:
         _i = b488_ui.find("static void " + _m + "(ServerPlayer player")
         if _m == "openList":
             _i = b488_ui.find("static void openList(ServerPlayer player, int page, String notice, boolean wars) {")
+        if _m == "openStyle":
+            _i = b488_ui.find("static void openStyle(ServerPlayer player, int page, String notice) {")
         _body = b488_ui[_i:].split("\n    }\n", 1)[0] if _i >= 0 else ""
         if "yourDojosRow(spec, player);" not in _body:
             b488_miss.append(_m)
@@ -3527,6 +3538,83 @@ def main() -> int:
     check("probe V489Practice (set v489practice, also in v489)",
           (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V489Practice.java").is_file()
           and '"v489practice".equals(set)' in a489_up and "V489Practice." in a489_up)
+
+    print("\n--- § lm 4.8.11 ---")
+    a4811_spec = read(SRC / "gui/ultra/UltraScreenSpec.java")
+    a4811_dojo = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    a4811_spar = read(SRC / "gui/ultra/UltraSparScreens.java")
+    a4811_act = read(SRC / "gui/ultra/UltraGuiActions.java")
+    a4811_reg = read(SRC / "gui/ultra/PageRegistry.java")
+    a4811_home = a4811_dojo.split("static void openDojo(ServerPlayer player, String notice) {", 1)[1].split("\n    }\n", 1)[0]
+    a4811_mentor = a4811_spar.split("static void openMentor(ServerPlayer player, int invite, String notice) {", 1)[1] \
+        .split("\n    }\n", 1)[0]
+    check("manifest lm-4811-dojo-look-nav row (4.8.11)", "| lm-4811-dojo-look-nav | 4.8.11." in manifest)
+    check("A: no structure change: the 4.8.5 room design checks (D1-D10) and V485Design stand",
+          "unbuilt_outline" in read(MOD / "tools/fx/DojoKit.java")
+          and (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V485Design.java").is_file())
+    check("B1: a page under a tab shows the tab row and keeps sub-page Back and trail (underTab)",
+          "public UltraScreenSpec underTab(String tabId) {" in a4811_spec
+          and "boolean firstTab = !underTab && !tabs.isEmpty()" in a4811_spec
+          and a4811_spec.count("if (!tabs.isEmpty() && !underTab) {") == 2)
+    check("B1: every Dojo sub-page (dojoSub, the mentor pages) and Sparring sub-page carries its system's tabs",
+          '.tabs(TAB_DOJO_HOME + "|Home", TAB_UPGRADES + "|Upgrades", TAB_WARS + "|Wars")\n                .underTab(tabOf(page));'
+          in a4811_dojo
+          and '.tabs("home|Home", "leaderboard|Leaderboard", TAB_BOARD + "|Spar Board")\n                .underTab(TAB_BOARD);'
+          in a4811_dojo
+          and '.tabs("home|Home", "dojo_upgrades|Upgrades", "dojo_wars|Wars")\n                .underTab("home");' in a4811_spar
+          and '.underTab(tab);' in a4811_spar
+          and '.underTab("home");' in read(SRC / "gui/ultra/UltraWeightShopScreens.java")
+          and "UltraSparScreens.sub(page);" in read(SRC / "gui/ultra/PracticeSparScreen.java"))
+    check("B2: the section rows (Home, Upgrades, Wars, Spar Board) with labels that are their pages' titles",
+          '{"page:dojo_members", "Members"}, {"page:dojo_trophies", "Trophies"},' in a4811_dojo
+          and '{"page:dojo_settings", "Dojo settings"}' in a4811_dojo
+          and '{"page:dojo_up:arena", "Sparring rings"}' in a4811_dojo
+          and '{"page:dojo_up:capacity", "Disciple capacity"}, {"page:dojo_style", "Style and bonus"}' in a4811_dojo
+          and '{"page:dojo_war_pick", "Declare a war"}' in a4811_dojo
+          and '{"page:dojo_list_wars", "Dojos by war wins"}' in a4811_dojo
+          and '{"page:pick_challenge", "Challenge a player"}, {"page:watch", "Watch spars"}' in a4811_dojo
+          and 'p("dojo", "dojo_list", "Browse dojos", "dojo|home",' in a4811_reg)
+    check("B2: Dojo Home is six actions in two rows and the Home section row (no Members / Settings / Trophies cells)",
+          'col3(spec, 0, "go:spar|" + TAB_BOARD, UltraStyle.confirm("Spar Board"), UltraStyle.STYLE_CONFIRM);' in a4811_home
+          and 'col3(spec, 1, "page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL);' in a4811_home
+          and 'col3(spec, 0, "page:dojo_list", "Browse dojos", UltraStyle.STYLE_NORMAL);' in a4811_home
+          and "guideCell(spec);" in a4811_home and "sectionRow(spec, null, HOME_SECTIONS);" in a4811_home
+          and "PAGE_MEMBERS" not in a4811_home and "PAGE_SETTINGS" not in a4811_home and "PAGE_TROPHIES" not in a4811_home)
+    check("B2: Upgrades lists the six room tracks; rings and capacity are sections",
+          "static final List<String> ROOM_UPGRADES = DojoCatalog.UPGRADES.stream()" in a4811_dojo
+          and "for (String up : ROOM_UPGRADES) {" in a4811_dojo and "sectionRow(spec, null, UPGRADE_SECTIONS);" in a4811_dojo)
+    check("B3/B4: Style and bonus carries the style changes and the bonuses (2 a page and More bonuses); the old picker"
+          " id opens it",
+          "static final int BONUS_SHOWN = 2;" in a4811_dojo and '"More bonuses"' in a4811_dojo and '"page:dojo_style_ask:" + s.name()' in a4811_dojo
+          and "static void styleFirstPick(" in a4811_dojo and '"do:dojo_style:" + s.name()' in a4811_dojo
+          and "base.equals(PAGE_STYLE) || lower.equals(PAGE_STYLE_PICK)" in a4811_dojo)
+    check("B3: the mentor flow is one page: invite answered inline, no Bond invites page; pickers 6 a page",
+          '"do:mentor_accept:" + picker' in a4811_mentor and '"do:mentor_decline:" + picker' in a4811_mentor
+          and '"do:mentor:cancel:" + picker' in a4811_mentor and "private static void openPending(" not in a4811_spar
+          and "private static void openPendingDecide(" not in a4811_spar
+          and "private static final int CARDS_PER_PAGE = 6;" in a4811_spar)
+    check("B3: the Wager page is one page (rules, amounts, No wager; Ancient Coins / Dojo Points as its sections)",
+          "openWagerAmounts(player, \"POINTS\".equals(BoardSpar.wagerKind(d.wager())) ? \"POINTS\" : \"COINS\", origin, notice);"
+          in a4811_dojo and "sectionRow(spec, \"page:\" + here, kinds);" in a4811_dojo)
+    check("B4: Wars: Declare a war and Dojos by war wins are sections; past wars fill to six buttons",
+          "static final int WAR_BUTTONS = 6;" in a4811_dojo and "warSections(spec, player, d, null);" in a4811_dojo
+          and '"page:dojo_war_pick", "Declare a war"' not in a4811_dojo.split("static void openWars(", 1)[1][:6000])
+    check("B5: landings: bond answers on Masters & Disciples, picks on their picker, a declared war on its launcher",
+          'case "mentor_accept", "mentor_decline", "mentor" -> "mentor";' in a4811_act
+          and "UltraSparScreens.pickConfirmLauncher(stringArg(args, \"page\"));" in a4811_act
+          and 'NavHistory.previous(p.m_20148_(), DOJO, "dojo_war_fmt:" + target);' in a4811_dojo
+          and "openWarFormat(p, target, war);" in a4811_dojo)
+    check("B: no rule handler changed (BoardSpar, DojoService, DojoWar, DojoStore untouched by 4.8.11)",
+          "4.8.11" not in read(SRC / "dojo/BoardSpar.java") and "4.8.11" not in read(SRC / "dojo/DojoService.java")
+          and "4.8.11" not in read(SRC / "dojo/DojoWar.java") and "4.8.11" not in read(SRC / "dojo/DojoStore.java"))
+    check("changelog 4.8.11 release carries 4811-dojo-spar-menus (HUD & Menus, client update)",
+          "4811-dojo-spar-menus" in a87_ids.get("4.8.11", set())
+          and a489_cl["4811-dojo-spar-menus"].get("category") == "HUD & Menus"
+          and a489_cl["4811-dojo-spar-menus"].get("clientUpdate") is True)
+    a4811_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("probe V4811Nav (set v4811, also in the full crawl)",
+          (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4811Nav.java").is_file()
+          and '"v4811".equals(set)' in a4811_up and a4811_up.count("V4811Nav.run(") == 2)
 
     print("\n--- § lm 4.8.10 ---")
     a4810_mix = read(SRC / "mixin/livingworld/LivingWorldMeditationMasteryMixin.java")
@@ -3937,10 +4025,12 @@ def main() -> int:
     check("manifest row for lm 4.7.84", "lm-4784-navigation" in manifest)
     check("N1: a system Home exits to the main menu (nav:hub), never Back to an earlier page",
           'action = "nav:hub";' in _after(p84_spec, "private void placeBack(ServerPlayer player) {")
-          and "boolean firstTab = !tabs.isEmpty() && tabs.get(0).id().equals(activeTab);" in p84_spec)
+          # 4.8.11: a page under a tab shows the tab row but is no tab (no Home exit, no tab entry in the trail)
+          and "boolean firstTab = !underTab && !tabs.isEmpty() && tabs.get(0).id().equals(activeTab);" in p84_spec)
     check("N2/N3: a fresh open starts a new trail; tabs replace each other in the trail",
           "NavHistory.fresh(player.m_20148_());" in p84_gui and "if (!inMenuClick()) {" in p84_gui
-          and "NavHistory.markTab(screenId, pageId);" in p84_spec and "String tab = tabInStack(d, k);" in p84_nav)
+          and "NavHistory.markTab(screenId, pageId);" in p84_spec and "String tab = tabInStack(d, k);" in p84_nav
+          and "if (!tabs.isEmpty() && !underTab) {" in p84_spec)
     check("N4: short Back titles exist and every one fits 'Back to ...'",
           "private static void shortTitle(String screen, String pattern, String shortTitle)" in p84_reg
           and 'shortTitle("spar", "board_wager_coins", "Coin wager");' in p84_reg
@@ -3966,8 +4056,9 @@ def main() -> int:
     check("pick b: a disciple's dojo title", '"Disciple of "' in p84_svc)
     check("DJ-7: Request master lists masters only; Leave mentor and Release dim when they can't act; real cap",
           "static List<String> onlineMasterNames(ServerPlayer self)" in p84_spar
-          and 'spec.lockedButton("Leave mentor - none");' in p84_spar
-          and 'spec.lockedButtonRight("Release - none");' in p84_spar
+          # 4.8.11: Release an apprentice (left) and Leave your master (right), dim with why
+          and 'spec.lockedButtonRight(UltraDojoScreens.fitHalf("Leave - no master", "Leave - none"));' in p84_spar
+          and 'spec.lockedButton(UltraDojoScreens.fitHalf("Release - no apprentice", "Release - none"));' in p84_spar
           and "SparringSystem.apprenticeCap(player.m_20148_().toString())" in p84_sapi
           and "SparringSystem.MAX_APPRENTICES" not in p84_sapi)
     check("SparringSystem copy: cooldown time left; capacity on Dojo > Upgrades",
@@ -4190,7 +4281,7 @@ def main() -> int:
     p77_dojo = read(SRC / "gui/ultra/UltraDojoScreens.java")
     check("dojo leaderboard by clout and war wins, on the Wars tab; old boards open it",
           has(p77_dojo, 'lower.startsWith("dojo_list_wars")', "DojoService.byWarWins()",
-              'spec.buttonRight("page:dojo_list_wars", "Dojos by war wins"', 'lower.equals("dojo_top_wars")'))
+              '{"page:dojo_list_wars", "Dojos by war wins"}', 'lower.equals("dojo_top_wars")'))
     check("top pills keep a readable width; Rival settings show each state once",
           "TOP_MIN_W = 160" in p77_over and 'labelValue("TP Chat"' not in p77_rival)
 
@@ -5131,8 +5222,9 @@ def main() -> int:
     p55_spar = read(SRC / "gui/ultra/UltraSparScreens.java")
     p55_rival = read(SRC / "gui/ultra/UltraRivalScreens.java")
     # 4.7.84 (DJ-7, X5): 8 names a dojo picker page, 10 a rival picker page, so pickers fit the height budget.
-    check("name pickers: 8 / 10 names a page (dojo online picker and rival picker), still paged",
-          "private static final int NAMES_PER_PAGE = 8;" in p55_spar
+    # 4.8.11: six names a dojo picker page (six buttons at most on a Sparring or Dojo page)
+    check("name pickers: 6 / 8 names a page (dojo online picker and rival picker), still paged",
+          "private static final int NAMES_PER_PAGE = 6;" in p55_spar
           and "UltraPickHelper.pageSlice(names, NAMES_PER_PAGE, pg)" in p55_spar
           and "UltraPickHelper.placePrevNext(spec, page, pg, pages);" in p55_spar
           and "private static final int PICK_PER_PAGE = 8;" in p55_rival
@@ -6725,10 +6817,12 @@ def main() -> int:
           '"page:pick_confirm:" + action + "|" + here + "|" + name' in spar_ui)
     check("picker paging self-test runs at startup",
           boot_self_test("verifyPickerPaging"))
-    pend = _after(spar_ui, "private static void openPending(").split("\n    }\n", 1)[0]
-    check("bond invites: lines and buttons share one page slice (4.6.233)",
-          pend.count("for (String card : pageCards)") == 2
-          and "SparGuiApi.pendingMentorLine(card)" in pend)
+    # 4.8.11: the Bond invites page is gone; Masters & Disciples shows one invite a page, its line and its answer
+    pend = _after(spar_ui, "static void openMentor(ServerPlayer player, int invite, String notice) {").split("\n    }\n", 1)[0]
+    check("bond invites: an invite's line and its buttons are on the same page (4.6.233; 4.8.11 on Masters & Disciples)",
+          "String card = cards.isEmpty() ? null : cards.get(pg);" in pend
+          and "SparGuiApi.pendingMentorLine(card)" in pend and '"do:mentor_accept:" + picker' in pend
+          and "private static void openPending(" not in spar_ui)
     rival_ui = read(ultra_dir / "UltraRivalScreens.java")
     check("Rival name pickers use Page X of Y + shared Prev/Next; Spectate uses placeNameButtons",
           "UltraPickHelper.pageLabel(spec, pg, pages)" in rival_ui

@@ -74,7 +74,10 @@ public final class UltraDojoScreens {
     static final String ACT_PROMOTE_LIST = "dojo_promote_list";
     static final String PAGE_VIEW = "dojo_view:";
     static final String PAGE_JOIN_ASK = "dojo_join_ask:";
+    /** 4.8.11: the style picker is part of Style and bonus; this old id opens that page. */
     static final String PAGE_STYLE_PICK = "dojo_style_pick";
+    /** Style and bonus (4.8.11: with the style buttons on it). */
+    static final String PAGE_STYLE = "dojo_style";
     static final String ACT_JOIN = "dojo_join";
     /** 4.7.88: "Your dojos", the picker for a player in more than one dojo. */
     static final String PAGE_MINE = "dojo_mine";
@@ -97,12 +100,97 @@ public final class UltraDojoScreens {
         return spec;
     }
 
+    /**
+     * A page below one of the Dojo tabs. 4.8.11: it shows the Dojo tab row with its tab lit ({@link #tabOf}), so no
+     * Dojo page is ever without the tabs; Back still goes where the player came from.
+     */
     static UltraScreenSpec dojoSub(String page, String notice) {
-        UltraScreenSpec spec = UltraScreenSpec.of("dojo").fitMenu().title("Dojo").page(page);
+        UltraScreenSpec spec = UltraScreenSpec.of("dojo").fitMenu().title("Dojo").page(page)
+                .tabs(TAB_DOJO_HOME + "|Home", TAB_UPGRADES + "|Upgrades", TAB_WARS + "|Wars")
+                .underTab(tabOf(page));
         if (notice != null && !notice.isBlank()) {
             spec.notice(notice);
         }
         return spec;
+    }
+
+    /** 4.8.11: the Dojo tab a page sits under: Upgrades for the upgrades and style pages, Wars for the war pages. */
+    static String tabOf(String page) {
+        String p = page == null ? "" : page.toLowerCase(Locale.ROOT);
+        if (p.startsWith("dojo_up:") || p.startsWith("dojo_style") || p.startsWith("dojo_bonus_ask")) {
+            return TAB_UPGRADES;
+        }
+        if (p.startsWith("dojo_war") || p.startsWith("dojo_list_wars")) {
+            return TAB_WARS;
+        }
+        return TAB_DOJO_HOME;
+    }
+
+    // ------------------------------------------------------------------ 4.8.11: section rows
+
+    /**
+     * 4.8.11: each Dojo tab's sections, as {action, label}. The tab's own page is the tab; its sections sit in one
+     * row just above the footer on the tab's page and on each section's page (the open one lit), so every one of them
+     * is one tap from the tab and two from anywhere in the Dojo. A label is the page's own heading.
+     */
+    static final String[][] HOME_SECTIONS = {{"page:dojo_members", "Members"}, {"page:dojo_trophies", "Trophies"},
+            {"page:dojo_settings", "Dojo settings"}};
+    static final String[][] UPGRADE_SECTIONS = {{"page:dojo_up:arena", "Sparring rings"},
+            {"page:dojo_up:capacity", "Disciple capacity"}, {"page:dojo_style", "Style and bonus"}};
+    static final String[][] WAR_SECTIONS = {{"page:dojo_war_pick", "Declare a war"},
+            {"page:dojo_list_wars", "Dojos by war wins"}};
+    /** 4.8.11: the Spar Board's sections (the board itself is the tab). */
+    static final String[][] BOARD_SECTIONS = {{"page:pick_challenge", "Challenge a player"}, {"page:watch", "Watch spars"},
+            {"page:result", "Last fight"}};
+
+    /**
+     * 4.8.11: the section row: one cell per section (three columns; two sections take half the row each). The open
+     * section ({@code current}, its action) is lit; {@code dimmed} actions are shown dim and inert (nothing there yet).
+     */
+    static void sectionRow(UltraScreenSpec spec, String current, String[][] sections, String... dimmed) {
+        int col = 0;
+        for (String[] s : sections) {
+            String action = s[0];
+            String label = s[1];
+            boolean lit = action.equals(current);
+            boolean dim = !lit && java.util.Arrays.asList(dimmed).contains(action);
+            if (sections.length == 2) {
+                if (dim) {
+                    if (col == 0) {
+                        spec.lockedButton(label);
+                    } else {
+                        spec.lockedButtonRight(label);
+                    }
+                } else if (col == 0) {
+                    spec.buttonLeft(action, lit ? UltraStyle.confirm(label) : label,
+                            lit ? UltraStyle.STYLE_CONFIRM : UltraStyle.STYLE_NORMAL);
+                } else {
+                    spec.buttonRight(action, lit ? UltraStyle.confirm(label) : label,
+                            lit ? UltraStyle.STYLE_CONFIRM : UltraStyle.STYLE_NORMAL);
+                }
+            } else {
+                col3(spec, col, dim ? null : action, lit ? UltraStyle.confirm(label) : label,
+                        lit ? UltraStyle.STYLE_CONFIRM : UltraStyle.STYLE_NORMAL);
+            }
+            col++;
+        }
+        spec.rowGap();
+    }
+
+    /** 4.8.11: true when {@code action} is one of a section row's cells (the probe and the audit count them apart). */
+    public static boolean isSection(String action) {
+        String a = action == null ? "" : action.replaceFirst("^@[a-z_]+:", "");
+        if (a.startsWith("page:" + PAGE_WAGER_COINS) || a.startsWith("page:" + PAGE_WAGER_POINTS)) {
+            return true;                                    // the Wager page's two kinds
+        }
+        for (String[][] row : List.of(HOME_SECTIONS, UPGRADE_SECTIONS, WAR_SECTIONS, BOARD_SECTIONS)) {
+            for (String[] s : row) {
+                if (s[0].equals(a)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -134,8 +222,11 @@ public final class UltraDojoScreens {
         }
     }
 
+    /** A Spar Board page below the tab. 4.8.11: it shows the Sparring tab row, Spar Board lit. */
     static UltraScreenSpec sub(String page, String notice) {
-        UltraScreenSpec spec = UltraScreenSpec.of("spar").fitMenu().title("Sparring").page(page);
+        UltraScreenSpec spec = UltraScreenSpec.of("spar").fitMenu().title("Sparring").page(page)
+                .tabs("home|Home", "leaderboard|Leaderboard", TAB_BOARD + "|Spar Board")
+                .underTab(TAB_BOARD);
         if (notice != null && !notice.isBlank()) {
             spec.notice(notice);
         }
@@ -177,10 +268,9 @@ public final class UltraDojoScreens {
             openUpgrades(player, notice);
         } else if (lower.startsWith("dojo_up:")) {
             openUpgrade(player, p.substring("dojo_up:".length()), notice);
-        } else if (lower.equals("dojo_style")) {
-            openStyle(player, notice);
-        } else if (lower.equals(PAGE_STYLE_PICK)) {
-            openStylePick(player, notice);
+        } else if (base.equals(PAGE_STYLE) || lower.equals(PAGE_STYLE_PICK)) {
+            // 4.8.11: the old style picker id opens Style and bonus (the styles are on it).
+            openStyle(player, UltraPickHelper.pageIndex(lower), notice);
         } else if (lower.startsWith("dojo_style_ask:")) {
             openStyleAsk(player, p.substring("dojo_style_ask:".length()), notice);
         } else if (lower.startsWith("dojo_bonus_ask:")) {
@@ -359,29 +449,26 @@ public final class UltraDojoScreens {
         if (placed % 2 == 1) {
             spec.rowGap();
         }
-        // 4.7.85: two rows of three. Post (or take down), Challenge, Watch; then Last fight and the pager.
+        // 4.8.11: the board's own buttons are the posts' Accepts and your post (Post a spar, or Take my post down);
+        // the pager; then the board's sections (Challenge a player, Watch spars, Last fight) in their row.
         if (mineUp != null) {
-            col3(spec, 0, "do:" + BoardSpar.ACT_UNPOST, "Take my post down", UltraStyle.STYLE_NORMAL);
+            spec.button("do:" + BoardSpar.ACT_UNPOST, "Take my post down", UltraStyle.STYLE_NORMAL).rowGap();
         } else {
-            col3(spec, 0, "page:" + PAGE_POST, UltraStyle.confirm("Post a spar"), UltraStyle.STYLE_CONFIRM);
+            spec.button("page:" + PAGE_POST, UltraStyle.confirm("Post a spar"), UltraStyle.STYLE_CONFIRM).rowGap();
         }
-        col3(spec, 1, "page:pick_challenge", "Challenge a player", UltraStyle.STYLE_NORMAL);
-        col3(spec, 2, "page:watch", "Watch spars", UltraStyle.STYLE_NORMAL);
-        spec.rowGap();
-        if (BoardSpar.result(me) != null) {
-            col3(spec, 0, "page:result", "Last fight", UltraStyle.STYLE_NORMAL);
-        } else {
-            col3(spec, 0, null, "Last fight - none yet", null);
-        }
-        if (pages > 1) {
-            col3(spec, 1, pg > 0 ? "page:" + UltraPickHelper.pageArg(TAB_BOARD, pg - 1) : null, "Previous",
-                    UltraStyle.STYLE_NORMAL);
-            col3(spec, 2, pg + 1 < pages ? "page:" + UltraPickHelper.pageArg(TAB_BOARD, pg + 1) : null, "Next",
-                    UltraStyle.STYLE_NORMAL);
-        }
-        spec.rowGap();
+        pager(spec, TAB_BOARD, pg, pages);
+        boardSections(spec, player, null);
         spec.back();
         spec.send(player);
+    }
+
+    /** 4.8.11: the Spar Board's section row; Last fight is dim until there is one. */
+    static void boardSections(UltraScreenSpec spec, ServerPlayer player, String current) {
+        if (BoardSpar.result(player.m_20148_()) == null) {
+            sectionRow(spec, current, BOARD_SECTIONS, "page:result");
+        } else {
+            sectionRow(spec, current, BOARD_SECTIONS);
+        }
     }
 
     /** 4.7.85: body lines the board may use (notice, heading, 4 posts) to stay within 285 px. */
@@ -518,36 +605,13 @@ public final class UltraDojoScreens {
         openWager(player, null, notice);
     }
 
-    /** 4.7.80 Wager: pick the kind first (Ancient Coins, Dojo Points, or none), then the amount. */
+    /**
+     * 4.8.11: the Wager page opens on the kind the draft stakes now (Ancient Coins when none): kind and amount are one
+     * page ({@link #openWagerAmounts}).
+     */
     static void openWager(ServerPlayer player, String origin, String notice) {
-        UltraScreenSpec spec = sub(wagerPage(PAGE_WAGER, origin), notice);
         BoardSpar.Draft d = BoardSpar.draft(player.m_20148_());
-        boolean points = canWagerPoints(player);
-        // 4.8.8 (B4): the wager rules are said here, once; the amount and accept pages keep only the stake line.
-        spec.line(UltraStyle.header("Wager"))
-                .line(UltraStyle.labelValue(origin == null ? "Your next post" : "Your next challenge",
-                        BoardSpar.wagerText(BoardSpar.wagerKind(d.wager()), BoardSpar.wagerAmount(d.wager()))))
-                .line(UltraStyle.LABEL + "Pick what to stake, then how much.")
-                .line(UltraStyle.LABEL + "Whoever accepts stakes exactly the same. The winner takes both stakes.")
-                .line(UltraStyle.LABEL + "That includes a forfeit, and running out of time (more damage wins). "
-                        + REFUND_LINE);
-        if (!points) {
-            spec.line(UltraStyle.LABEL + "Only a master or an elite can wager Dojo Points.");
-        }
-        spec.buttonsAfterLines();
-        spec.buttonLeft("page:" + wagerPage(PAGE_WAGER_COINS, origin), "Ancient Coins", UltraStyle.STYLE_NORMAL);
-        if (points) {
-            spec.buttonRight("page:" + wagerPage(PAGE_WAGER_POINTS, origin), "Dojo Points", UltraStyle.STYLE_NORMAL)
-                    .rowGap();
-        } else {
-            spec.lockedButtonRight("Dojo Points").rowGap();
-        }
-        boolean none = BoardSpar.wagerKind(d.wager()).isBlank();
-        spec.buttonLeft("do:" + BoardSpar.ACT_WAGER_SET + ":0" + (origin == null ? "" : ":" + origin),
-                none ? UltraStyle.confirm("No wager") : "No wager",
-                none ? UltraStyle.STYLE_CONFIRM : UltraStyle.STYLE_NORMAL).rowGap();
-        spec.back();
-        spec.send(player);
+        openWagerAmounts(player, "POINTS".equals(BoardSpar.wagerKind(d.wager())) ? "POINTS" : "COINS", origin, notice);
     }
 
     /** {@code 1 Emerald coin}, {@code 3 Netherite coins}: the coin count and kind, said as coins. */
@@ -565,18 +629,36 @@ public final class UltraDojoScreens {
         openWagerAmounts(player, kind, null, notice);
     }
 
+    /**
+     * 4.8.11: the one Wager page. The rules once, what you stake now, then the amounts of one kind and No wager; Ancient
+     * Coins and Dojo Points are the page's two sections (its row above the footer). An amount tap sets the draft and goes
+     * back to the page that opened the Wager page (Post a spar, or the challenge page).
+     */
     static void openWagerAmounts(ServerPlayer player, String kind, String origin, String notice) {
         boolean pts = "POINTS".equals(kind);
-        UltraScreenSpec spec = sub(wagerPage(pts ? PAGE_WAGER_POINTS : PAGE_WAGER_COINS, origin), notice);
+        String here = wagerPage(pts ? PAGE_WAGER_POINTS : PAGE_WAGER_COINS, origin);
+        UltraScreenSpec spec = sub(here, notice);
         BoardSpar.Draft d = BoardSpar.draft(player.m_20148_());
-        // 4.8.8 (B4): only the stake line here; the rules are on the Wager page.
-        spec.line(UltraStyle.header(pts ? "Wager Dojo Points" : "Wager Ancient Coins"))
-                .line(UltraStyle.LABEL + (pts ? "Taken from your dojo's points when a fight starts, up to "
+        boolean points = canWagerPoints(player);
+        // 4.8.8 (B4): the wager rules are said here, once; the accept page keeps only the stake line.
+        spec.line(UltraStyle.header("Wager"))
+                .line(UltraStyle.labelValue(origin == null ? "Your next post" : "Your next challenge",
+                        BoardSpar.wagerText(BoardSpar.wagerKind(d.wager()), BoardSpar.wagerAmount(d.wager()))))
+                .line(UltraStyle.LABEL + "Whoever accepts stakes exactly the same. The winner takes both stakes, a"
+                        + " forfeit and a timeout (more damage wins) too. " + REFUND_LINE)
+                .line(UltraStyle.LABEL + (pts ? "Points come from your dojo at the start, up to "
                         + DojoCatalog.MAX_POINT_WAGER + "."
-                        : "Taken from the coins on you when a fight starts, up to "
+                        : "Coins come off you at the start, up to "
                         + com.dbzlegacy.adaptivedifficulty.currency.AncientCoinEconomy.format(DojoCatalog.MAX_COIN_WAGER) + "."));
-        if (pts && !canWagerPoints(player)) {
+        String[][] kinds = {{"page:" + wagerPage(PAGE_WAGER_COINS, origin), "Ancient Coins"},
+                {"page:" + wagerPage(PAGE_WAGER_POINTS, origin), "Dojo Points"}};
+        boolean none = BoardSpar.wagerKind(d.wager()).isBlank();
+        String noWager = "do:" + BoardSpar.ACT_WAGER_SET + ":0" + (origin == null ? "" : ":" + origin);
+        if (pts && !points) {
             spec.line(UltraStyle.LABEL + "Only a master or an elite can wager Dojo Points.").buttonsAfterLines();
+            spec.button(noWager, none ? UltraStyle.confirm("No wager") : "No wager",
+                    none ? UltraStyle.STYLE_CONFIRM : UltraStyle.STYLE_NORMAL).rowGap();
+            sectionRow(spec, "page:" + here, kinds);
             spec.back();
             spec.send(player);
             return;
@@ -600,9 +682,15 @@ public final class UltraDojoScreens {
             }
             placed++;
         }
+        // 4.8.11: No wager shares the last row (it was on the old kind page).
+        String noLabel = none ? UltraStyle.confirm("No wager") : "No wager";
+        String noStyle = none ? UltraStyle.STYLE_CONFIRM : UltraStyle.STYLE_NORMAL;
         if (placed % 2 == 1) {
-            spec.rowGap();
+            spec.buttonRight(noWager, noLabel, noStyle).rowGap();
+        } else {
+            spec.buttonLeft(noWager, noLabel, noStyle).rowGap();
         }
+        sectionRow(spec, "page:" + here, kinds);
         spec.back();
         spec.send(player);
     }
@@ -677,6 +765,7 @@ public final class UltraDojoScreens {
             spec.button("do:" + BoardSpar.ACT_REMATCH, UltraStyle.confirm("Rematch " + r.opponentName()),
                     UltraStyle.STYLE_CONFIRM).rowGap();
         }
+        boardSections(spec, player, "page:result");
         spec.back();
         spec.send(player);
     }
@@ -709,10 +798,8 @@ public final class UltraDojoScreens {
         if (others.isEmpty()) {
             text.add(UltraStyle.LABEL + "Nobody online is in a dojo right now.");
         }
-        int textRows = 0;
         for (String t : text) {
             spec.line(t);
-            textRows += UltraStyle.wrapBody(t, UltraStyle.bodyTextFitPx(UltraStyle.MENU_W, -1)).size();
         }
         spec.buttonsAfterLines();
         String origin = UltraPickHelper.pageArg(CHALLENGE_ORIGIN, Math.max(0, page));
@@ -725,26 +812,22 @@ public final class UltraDojoScreens {
         col3(spec, 2, "do:" + BoardSpar.ACT_WANT + ":" + origin, "Wants - " + shortWant(d.want()),
                 UltraStyle.STYLE_NORMAL);
         spec.rowGap();
-        // The 300 px budget: five text rows (a two-row challenge line, the PU note, the ranked gate) leave room for
-        // three name rows and the pager; otherwise the usual eight names.
-        int per = textRows > 4 ? 6 : 8;
+        // 4.8.11: six buttons at most: Kind, Wager and Wants, then one row of three names (the pager reaches the rest).
+        int per = CHALLENGE_SHOWN;
         int pages = Math.max(1, (others.size() + per - 1) / per);
         int pg = Math.max(0, Math.min(page, pages - 1));
         int placed = 0;
         for (int i = pg * per; i < Math.min(others.size(), (pg + 1) * per); i++) {
             ServerPlayer o = others.get(i);
-            String action = "do:" + BoardSpar.ACT_CHALLENGE + ":" + o.m_20148_();
-            if (placed % 2 == 0) {
-                spec.buttonLeft(action, o.m_7755_().getString(), UltraStyle.STYLE_NORMAL);
-            } else {
-                spec.buttonRight(action, o.m_7755_().getString(), UltraStyle.STYLE_NORMAL).rowGap();
-            }
+            col3(spec, placed, "do:" + BoardSpar.ACT_CHALLENGE + ":" + o.m_20148_(),
+                    UltraStyle.clipPlain(o.m_7755_().getString(), COL3_LABEL_PX), UltraStyle.STYLE_NORMAL);
             placed++;
         }
-        if (placed % 2 == 1) {
+        if (placed > 0) {
             spec.rowGap();
         }
         pager(spec, CHALLENGE_ORIGIN, pg, pages);
+        boardSections(spec, player, "page:" + CHALLENGE_ORIGIN);
         spec.back();
         spec.send(player);
     }
@@ -754,10 +837,15 @@ public final class UltraDojoScreens {
      * suffix of the wager pages opened from it and the trailing arg of their amount taps.
      */
     static final String CHALLENGE_ORIGIN = "pick_challenge";
+    /** 4.8.11: players a challenge page lists (one row of three; with Kind, Wager and Wants, six buttons). */
+    static final int CHALLENGE_SHOWN = 3;
 
     static boolean fromChallenge(String arg) {
         return arg != null && UltraPickHelper.pageBase(arg.trim().toLowerCase(Locale.ROOT)).equals(CHALLENGE_ORIGIN);
     }
+
+    /** 4.8.11: dojos the Watch spars page lists (with Stop watching, six buttons at most). */
+    static final int WATCH_SHOWN = 5;
 
     static void openWatch(ServerPlayer player, String notice) {
         UltraScreenSpec spec = sub("watch", notice);
@@ -778,14 +866,20 @@ public final class UltraDojoScreens {
             spec.line(UltraStyle.LABEL + "The spars running now are all in dojos without a balcony. Check back soon.");
         }
         spec.buttonsAfterLines();
-        // Full-width rows: "Watch <24-character dojo>" is cut on a half-width button.
+        // Full-width rows: "Watch <24-character dojo>" is cut on a half-width button. 4.8.11: at most five, so with
+        // Stop watching the page has six buttons.
+        int rows = 0;
         for (Dojo d : withBouts) {
+            if (rows++ >= WATCH_SHOWN) {
+                break;
+            }
             spec.buttonWide("do:dojo_spectate:" + d.masterUuid, "Watch " + d.name, UltraStyle.STYLE_NORMAL, null)
                     .rowGap();
         }
         if (DojoWorld.spectating(player.m_20148_())) {
             spec.button("do:dojo_leave", "Stop watching", UltraStyle.STYLE_NORMAL).rowGap();
         }
+        boardSections(spec, player, "page:watch");
         spec.back();
         spec.send(player);
     }
@@ -900,6 +994,7 @@ public final class UltraDojoScreens {
             guideCell(spec);
             col3(spec, 2, "page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL);
             spec.rowGap();
+            sectionRow(spec, null, HOME_SECTIONS);
             spec.back();
             spec.send(player);
             return;
@@ -945,25 +1040,29 @@ public final class UltraDojoScreens {
                 ? UltraStyle.labelValue("Banner", DojoFounding.bannerText(d) + ", first pick free")
                 : UltraStyle.labelValue("Banner", DojoFounding.bannerText(d)));
         hallPlan(spec, player, d, stats);
-        // 4.8.4 (Part A): the six trophies are on their own page (Trophies, the last row below); Home stays in 300 px.
+        // 4.8.4 (Part A): the six trophies are on their own page (4.8.11: the Trophies section); Home stays in 300 px.
         spec.buttonsAfterLines();
-        // 4.7.85: two rows of three. 4.8.8 (B4): slot 0 is always the Spar Board (Join the war is on the Wars tab).
+        // 4.8.11: Home is the dojo's stats and six actions in two rows of three, no switchboard. Members, Trophies and
+        // Dojo settings are the Home tab's sections (their row above the footer); Upgrades and Wars are the tabs.
+        // Row 1: the Spar Board (always slot 0, 4.8.8 B4), Masters & Disciples, Visit dojo (Leave dojo inside it).
         col3(spec, 0, "go:spar|" + TAB_BOARD, UltraStyle.confirm("Spar Board"), UltraStyle.STYLE_CONFIRM);
-        col3(spec, 1, "page:" + PAGE_MEMBERS, "Members", UltraStyle.STYLE_NORMAL);
-        col3(spec, 2, "page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL);
-        spec.rowGap();
+        col3(spec, 1, "page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL);
         if (DojoWorld.inDojoWorld(player) && DojoWorld.hasSpot(me)) {
-            col3(spec, 0, "do:dojo_leave", "Leave dojo", UltraStyle.STYLE_NORMAL);
+            col3(spec, 2, "do:dojo_leave", "Leave dojo", UltraStyle.STYLE_NORMAL);
         } else {
-            col3(spec, 0, "do:dojo_visit:" + d.masterUuid, "Visit dojo", UltraStyle.STYLE_NORMAL);
+            col3(spec, 2, "do:dojo_visit:" + d.masterUuid, "Visit dojo", UltraStyle.STYLE_NORMAL);
         }
+        spec.rowGap();
+        // Row 2: Browse dojos, the guide replay in its one fixed cell (the middle of Home's last row, 4.8.8 B3), and the
+        // one thing waiting on you: a master's free first style or banner pick, a disciple's Found a dojo (free) or
+        // Reopen.
+        col3(spec, 0, "page:dojo_list", "Browse dojos", UltraStyle.STYLE_NORMAL);
+        guideCell(spec);
         if (master) {
-            col3(spec, 1, "page:" + PAGE_SETTINGS, "Dojo settings", UltraStyle.STYLE_NORMAL);
-            // 4.7.84 (DJ-1, DJ-13, owner pick d): the free first picks stay on Home until they're made. 4.8.4 (N2):
-            // they keep this cell; "Your dojos" has its own fixed place (yourDojosRow).
+            // 4.7.84 (DJ-1, DJ-13, owner pick d): the free first picks stay on Home until they're made. 4.8.11: the
+            // style pick is on Style and bonus (Upgrades tab).
             if (noStyle) {
-                col3(spec, 2, "page:" + PAGE_STYLE_PICK, UltraStyle.confirm("Pick a style (free)"),
-                        UltraStyle.STYLE_CONFIRM);
+                col3(spec, 2, "page:dojo_style", UltraStyle.confirm("Pick a style (free)"), UltraStyle.STYLE_CONFIRM);
             } else if (noBanner) {
                 col3(spec, 2, "page:" + DojoFounding.PAGE_PICK_BANNER, UltraStyle.confirm("Pick a banner (free)"),
                         UltraStyle.STYLE_CONFIRM);
@@ -973,26 +1072,17 @@ public final class UltraDojoScreens {
             // 4.8.4 (N1): a disciple may found their own dojo; the bond stays and they belong to both. One whose own
             // dojo is closed reopens it instead (never a second founding).
             if (own != null && !own.open) {
-                col3(spec, 1, "page:" + PAGE_REOPEN_ASK, fitCol3("Reopen " + own.name, "Reopen your dojo"),
+                col3(spec, 2, "page:" + PAGE_REOPEN_ASK, fitCol3("Reopen " + own.name, "Reopen your dojo"),
                         UltraStyle.STYLE_NORMAL);
             } else if (DojoService.foundProblem(player) == null) {
                 // 4.8.8 (B3): "Found a dojo (free)", the one label for the founding flow.
-                col3(spec, 1, "page:" + DojoFounding.PAGE_NAME, UltraStyle.confirm("Found a dojo (free)"),
+                col3(spec, 2, "page:" + DojoFounding.PAGE_NAME, UltraStyle.confirm("Found a dojo (free)"),
                         UltraStyle.STYLE_CONFIRM);
             }
         }
         spec.rowGap();
-        // 4.8.4: the last row: "Your dojos" (2+ dojos, left, the N2 place) and Trophies with the count (right).
-        // 4.8.8 (B3): the guide replay always takes the middle cell between them.
-        if (DojoService.affiliations(me).size() > 1) {
-            col3(spec, 0, "page:" + PAGE_MINE, "Your dojos", UltraStyle.STYLE_NORMAL);
-        }
-        guideCell(spec);
-        col3(spec, 2, "page:" + PAGE_TROPHIES, "Trophies - "
-                + com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.count(d) + " of "
-                + com.dbzlegacy.adaptivedifficulty.dojo.DojoTrophies.Trophy.values().length,
-                UltraStyle.STYLE_NORMAL);
-        spec.rowGap();
+        yourDojosRow(spec, player);
+        sectionRow(spec, null, HOME_SECTIONS);
         spec.back();
         spec.send(player);
     }
@@ -1025,6 +1115,7 @@ public final class UltraDojoScreens {
             spec.buttonsAfterLines();
         }
         yourDojosRow(spec, player);
+        sectionRow(spec, "page:" + PAGE_TROPHIES, HOME_SECTIONS);
         spec.back();
         spec.send(player);
     }
@@ -1071,8 +1162,11 @@ public final class UltraDojoScreens {
         Dojo d = viewed(player);
         UltraScreenSpec spec = dojoSub(PAGE_SETTINGS, notice);
         if (d == null || !DojoService.isMaster(player.m_20148_(), d)) {
-            spec.line(UltraStyle.LABEL + "Only the master can rename the dojo, change its banner or close it.")
+            spec.line(UltraStyle.header("Dojo settings"))
+                    .line(UltraStyle.LABEL + "Only the master can rename the dojo, change its banner or close it.")
                     .buttonsAfterLines();
+            yourDojosRow(spec, player);
+            sectionRow(spec, "page:" + PAGE_SETTINGS, HOME_SECTIONS);
             spec.back();
             spec.send(player);
             return;
@@ -1088,6 +1182,7 @@ public final class UltraDojoScreens {
         spec.setRow(spec.row() + 8);
         spec.button("page:dojo_close", UltraStyle.danger("Close dojo"), UltraStyle.STYLE_DANGER).rowGap();
         yourDojosRow(spec, player);
+        sectionRow(spec, "page:" + PAGE_SETTINGS, HOME_SECTIONS);
         spec.back();
         spec.send(player);
     }
@@ -1168,15 +1263,16 @@ public final class UltraDojoScreens {
             }
         }
         spec.buttonsAfterLines();
-        // 4.7.85: three columns, Style and bonus in the ninth cell. One label shape for the whole list: "Name - N"
-        // when every label fits its cell, else "Name: N".
+        // 4.7.85: three columns. One label shape for the whole list: "Name - N" when every label fits its cell, else
+        // "Name: N". 4.8.11: the six room tracks here; Sparring rings, Disciple capacity and Style and bonus are the
+        // tab's sections (their row above the footer), so the page has six buttons.
         boolean dash = true;
-        for (String up : DojoCatalog.UPGRADES) {
+        for (String up : ROOM_UPGRADES) {
             int cost = DojoCatalog.cost(up, DojoService.tier(d, up));
             dash &= cost < 0 || UltraStyle.textWidthPx(DojoCatalog.upgradeName(up) + " - " + cost) <= COL3_LABEL_PX;
         }
         int placed = 0;
-        for (String up : DojoCatalog.UPGRADES) {
+        for (String up : ROOM_UPGRADES) {
             int cost = DojoCatalog.cost(up, DojoService.tier(d, up));
             col3(spec, placed % 3, "page:dojo_up:" + up, upgradeLabel(up, cost, dash), UltraStyle.STYLE_NORMAL);
             if (placed % 3 == 2) {
@@ -1184,13 +1280,18 @@ public final class UltraDojoScreens {
             }
             placed++;
         }
-        // 4.7.78: style and bonus live on the Upgrades tab.
-        col3(spec, placed % 3, "page:dojo_style", "Style and bonus", UltraStyle.STYLE_NORMAL);
-        spec.rowGap();
+        if (placed % 3 != 0) {
+            spec.rowGap();
+        }
         yourDojosRow(spec, player);
+        sectionRow(spec, null, UPGRADE_SECTIONS);
         spec.back();
         spec.send(player);
     }
+
+    /** 4.8.11: the upgrades the Upgrades tab lists itself: every track but the rings and the capacity (sections). */
+    static final List<String> ROOM_UPGRADES = DojoCatalog.UPGRADES.stream()
+            .filter(u -> !DojoCatalog.ARENA.equals(u) && !DojoCatalog.CAPACITY.equals(u)).toList();
 
     /**
      * 4.7.85: an upgrade's label in a three-column cell: "Training hall - 30" ({@code dash}) or "Training hall: 30",
@@ -1397,6 +1498,10 @@ public final class UltraDojoScreens {
             spec.offerGetMore(UltraStyle.Shortfall.DOJO_POINTS, null);   // 4.7.85 (N6)
         }
         yourDojosRow(spec, player);
+        // 4.8.11: Sparring rings and Disciple capacity are the Upgrades tab's sections; their pages carry the row.
+        if (DojoCatalog.ARENA.equals(up) || DojoCatalog.CAPACITY.equals(up)) {
+            sectionRow(spec, "page:dojo_up:" + up, UPGRADE_SECTIONS);
+        }
         spec.back();
         spec.send(player);
     }
@@ -1415,107 +1520,105 @@ public final class UltraDojoScreens {
 
     // ------------------------------------------------------------------ style and bonus
 
-    /**
-     * 4.7.84 (DJ-5): the style and the bonus, then the bonus list only (under a "Bonuses for X" heading), then one
-     * "Change style" button that opens the style picker. The bonus lock says the real time left (7 days, not 8).
-     */
+    /** 4.8.11: bonuses a Style and bonus page shows (two, and More bonuses in the row's third cell). */
+    static final int BONUS_SHOWN = 2;
+
     static void openStyle(ServerPlayer player, String notice) {
+        openStyle(player, 0, notice);
+    }
+
+    /**
+     * 4.7.84 (DJ-5): the style and the bonus. 4.8.11: one page for both, no separate style picker. With a style: its
+     * bonuses three a page (each opens its Buy ask), then the other styles (each opens its Change style ask); six
+     * buttons. Before the first pick: the four styles with what each covers; a tap picks it at once (free, as the old
+     * picker did). Sparring rings, Disciple capacity and this page are the Upgrades tab's sections.
+     */
+    static void openStyle(ServerPlayer player, int page, String notice) {
         Dojo d = viewed(player);
-        UltraScreenSpec spec = dojoSub("dojo_style", notice);
         if (d == null) {
-            noDojo(spec, player, "You're not in a dojo yet. Join one or found your own on the Dojo Home tab.");
+            noDojo(dojoSub(PAGE_STYLE, notice), player, "You're not in a dojo yet. Join one or found your own on the"
+                    + " Dojo Home tab.");
             return;
         }
         boolean master = DojoService.isMaster(player.m_20148_(), d);
         DojoCatalog.Style style = DojoCatalog.Style.of(d.style);
         DojoCatalog.Bonus active = DojoCatalog.bonus(d.bonus);
         long cd = DojoService.bonusCooldownLeft(d);
-        // 4.7.85: "Your style decides which bonuses..." is gone; the list heading says it. The bonuses and Change
-        // style sit in three columns (Change style takes two).
+        List<DojoCatalog.Bonus> all = style == null ? List.of() : DojoCatalog.bonuses(style);
+        int pages = UltraPickHelper.pageCount(all.size(), BONUS_SHOWN);
+        int pg = UltraPickHelper.clampPage(page, pages);
+        UltraScreenSpec spec = dojoSub(UltraPickHelper.pageArg(PAGE_STYLE, pg), notice);
         spec.line(UltraStyle.labelValue("Style", style == null ? "not picked yet" : style.label + " (" + style.covers
                         + ")"))
                 .line(UltraStyle.labelValue("Bonus", active == null ? "none" : active.name() + ": " + active.description()));
-        if (cd > 0L) {
-            spec.line(UltraStyle.LABEL + "You can change the bonus in " + DojoService.daysText(cd) + ".");
-        }
         if (!master) {
             spec.line(UltraStyle.LABEL + "Only the master picks the style and the bonus.");
         }
-        if (style != null) {
-            spec.line(UltraStyle.header("Bonuses your " + style.label + " style allows - " + DojoCatalog.BONUS_COST
-                    + " points each"));
-        } else {
-            spec.line(UltraStyle.LABEL + "Pick a style first (free); its bonuses show here.");
+        if (style == null) {
+            styleFirstPick(spec, player, d, master);
+            return;
         }
+        long idCd = DojoService.identityCooldownLeft(d);
+        if (cd > 0L) {
+            spec.line(UltraStyle.LABEL + "You can change the bonus in " + DojoService.daysText(cd) + ".");
+        }
+        // 4.8.11: what a style change costs and ends is said on its ask page, before the click.
+        spec.line(UltraStyle.header("Bonuses for " + style.label + " - " + DojoCatalog.BONUS_COST + " points each"
+                + (pages > 1 ? ", " + (pg + 1) + " of " + pages : "")));
         spec.buttonsAfterLines();
         int placed = 0;
-        if (style != null) {
-            for (DojoCatalog.Bonus b : DojoCatalog.bonuses(style)) {
-                boolean can = master && !b.id().equals(d.bonus) && cd <= 0L && d.points >= DojoCatalog.BONUS_COST;
-                String label = b.id().equals(d.bonus)
-                        ? fitCol3("Active: " + b.name(), b.name() + " (active)",
-                                b.name().replace(" tradition", "").replace(" focus", "") + " (active)")
-                        : b.name();
-                col3(spec, placed % 3, can ? "page:dojo_bonus_ask:" + b.id() : null, label, UltraStyle.STYLE_NORMAL);
-                if (placed % 3 == 2) {
-                    spec.rowGap();
-                }
-                placed++;
+        for (DojoCatalog.Bonus b : UltraPickHelper.pageSlice(all, BONUS_SHOWN, pg)) {
+            boolean can = master && !b.id().equals(d.bonus) && cd <= 0L && d.points >= DojoCatalog.BONUS_COST;
+            String label = b.id().equals(d.bonus)
+                    ? fitCol3("Active: " + b.name(), b.name() + " (active)",
+                            b.name().replace(" tradition", "").replace(" focus", "") + " (active)")
+                    : fitCol3(b.name(), b.name().replace(" tradition", ""));
+            col3(spec, placed++, can ? "page:dojo_bonus_ask:" + b.id() : null, label, UltraStyle.STYLE_NORMAL);
+        }
+        if (pages > 1) {
+            // the row's third cell turns the page (wrapping), so the bonuses need no pager row
+            col3(spec, 2, "page:" + UltraPickHelper.pageArg(PAGE_STYLE, (pg + 1) % pages), "More bonuses",
+                    UltraStyle.STYLE_NORMAL);
+        }
+        if (placed > 0) {
+            spec.rowGap();
+        }
+        // The other three styles, each to its Change style ask (dim with why when it can't change now). One wording for
+        // the row: "Change to X" when every one fits its cell, else "To X".
+        boolean longForm = true;
+        for (DojoCatalog.Style s : DojoCatalog.Style.values()) {
+            longForm &= s == style || UltraStyle.textWidthPx("Change to " + s.label) <= COL3_LABEL_PX;
+        }
+        int col = 0;
+        for (DojoCatalog.Style s : DojoCatalog.Style.values()) {
+            if (s == style) {
+                continue;
             }
-        }
-        // 4.8.8 (B3): "Pick a style", the one label for the style picker ("(free)" while the first pick is free).
-        String change = style == null ? "Pick a style (free)" : "Change style - " + DojoCatalog.STYLE_CHANGE_COST
-                + " points";
-        int col = placed % 3;
-        int span = col == 2 ? 1 : 2;
-        if (col == 2) {
-            change = fitCol3(change, "Change style - " + DojoCatalog.STYLE_CHANGE_COST);
-        }
-        if (master) {
-            col3(spec, col, span, "page:" + PAGE_STYLE_PICK, style == null ? UltraStyle.confirm(change) : change,
-                    style == null ? UltraStyle.STYLE_CONFIRM : UltraStyle.STYLE_NORMAL);
-        } else {
-            col3(spec, col, span, null, change, null);
+            String why = !master ? null : idCd > 0L ? DojoService.cooldownText(idCd)
+                    : d.points < DojoCatalog.STYLE_CHANGE_COST ? "needs " + DojoCatalog.STYLE_CHANGE_COST : null;
+            String label = why == null ? fitCol3((longForm ? "Change to " : "To ") + s.label, s.label)
+                    : fitCol3(s.label + " - " + why, s.label);
+            col3(spec, col++, master && why == null ? "page:dojo_style_ask:" + s.name() : null, label,
+                    UltraStyle.STYLE_NORMAL);
         }
         spec.rowGap();
         yourDojosRow(spec, player);
+        sectionRow(spec, "page:" + PAGE_STYLE, UPGRADE_SECTIONS);
         spec.back();
         spec.send(player);
     }
 
-    /** 4.7.84 (DJ-5): the other styles; the first pick is free, a change goes through its ask page. */
-    static void openStylePick(ServerPlayer player, String notice) {
-        Dojo d = viewed(player);
-        UltraScreenSpec spec = dojoSub(PAGE_STYLE_PICK, notice);
-        if (d == null || !DojoService.isMaster(player.m_20148_(), d)) {
-            spec.line(UltraStyle.LABEL + "Only your dojo's master can pick its style.").buttonsAfterLines();
-            spec.back();
-            spec.send(player);
-            return;
-        }
-        DojoCatalog.Style style = DojoCatalog.Style.of(d.style);
-        boolean first = style == null;
-        long idCd = DojoService.identityCooldownLeft(d);
-        spec.line(UltraStyle.header(first ? "Pick a style (free)" : "Change style"));
-        if (first) {
-            spec.line(UltraStyle.LABEL + "Your first style is free. The bonus you buy for it boosts your members' spar TP.");
-        } else {
-            spec.line(UltraStyle.labelValue("Now", style.label + " (" + style.covers + ")"))
-                    .line(UltraStyle.LABEL + "Changing style costs " + DojoCatalog.STYLE_CHANGE_COST
-                            + " Dojo Points and ends the bonus you paid for.");
-            if (idCd > 0L) {
-                spec.line(UltraStyle.LABEL + "The name, style and banner can change again in "
-                        + DojoService.cooldownText(idCd) + ".");
-            }
-        }
+    /**
+     * 4.8.11: Style and bonus before the first pick: what each style covers, then the four styles. The first pick is
+     * free and applies at once (4.8.6 B: any style rebuilds the whole plot the same way, so one build check covers every
+     * button and is stashed for each).
+     */
+    static void styleFirstPick(UltraScreenSpec spec, ServerPlayer player, Dojo d, boolean master) {
+        spec.line(UltraStyle.LABEL + "Your first style is free. The bonus you buy for it boosts your members' spar TP.");
         for (DojoCatalog.Style s : DojoCatalog.Style.values()) {
-            if (s != style) {
-                spec.line(UltraStyle.labelValue(s.label, s.covers));
-            }
+            spec.line(UltraStyle.labelValue(s.label, s.covers));
         }
-        if (first) {
-            // 4.8.6 (B): the first pick applies at once (no ask page): any style rebuilds the whole plot the same
-            // way, so one check covers every button and is stashed for each
+        if (master) {
             com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.Risk r = com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk
                     .check(player.m_20194_(), d, com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.styleKey(
                             DojoCatalog.Style.values()[0].name()));
@@ -1531,24 +1634,17 @@ public final class UltraDojoScreens {
         spec.buttonsAfterLines();
         int placed = 0;
         for (DojoCatalog.Style s : DojoCatalog.Style.values()) {
-            if (s == style) {
-                continue;
-            }
             boolean left = placed % 2 == 0;
-            String act = first ? "do:dojo_style:" + s.name() : "page:dojo_style_ask:" + s.name();
-            String lockedLabel = first ? null : idCd > 0L ? s.label + " - " + DojoService.cooldownText(idCd)
-                    : d.points < DojoCatalog.STYLE_CHANGE_COST ? s.label + " - needs " + DojoCatalog.STYLE_CHANGE_COST
-                    : null;
-            if (lockedLabel != null) {
+            if (!master) {
                 if (left) {
-                    spec.lockedButton(lockedLabel);
+                    spec.lockedButton(s.label);
                 } else {
-                    spec.lockedButtonRight(lockedLabel);
+                    spec.lockedButtonRight(s.label);
                 }
             } else if (left) {
-                spec.buttonLeft(act, s.label, UltraStyle.STYLE_NORMAL);
+                spec.buttonLeft("do:dojo_style:" + s.name(), s.label, UltraStyle.STYLE_NORMAL);
             } else {
-                spec.buttonRight(act, s.label, UltraStyle.STYLE_NORMAL);
+                spec.buttonRight("do:dojo_style:" + s.name(), s.label, UltraStyle.STYLE_NORMAL);
             }
             if (!left) {
                 spec.rowGap();
@@ -1559,6 +1655,7 @@ public final class UltraDojoScreens {
             spec.rowGap();
         }
         yourDojosRow(spec, player);
+        sectionRow(spec, "page:" + PAGE_STYLE, UPGRADE_SECTIONS);
         spec.back();
         spec.send(player);
     }
@@ -1715,17 +1812,17 @@ public final class UltraDojoScreens {
             spec.rowGap();
         }
         pager(spec, PAGE_MEMBERS, pg, pages);
+        // 4.8.11: four names, then Recruit disciples (master) and Previous members: six buttons at most. Masters &
+        // Disciples is on Home.
         if (master) {
-            // 4.8.4 (N3): straight to Masters & Disciples > Recruit (the invite flow is unchanged), in one row of three.
-            col3(spec, 0, "page:pick_apprentice", UltraStyle.confirm("Recruit disciples"), UltraStyle.STYLE_CONFIRM);
-            col3(spec, 1, "page:" + PAGE_PREVIOUS, "Previous members", UltraStyle.STYLE_NORMAL);
-            col3(spec, 2, "page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL);
-            spec.rowGap();
+            // 4.8.4 (N3): straight to Masters & Disciples > Recruit (the invite flow is unchanged).
+            spec.buttonLeft("page:pick_apprentice", UltraStyle.confirm("Recruit disciples"), UltraStyle.STYLE_CONFIRM);
+            spec.buttonRight("page:" + PAGE_PREVIOUS, "Previous members", UltraStyle.STYLE_NORMAL).rowGap();
         } else {
-            spec.buttonLeft("page:" + PAGE_PREVIOUS, "Previous members", UltraStyle.STYLE_NORMAL);
-            spec.buttonRight("page:mentor", "Masters & Disciples", UltraStyle.STYLE_NORMAL).rowGap();
+            spec.button("page:" + PAGE_PREVIOUS, "Previous members", UltraStyle.STYLE_NORMAL).rowGap();
         }
         yourDojosRow(spec, player);
+        sectionRow(spec, "page:" + PAGE_MEMBERS, HOME_SECTIONS);
         spec.back();
         spec.send(player);
     }
@@ -1884,18 +1981,23 @@ public final class UltraDojoScreens {
         List<DojoStore.WarRecord> open = new ArrayList<>();
         List<DojoStore.WarRecord> past = new ArrayList<>();
         // With the sign-up card on top, one open war and one past war (4.8.8: was two; with Your dojos the page went
-        // past 300 px), so the page stays within its height.
+        // past 300 px), so the page stays within its height. 4.8.11: six buttons at most: the sign-up card's two, two
+        // a war still open, one a past war (up to three), in that order.
         int openCap = signup == null ? 2 : 1;
-        int pastCap = signup == null ? 3 : 1;
         for (DojoStore.WarRecord w : wars) {
             if (signup != null && w.id.equals(signup.id)) {
                 continue;                                   // the card above shows it
             }
-            if ("PENDING_SIGNOFF".equals(w.status) || "CHALLENGED".equals(w.status) || "RUNNING".equals(w.status)) {
-                if (open.size() < openCap) {
-                    open.add(w);
-                }
-            } else if (past.size() < pastCap) {
+            if (("PENDING_SIGNOFF".equals(w.status) || "CHALLENGED".equals(w.status) || "RUNNING".equals(w.status))
+                    && open.size() < openCap) {
+                open.add(w);
+            }
+        }
+        int pastCap = Math.min(signup == null ? 3 : 1, WAR_BUTTONS - (signup == null ? 0 : 2) - 2 * open.size());
+        for (DojoStore.WarRecord w : wars) {
+            boolean isOpen = "PENDING_SIGNOFF".equals(w.status) || "CHALLENGED".equals(w.status)
+                    || "RUNNING".equals(w.status);
+            if (!isOpen && (signup == null || !w.id.equals(signup.id)) && past.size() < pastCap) {
                 past.add(w);
             }
         }
@@ -1965,16 +2067,23 @@ public final class UltraDojoScreens {
         if (placed % 2 == 1) {
             spec.rowGap();
         }
-        if (manage) {
-            spec.buttonLeft("page:dojo_war_pick", "Declare a war", UltraStyle.STYLE_NORMAL);
-        } else {
-            spec.lockedButton("Declare a war");
-        }
-        // 4.7.77: the dojo leaderboard by war wins, for every member. 4.8.8 (B3): named like the page's heading.
-        spec.buttonRight("page:dojo_list_wars", "Dojos by war wins", UltraStyle.STYLE_NORMAL).rowGap();
+        // 4.8.11: Declare a war (dim unless you may) and Dojos by war wins are the Wars tab's sections.
         yourDojosRow(spec, player);
+        warSections(spec, player, d, null);
         spec.back();
         spec.send(player);
+    }
+
+    /** 4.8.11: buttons the Wars page itself has at most (the sign-up card, open wars, past wars). */
+    static final int WAR_BUTTONS = 6;
+
+    /** 4.8.11: the Wars tab's section row; Declare a war is dim for a member who can't declare. */
+    static void warSections(UltraScreenSpec spec, ServerPlayer player, Dojo d, String current) {
+        if (d == null || !DojoService.canManage(player.m_20148_(), d)) {
+            sectionRow(spec, current, WAR_SECTIONS, "page:dojo_war_pick");
+        } else {
+            sectionRow(spec, current, WAR_SECTIONS);
+        }
     }
 
     /** One line for an open war: who it is against and what its button row does (same branches as openWars). */
@@ -2007,7 +2116,8 @@ public final class UltraDojoScreens {
     static void openWarPick(ServerPlayer player, int page, String notice) {
         Dojo mine = viewed(player);
         UltraScreenSpec spec = dojoSub(UltraPickHelper.pageArg("dojo_war_pick", page), notice);
-        spec.line(UltraStyle.LABEL + "Pick the dojo to declare war on.");
+        spec.line(UltraStyle.header("Declare a war"))
+                .line(UltraStyle.LABEL + "Pick the dojo to declare war on. You choose the format on the next page.");
         List<Dojo> all = DojoService.byClout();
         all.remove(mine);
         if (all.isEmpty()) {
@@ -2041,6 +2151,7 @@ public final class UltraDojoScreens {
         }
         pager(spec, "dojo_war_pick", pg, pages);
         yourDojosRow(spec, player);
+        warSections(spec, player, mine, "page:dojo_war_pick");
         spec.back();
         spec.send(player);
     }
@@ -2169,7 +2280,8 @@ public final class UltraDojoScreens {
         int per = LIST_SHOWN;
         int pages = Math.max(1, (all.size() + per - 1) / per);
         int pg = Math.max(0, Math.min(page, pages - 1));
-        spec.line(UltraStyle.header((wars ? "Dojos by war wins" : "Dojos by clout this season")
+        // 4.8.11: the heading is the button's label (Browse dojos, Dojos by war wins).
+        spec.line(UltraStyle.header((wars ? "Dojos by war wins" : "Browse dojos - by clout this season")
                 + (pages > 1 ? " - page " + (pg + 1) + " of " + pages : "")));
         if (all.isEmpty()) {
             spec.line(UltraStyle.LABEL + "No dojos yet. Be the first: found one for free.");
@@ -2195,14 +2307,12 @@ public final class UltraDojoScreens {
                 spec.lockedButton("Found a dojo (free)").rowGap();
             }
         }
+        // 4.8.11: Dojos by war wins is a Wars section; the clout list (Browse dojos) is on Home. Each links the other.
         if (wars) {
-            spec.buttonLeft("page:dojo_list", "By clout", UltraStyle.STYLE_NORMAL);
-            spec.lockedButtonRight("By war wins");
+            spec.button("page:dojo_list", "Browse dojos", UltraStyle.STYLE_NORMAL).rowGap();
         } else {
-            spec.lockedButton("By clout");
-            spec.buttonRight("page:dojo_list_wars", "By war wins", UltraStyle.STYLE_NORMAL);
+            spec.button("page:dojo_list_wars", "Dojos by war wins", UltraStyle.STYLE_NORMAL).rowGap();
         }
-        spec.rowGap();
         // Two dojo buttons a row (GuiKit 4.7.81), in list order.
         int placed = 0;
         for (int i = pg * per; i < Math.min(all.size(), (pg + 1) * per); i++) {
@@ -2221,6 +2331,9 @@ public final class UltraDojoScreens {
         }
         pager(spec, base, pg, pages);
         yourDojosRow(spec, player);
+        if (wars) {
+            warSections(spec, player, viewed(player), "page:dojo_list_wars");
+        }
         spec.back();
         spec.send(player);
     }
@@ -2430,8 +2543,24 @@ public final class UltraDojoScreens {
             }
             return true;
         }
+        Dojo warDojo = DojoWar.ACT_DECLARE.equals(action) ? DojoService.viewedDojo(p) : null;
+        int warsBefore = warDojo == null ? 0 : DojoWar.warsOf(warDojo.masterUuid).size();
         String war = DojoWar.apply(p, action, a);
         if (war != null) {
+            if (DojoWar.ACT_DECLARE.equals(action)) {
+                // 4.8.11 (the landing rule): a declared war goes back to the page that opened the format page (Declare
+                // a war, or the dojo's profile); a refused one stays on the format page with the reason.
+                int c = a.lastIndexOf(':');
+                String target = c < 0 ? a : a.substring(0, c);
+                boolean declared = warDojo != null && DojoWar.warsOf(warDojo.masterUuid).size() > warsBefore;
+                String[] from = NavHistory.previous(p.m_20148_(), DOJO, "dojo_war_fmt:" + target);
+                if (!declared) {
+                    openWarFormat(p, target, war);
+                } else if (from == null || !DOJO.equals(from[0]) || !open(p, from[1], war)) {
+                    openWarPick(p, 0, war);
+                }
+                return true;
+            }
             openWars(p, war);
             return true;
         }
@@ -2462,7 +2591,7 @@ public final class UltraDojoScreens {
                 msg = DojoService.setStyle(p, a);
                 // 4.8.6 (B): builds changed since the page opened: back to that page with the fresh warning
                 page = com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.STALE.equals(msg)
-                        ? (firstPick ? PAGE_STYLE_PICK : "dojo_style_ask:" + a) : "dojo_style";
+                        ? (firstPick ? PAGE_STYLE : "dojo_style_ask:" + a) : PAGE_STYLE;
             }
             case "dojo_bonus" -> {
                 msg = DojoService.pickBonus(p, a);

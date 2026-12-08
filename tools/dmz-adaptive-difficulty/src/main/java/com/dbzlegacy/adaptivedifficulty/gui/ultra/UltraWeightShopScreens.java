@@ -512,12 +512,14 @@ public final class UltraWeightShopScreens {
         return null;
     }
 
-    /** Weights shop / confirm — Sparring subpages without the system tab row. */
+    /** Weights shop / confirm: Sparring pages below Home. 4.8.11: with the Sparring tab row, Home lit. */
     private static UltraScreenSpec sub(String page) {
         return UltraScreenSpec.of("spar")
                 .fitMenu()
                 .title("Sparring")
-                .page(page);
+                .page(page)
+                .tabs("home|Home", "leaderboard|Leaderboard", "sparboard|Spar Board")
+                .underTab("home");
     }
 
 

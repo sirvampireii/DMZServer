@@ -167,12 +167,13 @@ public final class PageRegistry {
         p("spar", "spar_practice", "Practice spar", "spar|main", "shadow dummy test strength train alone");
         item("spar", "spar_practice_result", "Practice result", "spar|spar_practice");
         p("spar", "board_wager", "Wager", "spar|board_post", "stake bet coins points");
-        p("spar", "board_wager_coins", "Wager Ancient Coins", "spar|board_wager", "stake coins");
-        p("spar", "board_wager_points", "Wager Dojo Points", "spar|board_wager", "stake points");
+        // 4.8.11: one Wager page; Ancient Coins and Dojo Points are its two sections (each opened from Post a spar).
+        item("spar", "board_wager_coins", "Wager", "spar|board_post");
+        item("spar", "board_wager_points", "Wager", "spar|board_post");
         // 4.8.8 (B4): the same wager pages opened from the challenge page (board_wager:pick_challenge, ...).
         item("spar", "board_wager:**", "Wager", "spar|pick_challenge");
-        item("spar", "board_wager_coins:**", "Wager Ancient Coins", "spar|board_wager");
-        item("spar", "board_wager_points:**", "Wager Dojo Points", "spar|board_wager");
+        item("spar", "board_wager_coins:**", "Wager", "spar|pick_challenge");
+        item("spar", "board_wager_points:**", "Wager", "spar|pick_challenge");
         item("spar", "board_accept:**", "Accept a spar", "spar|sparboard");
         p("spar", "pick_challenge", "Challenge a player", "spar|sparboard");
         item("spar", "pick_challenge:**", "Challenge a player", "spar|sparboard");
@@ -216,10 +217,12 @@ public final class PageRegistry {
         p("dojo", "dojo_up:garden", "Garden grounds", "dojo|dojo_upgrades");
         p("dojo", "dojo_up:capacity", "Disciple capacity", "dojo|dojo_upgrades");
         p("dojo", "dojo_style", "Style and bonus", "dojo|dojo_upgrades");
+        item("dojo", "dojo_style:*", "Style and bonus", "dojo|dojo_upgrades");
         item("dojo", "dojo_style_ask:**", "Change style", "dojo|dojo_style");
         item("dojo", "dojo_bonus_ask:**", "Buy a bonus", "dojo|dojo_style");
         // 4.7.84 (DJ-5): style and bonus are separate pages.
-        p("dojo", "dojo_style_pick", "Change style", "dojo|dojo_style", "style pick change");
+        // 4.8.11: the style picker is on Style and bonus; the old id opens that page.
+        item("dojo", "dojo_style_pick", "Style and bonus", "dojo|dojo_upgrades");
         p("dojo", "dojo_wars", "Wars", "dojo|home", "war bracket gauntlet");
         item("dojo", "wars", "Wars", "dojo|home");
         item("dojo", "dojo_war", "Wars", "dojo|home");
@@ -234,8 +237,9 @@ public final class PageRegistry {
         item("dojo", "dojo_top_rp", "Top dojos", "dojo|dojo_wars");
         item("dojo", "dojo_top_wars", "Top dojos", "dojo|dojo_wars");
         item("dojo", "dojo_hof", "Hall of Chosen", "dojo|dojo_wars");
-        p("dojo", "dojo_list", "Dojo leaderboard", "dojo|dojo_wars", "browse dojos ranking clout top join ask master");
-        item("dojo", "dojo_list:**", "Dojo leaderboard", "dojo|dojo_wars");
+        // 4.8.11: Browse dojos (its Home button's label) sits under Home; Dojos by war wins is a Wars section.
+        p("dojo", "dojo_list", "Browse dojos", "dojo|home", "browse dojos ranking clout top join ask master");
+        item("dojo", "dojo_list:**", "Browse dojos", "dojo|home");
         p("dojo", "dojo_list_wars", "Dojos by war wins", "dojo|dojo_wars", "war wins ranking top dojos leaderboard");
         item("dojo", "dojo_list_wars:**", "Dojos by war wins", "dojo|dojo_wars");
         // 4.7.84 (DJ-3): a list row opens the dojo's profile, which has "Ask to join".
@@ -260,16 +264,19 @@ public final class PageRegistry {
         // 4.8.8 (B2): the old "Dojo members" toggle page and its search entries are gone (its ids open Members);
         // Previous members is the viewed dojo's page under Members.
         p("dojo", "dojo_previous_members", "Previous members", "dojo|dojo_members", "left former members who left");
-        p("dojo", "mentor", "Masters & Disciples", "dojo|home", "master apprentice");
-        p("dojo", "pick_apprentice", "Recruit", "dojo|mentor");
-        item("dojo", "pick_apprentice:**", "Recruit", "dojo|mentor");
+        p("dojo", "mentor", "Masters & Disciples", "dojo|home", "master apprentice bond invites accept");
+        // 4.8.11: the bond invites are on Masters & Disciples, one a page (mentor:1, mentor:2, ...).
+        item("dojo", "mentor:*", "Masters & Disciples", "dojo|home");
+        p("dojo", "pick_apprentice", "Recruit disciples", "dojo|mentor");
+        item("dojo", "pick_apprentice:**", "Recruit disciples", "dojo|mentor");
         p("dojo", "pick_mentor", "Request a master", "dojo|mentor");
         item("dojo", "pick_mentor:**", "Request a master", "dojo|mentor");
-        p("dojo", "pending", "Bond invites", "dojo|mentor");
-        item("dojo", "pending:*", "Bond invites", "dojo|mentor");
-        item("dojo", "pending_decide:**", "Bond invite", "dojo|pending");
-        p("dojo", "pick_release", "Release", "dojo|mentor");
-        item("dojo", "pick_release:**", "Release", "dojo|mentor");
+        // 4.8.11: the old Bond invites ids open Masters & Disciples.
+        item("dojo", "pending", "Masters & Disciples", "dojo|home");
+        item("dojo", "pending:*", "Masters & Disciples", "dojo|home");
+        item("dojo", "pending_decide:**", "Masters & Disciples", "dojo|home");
+        p("dojo", "pick_release", "Release an apprentice", "dojo|mentor");
+        item("dojo", "pick_release:**", "Release an apprentice", "dojo|mentor");
         item("dojo", "pick_confirm:**", "Confirm", "dojo|mentor");
         // founding and identity (4.7.78)
         p("dojo", "found", "Found a dojo", "dojo|home", "create start new dojo");

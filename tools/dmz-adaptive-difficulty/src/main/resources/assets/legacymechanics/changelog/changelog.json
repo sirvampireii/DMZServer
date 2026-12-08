@@ -2,6 +2,21 @@
   "_comment": "LM in-game changelog (4.8.7+). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
   "entries": [
     {
+      "id": "4811-dojo-spar-menus",
+      "version": "4.8.11",
+      "date": "2026-12-08",
+      "title": "Dojo and sparring menus, two taps to anything",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Every Dojo and Sparring page shows its tabs, so you can jump anywhere.",
+        "Members, Trophies and Dojo settings are one tap from Dojo Home.",
+        "Change your style and buy a bonus on Style and bonus.",
+        "Answer bond invites right on Masters & Disciples."
+      ]
+    },
+    {
       "id": "4810-meditation-mastery-boost",
       "version": "4.8.10",
       "date": "2026-12-04",
