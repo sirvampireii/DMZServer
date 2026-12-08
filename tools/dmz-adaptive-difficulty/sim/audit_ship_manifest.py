@@ -3655,6 +3655,10 @@ def main() -> int:
           " How to earn points",
           "sectionRow(" not in a4811_upg and 'case DOJO_POINTS -> "go:dojo|dojo_earn";' in a4811_style
           and 'case DOJO_POINTS -> "go:dojo|dojo_upgrades";' not in a4811_style)
+    a4811_earn = _after(a4811_dojo, "static void openEarn(ServerPlayer player, String notice) {").split("\n    }\n", 1)[0]
+    check("C8 (addendum 4): How to earn points is the ledger and nothing else (no section row); the row is on the"
+          " Upgrades tab page only", "sectionRow(" not in a4811_earn and "sectionRow(spec, null, UPGRADE_SECTIONS);" in a4811_dojo
+          and a4811_dojo.count("UPGRADE_SECTIONS);") == 1)
     a4811_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
     check("probe V4811Nav (set v4811, also in the full crawl)",
           (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4811Nav.java").is_file()

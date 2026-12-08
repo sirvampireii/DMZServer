@@ -630,6 +630,17 @@ public final class V4811Nav {
             line(note, "C7", "short of points, How points are earned opens How to earn points (the ledger)",
                     more != null && "How points are earned".equals(more[1]) && ledger != null
                             && "dojo_earn".equals(ledger.pageId()) && has(ledger, "Host a spar"), buttons(poor));
+            // Addendum 4: How to earn points is the ledger and nothing else; Back returns to Upgrades, which keeps its row.
+            last(click(p, "dojo", "tab:dojo_upgrades", "home"));
+            GuiOpenPacket earnOnly = shot(p, "how to earn points", () -> click(p, "dojo", "page:dojo_earn", "dojo_upgrades"));
+            String[] back = button(earnOnly, "nav:back");
+            GuiOpenPacket backUp = back == null ? null : last(click(p, "dojo", "nav:back", "dojo_earn"));
+            line(note, "C8", "How to earn points has the ledger and no section row; Back returns to Upgrades with its row",
+                    earnOnly != null && has(earnOnly, "Host a spar") && has(earnOnly, "Train a disciple")
+                            && button(earnOnly, "page:dojo_up:") == null && button(earnOnly, "page:dojo_earn") == null
+                            && back != null && back[1].equals("Back to Upgrades") && backUp != null
+                            && "dojo_upgrades".equals(backUp.pageId()) && button(backUp, "page:dojo_up:arena") != null
+                            && button(backUp, "page:dojo_earn") != null, buttons(earnOnly));
         } finally {
             BoardSpar.apply(one, BoardSpar.ACT_UNPOST, "");
             BoardSpar.apply(two, BoardSpar.ACT_UNPOST, "");

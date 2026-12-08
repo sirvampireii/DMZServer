@@ -1420,7 +1420,7 @@ public final class UltraDojoScreens {
                         + ", " + UltraStyle.labelValue("war won", "+" + DojoCatalog.Earn.WAR_WIN.points))
                 .buttonsAfterLines();
         yourDojosRow(spec, player);
-        sectionRow(spec, "page:" + PAGE_EARN, UPGRADE_SECTIONS);
+        // 4.8.11 (addendum 4): the ledger and nothing else; the section row is on the Upgrades tab page only.
         spec.back();
         spec.send(player);
     }
