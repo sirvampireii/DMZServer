@@ -235,15 +235,21 @@ public final class UltraDojoStyleScreens {
         TaughtStyle source = dr.source() >= 0 && dr.source() < learned.size() ? learned.get(dr.source()) : null;
         TaughtStyle based = source != null ? source
                 : dr.based() >= 0 && dr.based() < learned.size() ? learned.get(dr.based()) : null;
-        spec.line(UltraStyle.LABEL + "Name it, pick where its strings come from, then Create. It keeps the strings as"
-                + " they are now.");
+        spec.line(UltraStyle.LABEL + "It keeps the strings as they are now.");
         if (source == null && !DukBridge.strikeBookReady()) {
             spec.line(UltraStyle.dangerLine("The combo system isn't on this server, so only a learned style can be"
                     + " copied."));
         }
         spec.buttonsAfterLines();
-        spec.textFieldRow(INPUT_NAME, dr.name(), "Style name, " + DojoStyles.NAME_MIN + " to " + DojoStyles.NAME_MAX
-                + " characters");
+        // The name and Create share a row (the founding name row's layout), so the form fits 300 px.
+        String create = UltraStyle.confirm("Create style");
+        int btn = Math.max(UltraStyle.BTN_MIN_W, UltraStyle.textWidthPx("Create style") + UltraStyle.BTN_PAD * 2 + 4);
+        int fieldW = UltraStyle.BTN_W * 2 + UltraStyle.BTN_GAP - btn - UltraStyle.BTN_GAP;
+        int y = spec.row();
+        spec.textField(INPUT_NAME, dr.name(), "Style name, " + DojoStyles.NAME_MIN + " to " + DojoStyles.NAME_MAX
+                + " characters", UltraStyle.COL_L, y, fieldW, UltraStyle.BTN_H, DojoStyles.NAME_MAX);
+        spec.buttonBound("do:" + ACT_CREATE, create, UltraStyle.STYLE_CONFIRM, UltraStyle.COL_L + fieldW
+                + UltraStyle.BTN_GAP, y, btn, INPUT_NAME);
         spec.rowGap();
         spec.buttonWide("do:" + ACT_SOURCE, "From: " + (source == null ? "your current moves (tap to change)"
                 : source.name + ", learned (tap to change)"), UltraStyle.STYLE_NORMAL, null).rowGap();
@@ -259,9 +265,6 @@ public final class UltraDojoStyleScreens {
                 spec.rowGap();
             }
         }
-        spec.buttonBound("do:" + ACT_CREATE, UltraStyle.confirm("Create style"), UltraStyle.STYLE_CONFIRM,
-                UltraStyle.COL_L, spec.row(), UltraStyle.BTN_W, INPUT_NAME);
-        spec.rowGap();
         spec.bindInputsToButtons(INPUT_NAME, INPUT_MENTOR);
         finish(spec, p);
     }

@@ -222,3 +222,10 @@ the Upgrades tab page only. Probe C8, audit C8.
 - Audit `§ lm 4.8.11` A5 / A6 checks; older pins moved: the 4.8.7 changelog page pin (Add entry is a button), the 4.8.7 D
   no-DUK-reference rule (DukBridge's two class-name constants), the 4.8.11 B no-rule-change check (the teaching hook,
   the disband cleanup and the style records).
+
+### Rig
+
+Final jar sha256 `e817fab4ec59dd6b1c1aa665340431891a9730cf08df4d891a189331968c9814`: v4811 87/0, v4811styles 40/0 (DUK
+10.3.3 needs FTB Teams, FTB Library and Architectury, and registers items, so the rig loads all four on both sides),
+v4810 18/0. The jar before the last change (the create form's name and Create share a row; it was 315 px): v484 151/0,
+v485 98/0, v486 128/0, v487 53/0, v488 77/0, v489practice 24/0. Results in `docs/lm4811-rig/`.

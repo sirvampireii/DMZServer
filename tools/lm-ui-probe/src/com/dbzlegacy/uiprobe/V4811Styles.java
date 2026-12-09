@@ -113,6 +113,10 @@ public final class V4811Styles {
                     == null && why[0].contains("master or an elite"), why[0]);
 
             // S3: teaching rolls and caps (injected rolls; time moves by hand).
+            // The learner already knows the styles made above, so these rolls reach "Teach Me" (oldest unfinished first).
+            for (DojoStore.TaughtStyle done : new ArrayList<>(own.taughtStyles)) {
+                finish(learner.m_20148_(), done);
+            }
             DojoStore.TaughtStyle taught = style(own, player, "Teach Me", null, null);
             long t0 = 1_900_000_000_000L - (1_900_000_000_000L % DAY) + 60 * MIN;  // 01:00 UTC on a fixed day
             UUID me = player.m_20148_();
