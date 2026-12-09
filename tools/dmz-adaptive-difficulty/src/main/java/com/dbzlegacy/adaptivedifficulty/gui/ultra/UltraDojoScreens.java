@@ -136,8 +136,9 @@ public final class UltraDojoScreens {
      * row just above the footer on the tab's page and on each section's page (the open one lit), so every one of them
      * is one tap from the tab and two from anywhere in the Dojo. A label is the page's own heading.
      */
+    // 4.8.11 (Addendum 5): Dojo styles is the Home tab's fourth section (four cells in the row).
     static final String[][] HOME_SECTIONS = {{"page:dojo_members", "Members"}, {"page:dojo_trophies", "Trophies"},
-            {"page:dojo_settings", "Dojo settings"}};
+            {"page:dojo_styles", "Dojo styles"}, {"page:dojo_settings", "Dojo settings"}};
     // 4.8.11 (C): Style and bonus left Upgrades (it is under Dojo settings); the earn ledger is its own section.
     static final String[][] UPGRADE_SECTIONS = {{"page:dojo_up:arena", "Sparring rings"},
             {"page:dojo_up:capacity", "Disciple capacity"}, {"page:" + "dojo_earn", "How to earn points"}};
@@ -172,6 +173,9 @@ public final class UltraDojoScreens {
                     spec.buttonRight(action, lit ? UltraStyle.confirm(label) : label,
                             lit ? UltraStyle.STYLE_CONFIRM : UltraStyle.STYLE_NORMAL);
                 }
+            } else if (sections.length == 4) {
+                col4(spec, col, dim ? null : action, lit ? UltraStyle.confirm(label) : label,
+                        lit ? UltraStyle.STYLE_CONFIRM : UltraStyle.STYLE_NORMAL);
             } else {
                 col3(spec, col, dim ? null : action, lit ? UltraStyle.confirm(label) : label,
                         lit ? UltraStyle.STYLE_CONFIRM : UltraStyle.STYLE_NORMAL);
@@ -280,6 +284,8 @@ public final class UltraDojoScreens {
             openYourDojos(player, notice);
         } else if (DojoFounding.owns(lower)) {
             DojoFounding.open(player, raw, notice);
+        } else if (UltraDojoStyleScreens.owns(lower)) {
+            UltraDojoStyleScreens.open(player, p, notice);      // 4.8.11 (Addendum 5): Dojo styles
         } else if (lower.equals(PAGE_SETTINGS)) {
             openSettings(player, notice);
         } else if (lower.equals(PAGE_EARN)) {
@@ -1100,6 +1106,11 @@ public final class UltraDojoScreens {
                 spec.button("page:" + DojoFounding.PAGE_NAME, UltraStyle.confirm("Found a dojo (free)"),
                         UltraStyle.STYLE_CONFIRM).rowGap();
             }
+            if (UltraDojoStyleScreens.showKits(player)) {
+                // 4.8.11 (Addendum 6, B2): anyone standing in a dojo can open its Combo Kits.
+                spec.buttonLeft("do:" + UltraDojoStyleScreens.ACT_KITS, UltraDojoStyleScreens.kitsLabel(player),
+                        UltraStyle.STYLE_NORMAL).rowGap();
+            }
             // 4.8.8 (B3): the guide replay sits in the middle cell of Home's last row, in every state.
             col3(spec, 0, "page:dojo_list", "Browse dojos", UltraStyle.STYLE_NORMAL);
             guideCell(spec);
@@ -1170,7 +1181,12 @@ public final class UltraDojoScreens {
         // Reopen.
         col3(spec, 0, "page:dojo_list", "Browse dojos", UltraStyle.STYLE_NORMAL);
         guideCell(spec);
-        if (master) {
+        if (UltraDojoStyleScreens.showKits(player)) {
+            // 4.8.11 (Addendum 6, B2): standing in a dojo plot with DUK loaded, the cell is Combo Kits (that dojo's,
+            // by location). Outside a plot the cell is its usual pick again; the free picks are also on Dojo settings.
+            col3(spec, 2, "do:" + UltraDojoStyleScreens.ACT_KITS, UltraDojoStyleScreens.kitsLabel(player),
+                    UltraStyle.STYLE_NORMAL);
+        } else if (master) {
             // 4.7.84 (DJ-1, DJ-13, owner pick d): the free first picks stay on Home until they're made. 4.8.11: the
             // style pick is on Style and bonus (Upgrades tab).
             if (noStyle) {
@@ -2596,6 +2612,19 @@ public final class UltraDojoScreens {
                     spec.row(), w);
         } else {
             spec.button(action, label, style, x, spec.row(), w);
+        }
+    }
+
+    /** 4.8.11 (Addendum 5): a four-column cell (the Home section row); the menu widens it past 80 px. */
+    static final int COL4_W = 73;
+
+    static void col4(UltraScreenSpec spec, int col, String action, String label, String style) {
+        int x = UltraStyle.COL_L + col * (COL4_W + UltraStyle.BTN_PAD);
+        if (action == null) {
+            spec.button(UltraGuiActions.NO_ACTION, UltraStyle.dim(UltraStyle.plain(label)), UltraStyle.STYLE_DIM, x,
+                    spec.row(), COL4_W);
+        } else {
+            spec.button(action, label, style, x, spec.row(), COL4_W);
         }
     }
 

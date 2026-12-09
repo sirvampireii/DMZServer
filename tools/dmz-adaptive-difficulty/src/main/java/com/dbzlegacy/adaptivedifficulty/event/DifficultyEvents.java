@@ -294,6 +294,13 @@ public final class DifficultyEvents {
             } catch (RuntimeException ignored) {
                 // a chat hint only
             }
+            // 4.8.11 (Addendum 5): a dojo style tier learned while offline (or while DUK was away) goes into the moves.
+            try {
+                com.dbzlegacy.adaptivedifficulty.dojo.DojoStyles.onLogin(player);
+            } catch (RuntimeException e) {
+                AdaptiveDifficultyMod.LOGGER.warn("[{}] dojo style slotting at login failed: {}",
+                        AdaptiveDifficultyMod.MOD_ID, e.toString());
+            }
             try {
                 com.dbzlegacy.adaptivedifficulty.net.gui.LmGuiNetwork.logClientGuiCapability(player);
             } catch (Throwable ignored) {

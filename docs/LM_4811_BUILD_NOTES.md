@@ -157,3 +157,68 @@ the Upgrades tab page only. Probe C8, audit C8.
 - **Rebuild.** HALL_VERSION 4: every dojo rebuilds once into the new look on its next build check (no member data
   touched); V485Design checks a shape-2 dojo rebuilds once to the current shape and reads every `x11_*` spot back.
 - Final jar sha256 `af447043413f35206b3ac1a1e7edfb1cdb081c3655d74c77948688432c7f3153`.
+
+## Addenda 5 and 6: dojo styles, Combo Kits, the changelog history
+
+### Part A: named dojo styles, taught by sparring
+
+- **Data.** `Dojo.taughtStyles` (`DojoStore.TaughtStyle`: id unique across dojos, name unique in the dojo, creator,
+  createdAt, source `loadout` or `style:<id>`, the "based on" text, `lineage` of `{style, place, teacher, kind}`, and
+  `combos` variation to strike list). `Dojo.style` (the KI / MELEE / STRIKE / EVASION focus) is not touched. Progress is
+  on the dojo player record (`PlayerRecord.dojoStyles`: tiers learned, tiers slotted, the UTC day and steps that day, last
+  learn). Closing keeps both; `DojoService.disband` calls `DojoStyles.forgetDojo` (its styles and everyone's progress).
+- **DUK, checked on the live 10.3.3 jar (javap, 2026-12-09):** `StrikeBook.combo(ServerPlayer, String weapon, String
+  variation)`, `teach(UUID, String) -> boolean` (adds a learnable strike, no daily learn count), `set(ServerPlayer, String
+  weapon, String variation, List<String>) -> List<String>` errors. DUK's own mentor bridge passes the weapon `"unarmed"`;
+  so does `DukBridge`. All reflection, cached, fail-closed (`dojo/DukBridge.java`); LM has no DUK import.
+- **Tiers.** The 10.3.3 jar's `mentor_styles.json` groups, minus stance and passive. Its variations group has seven
+  entries (`fwd_light, back_light, air_light, air_heavy, kick, fwd_heavy, back_heavy`); the brief listed five. The jar is
+  the source, so all seven are used. An empty group is skipped.
+- **Teaching.** `BoardSpar.settle`: when the spar counted, `DojoStyles.onCountedSpar` tries each direction. Teacher = the
+  style's creator while master or elite of the learner's dojo; learner = a disciple of that dojo through their bond.
+  Chance 0.06, one step a spar (oldest style first), two a day per style, ten minutes after a success (DUK 10.3.3
+  `yami/settings.json`: learnChance 0.06, learnPerSpar 1, learnPerDay 2, learnCooldownMinutes 10).
+- **Slotting.** For each unlocked tier: `teach` every strike in it, then `set` each of its variations (unarmed). Chat:
+  "You picked up Tiger Fist's basics from Bob - slotted into your moves." Set errors are named in the line and logged.
+  Without DUK: progress kept, one WARN, the player told once; the tier slots at their next login with DUK back. An
+  offline learner (not possible at a counted end today) slots at login too.
+- **Menus.** Dojo styles is the Home tab's fourth section (the row takes four cells, each widened past 80 px): the list
+  (four styles a page, each "Name - teacher - 2 of 3 learned" or "on hold", Create a style for master and elites), one
+  style (teacher, history or "Founded by X in Y", the four tiers with the viewer's state, today's steps and the wait, or
+  for the creator the students per tier), and the create form (name, From: your moves or a learned style, Based on:
+  nothing / a learned style / a typed mentor style). A typed mentor style is matched to DUK's
+  `config/dmzultimatekey/yami/mentor_styles.json` when it can be (style name and mentor), else kept as typed.
+
+### Part B: the dojo lookup and the Combo Kits button
+
+- `api/LmDojoApi` (VERSION 1): `dojoAt(ServerPlayer)` by plot location (`DojoWorld.inDojoWorld`, `plotIndexAt`,
+  `dojoOnPlot`; never membership), `owner`, `canManage` (DojoService.canManage), `name`, `exists`. Every name is as the brief
+  gave it. A dojo id is the master's UUID string.
+- Dojo Home: standing in a dojo plot with `dmzultimatekey` loaded, the right cell of the second row is Combo Kits ("Combo
+  Kits (3)" once `DukKits.count` answers). Outside a plot the cell is its usual pick again (free picks are also on Dojo
+  settings). The no-dojo Home gets its own Combo Kits row. Pressing calls `DukKits.open(player, dojoId)`; without
+  DukKits (it is not in 10.3.3) the Home opens with "Combo Kits unavailable". No log line per press.
+- Disband calls `DukKits.dojoChanged(dojoId)` and logs one line either way.
+- Self-test pin: `DukBridge.selfTest()` (class names, fail-closed, and with DUK loaded the StrikeBook calls resolve; the
+  boot log line says which), `LmDojoApi.selfTest()`, `DojoStyles.selfTest()`.
+
+### Part C: the changelog
+
+- C1: 139 entries for 4.7.0 to 4.8.4, written from git history (each version's bump commit to the next, merge dates as
+  ship dates), every point traced to commits. Versions with nothing a player sees have no release: 4.7.1, 4.7.5 (shipped
+  as 4.7.7), 4.7.8, 4.7.39 / 4.7.69 / 4.7.70 (never existed), 4.7.58 and 4.7.59 (shipped inside 4.7.60), 4.7.79, 4.7.83,
+  4.8.0 (renumbered 4.7.88), 4.8.1 (CNPC script text only). clientUpdate is false before 4.7.58 (no client package).
+  The 4.8.5 to 4.8.10 entries are unchanged.
+- C2: staff get Add entry under the list (a button row; the staff budget is two lines). The form (version, Category
+  cycle, title, three points) writes `config/legacymechanics/changelog/entries/staff-<version>-<time>.json` after the
+  same checks an override file gets, reloads, and opens that version's notes.
+- C3: the list header ends "| 12 of 98 releases", counting the filtered releases.
+- C4: entries 4811-dojo-styles (numbers pinned in the changelog self-test), 4811-combo-kits, 4811-changelog-history.
+
+### Tools
+
+- Probe `V4811Styles` (set `v4811styles`, also in `v4811` and the full crawl): S1 to S8, K1, C1. DUK 10.3.3 on the rig
+  server only (`RIG_SERVER_ONLY`) for the slotting lines; without it those lines say what the player is told.
+- Audit `§ lm 4.8.11` A5 / A6 checks; older pins moved: the 4.8.7 changelog page pin (Add entry is a button), the 4.8.7 D
+  no-DUK-reference rule (DukBridge's two class-name constants), the 4.8.11 B no-rule-change check (the teaching hook,
+  the disband cleanup and the style records).

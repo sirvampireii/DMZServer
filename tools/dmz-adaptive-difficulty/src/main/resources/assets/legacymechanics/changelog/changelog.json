@@ -1,6 +1,47 @@
 {
-  "_comment": "LM in-game changelog (4.8.7+). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
+  "_comment": "LM in-game changelog (4.8.7+; 4.7.0 to 4.8.4 backfilled from git history in 4.8.11). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
   "entries": [
+    {
+      "id": "4811-dojo-styles",
+      "version": "4.8.11",
+      "date": "2026-12-09",
+      "title": "Dojo styles: learn your master's combos by sparring",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "Masters and elites save their combo strings as a named style on Dojo > Dojo styles.",
+        "Spar its creator to learn it a tier at a time: 6% chance a counted spar, up to 2 a day, 10 minutes apart.",
+        "Each tier goes straight into your combo moves. Every style shows who it was learned from."
+      ]
+    },
+    {
+      "id": "4811-combo-kits",
+      "version": "4.8.11",
+      "date": "2026-12-09",
+      "title": "A Combo Kits button inside every dojo",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 4,
+      "points": [
+        "Standing in a dojo, Dojo Home shows Combo Kits for that dojo, with how many it has.",
+        "Kits open once the combo mod offers them. Until then the button says Combo Kits unavailable."
+      ]
+    },
+    {
+      "id": "4811-changelog-history",
+      "version": "4.8.11",
+      "date": "2026-12-09",
+      "title": "What's new goes back to 4.7.0",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 5,
+      "points": [
+        "Every release since 4.7.0 is in the list, with search and categories across all of it.",
+        "The list header says how many releases it shows, like 12 of 98 releases.",
+        "Staff can write a new entry in game with Add entry."
+      ]
+    },
     {
       "id": "4811-dojo-trophies-look",
       "version": "4.8.11",
@@ -308,6 +349,1925 @@
       "order": 6,
       "points": [
         "Room-boost lines, a trophy toast, ranked-gate progress, Friendly Fist saves left, and a toast for Dojo Points earned."
+      ]
+    },
+    {
+      "id": "484-dojo-trophies",
+      "version": "4.8.4",
+      "date": "2026-11-28",
+      "title": "Dojos earn trophies for the trophy hall",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Dojos can earn six trophies, such as First Blood, Spar Host and Season Champion.",
+        "Each trophy stands on a plinth with a plaque in your trophy hall once the hall is built.",
+        "Dojo Home shows your count. The Trophies page shows when each was earned or what is left to earn it.",
+        "Your hall's look now follows your upgrades: refined from 34% of all tiers, masterwork above 66%."
+      ]
+    },
+    {
+      "id": "484-dojo-room-boosts",
+      "version": "4.8.4",
+      "date": "2026-11-28",
+      "title": "Meditation room and training hall boosts",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "Members in their own dojo's meditation room gain mastery 1.5x faster.",
+        "At tier 3, the training hall doubles TP for members on their own plot, outside board and war bouts.",
+        "Ranked spar payouts and war rewards stay the same.",
+        "A mastery boost and Momentum no longer multiply together. You get whichever is higher."
+      ]
+    },
+    {
+      "id": "484-dojo-hall-colosseum",
+      "version": "4.8.4",
+      "date": "2026-11-28",
+      "title": "Bigger halls, a real garden and a war colosseum",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "Halls gain a second floor with a tea room, a library loft, a gallery and a tall trophy hall.",
+        "The garden grows with its level: lanterns and trees, then a pond and pavilion, then a sparring yard.",
+        "Wars are fought in a colosseum with seats on all four sides. Waiting fighters sit on the south seats.",
+        "An invisible barrier now surrounds every dojo plot."
+      ]
+    },
+    {
+      "id": "484-board-spar-heal",
+      "version": "4.8.4",
+      "date": "2026-11-28",
+      "title": "Board spars: one free knockdown and a ring edge",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 4,
+      "points": [
+        "In a board spar under Friendly Fist, your first knockdown heals you. The second one is the KO.",
+        "Stepping or flying past the ring edge puts you back in the centre.",
+        "Ranked spars now unlock after 5 friendly spars instead of 30."
+      ]
+    },
+    {
+      "id": "484-dojo-menus",
+      "version": "4.8.4",
+      "date": "2026-11-28",
+      "title": "Dojo menu updates",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 5,
+      "points": [
+        "A disciple can found their own dojo, and a dojo you closed can be reopened.",
+        "On Members, tap a disciple's name to make them an elite. You confirm first. Recruit disciples is there too.",
+        "Pick a banner with the editor, also when founding. Training bonds is now called Masters & Disciples.",
+        "A fully upgraded room shows its own picture on the upgrade page."
+      ]
+    },
+    {
+      "id": "483-admin-dojo-tools",
+      "version": "4.8.3",
+      "date": "2026-11-28",
+      "title": "Staff tools for dojos",
+      "category": "Admin",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "New /lm admin dojo: list and check dojos, grant points, close, reopen, rebuild or disband a dojo.",
+        "Staff can rename a dojo, set its style or banner, promote or demote members and give war rights.",
+        "Staff can found a dojo for a player, cancel a war with no result and advance the dojo season.",
+        "/lm admin clear (player) dojo clears a player's dojo data. A master keeps their dojo."
+      ]
+    },
+    {
+      "id": "483-admin-spar-rival-tools",
+      "version": "4.8.3",
+      "date": "2026-11-28",
+      "title": "Staff tools for spars and rivals",
+      "category": "Admin",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "/lm admin spar can end a spar, remove a board post, cancel a stuck bout and reset a spar record.",
+        "A cancelled bout refunds its stakes.",
+        "/lm admin rival can set or add RP, cancel a challenge and advance the rival season.",
+        "A rival season advance saves the standings and sets everyone's RP back to 0."
+      ]
+    },
+    {
+      "id": "483-admin-system-tools",
+      "version": "4.8.3",
+      "date": "2026-11-28",
+      "title": "Staff tools for saga, Skill Check, goals and tiers",
+      "category": "Admin",
+      "clientUpdate": false,
+      "order": 3,
+      "points": [
+        "/lm admin saga can reset a saga for free or unlock it. /lm admin skillcheck clear clears a Skill Check.",
+        "/lm admin goals can inspect a player's goals, reset their week or grant progress.",
+        "/lm admin difficulty tier can grant or revoke a tier, and a staff grant stays after unlocks refresh.",
+        "/lm admin help lists the new commands, and player names tab-complete."
+      ]
+    },
+    {
+      "id": "482-dojo-banner-editor",
+      "version": "4.8.2",
+      "date": "2026-11-26",
+      "title": "Design your dojo banner in the menu",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Dojo masters build a banner in the menu: a base colour and up to 6 pattern layers, each with a dye.",
+        "Every pattern from the loom is there, and a live preview shows the banner as you build it.",
+        "You no longer need a banner item. Copying a banner you carry still works.",
+        "Your first banner is free. Later changes cost 20 Dojo Points and start the 12-hour wait."
+      ]
+    },
+    {
+      "id": "482-dojo-banner-everywhere",
+      "version": "4.8.2",
+      "date": "2026-11-26",
+      "title": "Your banner flies in the hall and on dojo screens",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "Your dojo hall flies the banner you picked in its banner spots.",
+        "Other players see your banner on the dojo list, the leaderboard, the dojo view and the war screens.",
+        "The dojo list now shows 4 dojos a page."
+      ]
+    },
+    {
+      "id": "482-free-dojo-rename",
+      "version": "4.8.2",
+      "date": "2026-11-26",
+      "title": "Every dojo gets one free rename",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "Each dojo can be renamed once for free, any time, even during the 12-hour wait.",
+        "After that, a rename costs 20 Dojo Points and starts the 12-hour wait. /lm dojo name works the same way.",
+        "Your dojo shows the same name everywhere, in menus and on the leaderboard."
+      ]
+    },
+    {
+      "id": "482-lm-client-required",
+      "version": "4.8.2",
+      "date": "2026-11-26",
+      "title": "The Legacy Mechanics client mod is required",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 4,
+      "points": [
+        "You need the Legacy Mechanics client mod to join the server.",
+        "If it is missing, the join screen tells you how to install it.",
+        "KaiPath on its own no longer opens Legacy Mechanics menus."
+      ]
+    },
+    {
+      "id": "4788-one-command-tree",
+      "version": "4.7.88",
+      "date": "2026-11-25",
+      "title": "Every command now starts with /lm",
+      "category": "HUD & Menus",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "All Legacy Mechanics commands live under /lm, like /lm difficulty, /lm spar and /lm dojo.",
+        "Old commands such as /rival, /spar and /prestige no longer work.",
+        "/lm help is a plain guide for players. /lm hud on and /lm hud off switch the HUD."
+      ]
+    },
+    {
+      "id": "4788-staff-creative",
+      "version": "4.7.88",
+      "date": "2026-11-25",
+      "title": "Staff commands need creative mode",
+      "category": "Admin",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "Staff tools live under /lm admin and need creative mode in game.",
+        "The console works as before. Vanilla /difficulty is back for ops."
+      ]
+    },
+    {
+      "id": "4788-dojo-world-rules",
+      "version": "4.7.88",
+      "date": "2026-11-25",
+      "title": "Dojo world rules and the dojo picker",
+      "category": "Dojo",
+      "clientUpdate": false,
+      "order": 3,
+      "points": [
+        "Only the master of a hall's dojo can break or place blocks there.",
+        "Ki attacks only hurt between the two fighters of a bout.",
+        "In two dojos? Pick one from Your dojos. Buttons act on the dojo you are viewing."
+      ]
+    },
+    {
+      "id": "4787-hud-spar-war",
+      "version": "4.7.87",
+      "date": "2026-11-25",
+      "title": "Spars and dojo wars on the HUD",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "With the HUD on, spar starts, results, streaks and board posts show on the HUD.",
+        "A new War pill carries war requests, the sign-up countdown and war results.",
+        "Tap the War pill to open Dojo Wars or your bond invites.",
+        "With the HUD off, you get the same chat lines as before."
+      ]
+    },
+    {
+      "id": "4786-menus-fit",
+      "version": "4.7.86",
+      "date": "2026-11-25",
+      "title": "Every menu fits small windows",
+      "category": "HUD & Menus",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Every player menu fits a small window with readable buttons, without scrolling.",
+        "The Spar Board shows each post on one line.",
+        "Dojo Home puts its stats beside the floor plan.",
+        "The main menu shows your prestige progress on one line."
+      ]
+    },
+    {
+      "id": "4785-where-to-get-coins",
+      "version": "4.7.85",
+      "date": "2026-11-24",
+      "title": "Short on coins? Menus show where to get more",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "A confirm page you cannot afford now offers a way to get more.",
+        "Where to get coins, under More, lists where coins drop.",
+        "Prestige confirms link to Earn favor: Trade, and dojo upgrades to How points are earned."
+      ]
+    },
+    {
+      "id": "4785-back-labels",
+      "version": "4.7.85",
+      "date": "2026-11-24",
+      "title": "Clearer Back buttons",
+      "category": "HUD & Menus",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "A Back button whose page name is too long reads Back to previous page."
+      ]
+    },
+    {
+      "id": "4784-navigation",
+      "version": "4.7.84",
+      "date": "2026-11-24",
+      "title": "Friendlier menu navigation",
+      "category": "HUD & Menus",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "A system's Home always goes back to the main menu.",
+        "Opening a menu fresh starts a new Back trail, and tabs replace each other in it.",
+        "Pickers show 8 or 10 names a page.",
+        "Search finds more, like hair, boosts, skills and skill check, and shows the real match count."
+      ]
+    },
+    {
+      "id": "4784-clearer-tabs",
+      "version": "4.7.84",
+      "date": "2026-11-24",
+      "title": "Clearer tabs across systems",
+      "category": "HUD & Menus",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "Prestige has Home, Shop and Trade tabs, with Prestige now on Home.",
+        "Character has Home, Looks and Story tabs, with all races on one page.",
+        "Buys you cannot afford look dim and show how to earn more.",
+        "The Spar Board shows 4 posts a page, and Post a spar has its own page."
+      ]
+    },
+    {
+      "id": "4784-wager-forfeit",
+      "version": "4.7.84",
+      "date": "2026-11-24",
+      "title": "A wager forfeit pays the winner",
+      "category": "Sparring",
+      "clientUpdate": false,
+      "order": 3,
+      "points": [
+        "If a fighter forfeits a wagered spar, the winner takes both stakes.",
+        "Stakes come back only on a disconnect, a dead-even draw or a server restart."
+      ]
+    },
+    {
+      "id": "4784-dojo-profiles",
+      "version": "4.7.84",
+      "date": "2026-11-24",
+      "title": "Dojo profiles and a founding gift",
+      "category": "Dojo",
+      "clientUpdate": false,
+      "order": 4,
+      "points": [
+        "The dojo list opens a dojo profile with Ask to join.",
+        "Your first dojo founding grants 15 Dojo Points once.",
+        "A dojo can be founded with a default banner.",
+        "Disciples show which dojo they belong to in menus."
+      ]
+    },
+    {
+      "id": "4782-my-colors-wheel",
+      "version": "4.7.82",
+      "date": "2026-11-24",
+      "title": "My colors uses one shared color wheel",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "My colors has five short rows and one larger color wheel under them.",
+        "Tap a color's box, then pick on the wheel. The box you tapped last is outlined.",
+        "The page is about half as tall, so its buttons stay readable."
+      ]
+    },
+    {
+      "id": "4781-layout-pass",
+      "version": "4.7.81",
+      "date": "2026-11-24",
+      "title": "Cleaner menu layouts",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Notices stay inside their cards, and labels are cut only when they truly do not fit.",
+        "Option buttons are plain. Green marks the main action, red the prestige exchange.",
+        "Rival requests and challenges show the player's name on each button.",
+        "The Prestige shop, tiers and forms use two columns."
+      ]
+    },
+    {
+      "id": "4780-weekly-goals",
+      "version": "4.7.80",
+      "date": "2026-11-24",
+      "title": "Weekly goals on the Goals tab",
+      "category": "Progression",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "The Goals tab shows three weekly goals from three systems, the same for everyone.",
+        "Each goal shows your progress this week and a Go to button.",
+        "Goals track progress only and give no rewards."
+      ]
+    },
+    {
+      "id": "4780-wager-menu",
+      "version": "4.7.80",
+      "date": "2026-11-24",
+      "title": "Pick your spar wager from a menu",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "The Wager button lets you pick Ancient Coins, Dojo Points or No wager, then the amount.",
+        "Accepting a wagered post shows the stake first. You stake the same kind and amount.",
+        "Without a dojo, the Spar Board offers Find a dojo and Open the Dojo."
+      ]
+    },
+    {
+      "id": "4780-hud-no-repeats",
+      "version": "4.7.80",
+      "date": "2026-11-24",
+      "title": "HUD items no longer repeat in chat",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "With the HUD on, death penalty, fight start and challenge accepted lines show only on the HUD.",
+        "Search, its results and your recent searches now live on the More tab."
+      ]
+    },
+    {
+      "id": "4780-form-preview-parts",
+      "version": "4.7.80",
+      "date": "2026-11-24",
+      "title": "Form previews show body parts",
+      "category": "Character",
+      "clientUpdate": true,
+      "order": 4,
+      "points": [
+        "Form previews show each form's pieces plus your Body Parts Shop pieces.",
+        "In base form, some races also wear their race's base pieces."
+      ]
+    },
+    {
+      "id": "4778-sparring-dojo-split",
+      "version": "4.7.78",
+      "date": "2026-11-24",
+      "title": "Sparring and Dojo are separate menus",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "The main menu has a Sparring tile and a Dojo tile.",
+        "Sparring has Home, Leaderboard and Spar Board. Dojo has Home, Upgrades and Wars."
+      ]
+    },
+    {
+      "id": "4778-dojo-founding",
+      "version": "4.7.78",
+      "date": "2026-11-24",
+      "title": "Found a dojo with a name, style and banner",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "Founding asks for a name, a style and a banner made at a loom. You keep the banner item.",
+        "Later, a style change costs 40 Dojo Points, and a name or banner change costs 20.",
+        "All three changes share one 12-hour cooldown."
+      ]
+    },
+    {
+      "id": "4778-difficulty-rework",
+      "version": "4.7.78",
+      "date": "2026-11-24",
+      "title": "Simpler Difficulty Home and Tiers",
+      "category": "Difficulty",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "Difficulty Home keeps the on/off switch, Titles, coin messages and Replay the difficulty guide.",
+        "Clear active tier moves to the Tiers tab, with the same cost warning.",
+        "With difficulty off, Tiers shows a locked page with a button back to Home."
+      ]
+    },
+    {
+      "id": "4778-rival-teams-removed",
+      "version": "4.7.78",
+      "date": "2026-11-24",
+      "title": "Rival teams are removed",
+      "category": "Rivals",
+      "clientUpdate": true,
+      "order": 4,
+      "points": [
+        "Rival teams are gone. Mobs scale to each player alone.",
+        "There is no group scaling or team bonus anymore."
+      ]
+    },
+    {
+      "id": "4778-coin-toast-search",
+      "version": "4.7.78",
+      "date": "2026-11-24",
+      "title": "Coin toast in your skin's gold",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 5,
+      "points": [
+        "The HUD coin toast uses your menu skin's gold.",
+        "The main menu search row moves to the top of More."
+      ]
+    },
+    {
+      "id": "4777-hud-fixes",
+      "version": "4.7.77",
+      "date": "2026-11-24",
+      "title": "HUD and menu bug fixes",
+      "category": "Fixes",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "HUD panels no longer turn into a checkerboard in long sessions.",
+        "Stopping a spectate hides the fight pill. Turning difficulty off hides the elite chip.",
+        "After a Potential reset, the meter no longer shows the old numbers.",
+        "Rival settings show each toggle state once, on its button."
+      ]
+    },
+    {
+      "id": "4777-dojo-leaderboard",
+      "version": "4.7.77",
+      "date": "2026-11-24",
+      "title": "Dojo leaderboard by clout or war wins",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "The dojo leaderboard has By clout and By war wins views.",
+        "Open it from the Wars tab or My dojo. Old Top dojos links open it too."
+      ]
+    },
+    {
+      "id": "4776-hud-small-windows",
+      "version": "4.7.76",
+      "date": "2026-11-24",
+      "title": "The HUD fits small windows",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "On small windows the top pills keep their place and the smaller chips wait their turn.",
+        "The coin toast reads + 5x Iron Ancient Coins, with Ancient said once."
+      ]
+    },
+    {
+      "id": "4775-hud-part-2",
+      "version": "4.7.75",
+      "date": "2026-11-24",
+      "title": "More HUD: fights, spars, coins and boosts",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "A fight pill shows rival challenges, spars and war bouts with damage and time left.",
+        "A spar chip shows Perfect Training, combos and the recover countdown.",
+        "New: a Potential meter, a coin toast for Ancient Coin drops, and elite and boost chips.",
+        "With the HUD off, every chat line stays as before."
+      ]
+    },
+    {
+      "id": "4775-clearer-messages",
+      "version": "4.7.75",
+      "date": "2026-11-24",
+      "title": "Clearer messages",
+      "category": "Fixes",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "The healing caps line moves from login chat to Character Services Home.",
+        "The End kill cap names the mob. Race lock and shadow dummy messages read plainly.",
+        "The full Dragon Ball set warning shows above the hotbar."
+      ]
+    },
+    {
+      "id": "4774-faster-menus",
+      "version": "4.7.74",
+      "date": "2026-11-24",
+      "title": "Lighter menus on slow PCs",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Menus lay out their text once per screen, so they do less work each frame.",
+        "The End Dragon page now reads End Dragon in Back buttons and paths."
+      ]
+    },
+    {
+      "id": "4773-review-fixes",
+      "version": "4.7.73",
+      "date": "2026-11-24",
+      "title": "Menu and HUD fixes",
+      "category": "Fixes",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Difficulty search, paths and Back no longer send you back into a finished guide.",
+        "Changing dojo style or buying a bonus now asks first, naming the cost and the 7-day lock.",
+        "The HUD sits under chat and below boss bars, clear of effect icons.",
+        "More pages show a path and come up in search, such as Declare a war."
+      ]
+    },
+    {
+      "id": "4772-native-hud",
+      "version": "4.7.72",
+      "date": "2026-11-24",
+      "title": "A new on-screen HUD in your menu skin",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "With the LM client, Underdog, Rival Instinct, TP notices and the death penalty show as HUD pills.",
+        "A Momentum meter shows above the hotbar while time is banked and you are fighting.",
+        "Open chat and click a HUD item to open its menu.",
+        "Switch the HUD on or off on the main menu's More tab. Off brings back the old bars and chat."
+      ]
+    },
+    {
+      "id": "4771-form-preview-your-look",
+      "version": "4.7.71",
+      "date": "2026-11-24",
+      "title": "Form previews show your own look",
+      "category": "Character",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Preview forms and your rival profile show a figure in your own skin, hair, body and eye colors.",
+        "Each form's own color changes are applied on top."
+      ]
+    },
+    {
+      "id": "4771-navigation",
+      "version": "4.7.71",
+      "date": "2026-11-24",
+      "title": "Back goes to the page you came from",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "On the LM client, Back takes you to the page you came from.",
+        "Deeper pages show a clickable path in the header, like Main menu > Sparring > Dojo.",
+        "Search the main menu for any page or setting. Your last 5 searches are kept."
+      ]
+    },
+    {
+      "id": "4768-dojos",
+      "version": "4.7.68",
+      "date": "2026-11-23",
+      "title": "Dojos: found one and build up its hall",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Any player can found a dojo for free. Each dojo gets its own hall in the dojo world.",
+        "Upgrades build rings, rooms, a balcony and a garden into the hall, and show it before you buy.",
+        "Pick a style (Ki Masters, Melee, Strike Moves or Evasion) and one bonus for your members.",
+        "Earn Dojo Points by hosting spars, fighting in wars and training your own disciples."
+      ]
+    },
+    {
+      "id": "4768-spar-board-arena",
+      "version": "4.7.68",
+      "date": "2026-11-23",
+      "title": "Spars start from the Spar Board in a dojo arena",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "Post a spar or challenge one player. Once accepted, both go to the poster's dojo arena.",
+        "You return to where you stood when it ends. Hitting players in the world is plain combat.",
+        "Bouts end by KO, ring-out, forfeit, disconnect or a 5 minute timeout.",
+        "Ranked spars unlock after 30 friendly spars. Only ranked spars feed the leaderboard and streak."
+      ]
+    },
+    {
+      "id": "4768-spar-wagers",
+      "version": "4.7.68",
+      "date": "2026-11-23",
+      "title": "Bet coins or Dojo Points on a spar",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "Wager up to 5 Netherite coins, or 20 Dojo Points if you are a dojo master or elite.",
+        "Both stakes are held when the spar is accepted. A KO or ring-out winner takes both.",
+        "A forfeit, timeout or disconnect gives both stakes back."
+      ]
+    },
+    {
+      "id": "4768-dojo-wars",
+      "version": "4.7.68",
+      "date": "2026-11-23",
+      "title": "Dojo wars as knockout tournaments",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 4,
+      "points": [
+        "Masters and elites declare wars, fought as a bracket or gauntlet in a ring built for the war.",
+        "A live bracket page follows every bout. Each bout has a 3 minute clock.",
+        "Clout from wars and spars resets each 75-day season. Rooms and upgrades never reset."
+      ]
+    },
+    {
+      "id": "4768-pu-in-spars",
+      "version": "4.7.68",
+      "date": "2026-11-23",
+      "title": "Potential Unlock in spars is your choice",
+      "category": "Progression",
+      "clientUpdate": true,
+      "order": 5,
+      "points": [
+        "Potential Unlock is off inside spars unless you list Looking for: Potential Unlock.",
+        "That choice works on friendly spars only. Ranked spars never train it."
+      ]
+    },
+    {
+      "id": "4767-part-colors-any",
+      "version": "4.7.67",
+      "date": "2026-11-23",
+      "title": "Body part colors: pick any color",
+      "category": "Character",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Each part color page keeps its 16 swatches and adds Pick any color below them.",
+        "Type a hex color like #e23b3b, or tap the color wheel on the LM client, then Apply this color.",
+        "It is free and saves just like a swatch. Reset to natural look still works for each color."
+      ]
+    },
+    {
+      "id": "4766-custom-skin",
+      "version": "4.7.66",
+      "date": "2026-11-23",
+      "title": "Make a menu skin in your own colors",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Menu skins has a Custom row. Tap it to wear it and open My colors.",
+        "Type hex colors for Panel, Primary, Trim, Text and Confirm, or pick on the color wheel.",
+        "Choose dark or light and a scene, or copy a preset's colors to start. Only Apply saves.",
+        "The text color is adjusted to stay readable, and the page tells you when it was."
+      ]
+    },
+    {
+      "id": "4765-friendly-fist-no-kill",
+      "version": "4.7.65",
+      "date": "2026-11-23",
+      "title": "Friendly Fist never lets a spar kill",
+      "category": "Sparring",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "With Friendly Fist on, a partner's hit that would kill leaves you at 1 HP, then heals you.",
+        "Big one-shot hits are caught too, so the spar keeps going.",
+        "A guarded spar hit causes no death message, no item drop and no death TP penalty.",
+        "Only hits from your spar partner are guarded. Rival challenges work as before."
+      ]
+    },
+    {
+      "id": "4764-central-hub",
+      "version": "4.7.64",
+      "date": "2026-11-23",
+      "title": "A new main menu with Home, Goals and More",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Home shows your next prestige with a level bar and a Fastest now tip.",
+        "One line per system shows your tier, Momentum, rival rank, dojo place and Potential Unlock.",
+        "More holds your meditation progress and Menu skins."
+      ]
+    },
+    {
+      "id": "4764-spar-board",
+      "version": "4.7.64",
+      "date": "2026-11-23",
+      "title": "List yourself on the spar board",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "Sparring Home has a spar board. List yourself for 15 minutes with what you want to train.",
+        "See who is looking, and the TP per hit a spar with each of them would pay you.",
+        "Ask with one tap and say yes to asks. Starting a spar or logging out takes you off."
+      ]
+    },
+    {
+      "id": "4764-meditation-players-only",
+      "version": "4.7.64",
+      "date": "2026-11-23",
+      "title": "Meditation counts only beside other players",
+      "category": "Progression",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "Meditating next to meditating NPCs no longer gains meditation time.",
+        "Meditate near another meditating player to gain. Skill Check explains the rule."
+      ]
+    },
+    {
+      "id": "4763-difficulty-guide-once",
+      "version": "4.7.63",
+      "date": "2026-11-22",
+      "title": "The Difficulty guide shows once",
+      "category": "Difficulty",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The 3-step Difficulty guide shows the first time you open Difficulty.",
+        "Finish it or tap Skip guide, and Difficulty opens straight to Home after that.",
+        "Replay it any time with How difficulty works on Difficulty Home.",
+        "It is saved per account, so slot switches and race changes keep it done."
+      ]
+    },
+    {
+      "id": "4762-menu-skins",
+      "version": "4.7.62",
+      "date": "2026-11-21",
+      "title": "Pick your own menu skin",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Main menu > Menu skins offers Saiyan Royal, Namek Serenity, Obsidian & Gold, Beerus Destruction, Zeno Omni.",
+        "Tap a skin to wear it at once. It is free and you can change back any time.",
+        "Your choice stays with your account across relogs, character slots and race changes."
+      ]
+    },
+    {
+      "id": "4762-backgrounds-lite",
+      "version": "4.7.62",
+      "date": "2026-11-21",
+      "title": "Themed backgrounds and a Lite look",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "With the LM client, each skin draws a themed background behind the menu.",
+        "Menus gain smooth page slides, a hover lift on buttons and a sliding tab marker.",
+        "Pick Lite to turn the extra effects off on slower PCs. Backgrounds can be switched off too.",
+        "If your frame rate sags, the menu suggests Lite once."
+      ]
+    },
+    {
+      "id": "4761-preview-forms-native",
+      "version": "4.7.61",
+      "date": "2026-11-21",
+      "title": "Preview forms opens in the Legacy Mechanics menu",
+      "category": "Character",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Character Services > Preview forms now opens inside the Legacy Mechanics menu.",
+        "The preview figure wears the race and form you pick, with its body parts."
+      ]
+    },
+    {
+      "id": "4761-menu-polish",
+      "version": "4.7.61",
+      "date": "2026-11-21",
+      "title": "Menu polish from testing",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "Difficulty guide rows on Step 1 and Step 3 each fit on one line.",
+        "Long hints in text boxes end with ... and stay inside the box.",
+        "Live buttons such as Skills on the main menu no longer look locked and gray.",
+        "The config editor footer sits inside the panel border."
+      ]
+    },
+    {
+      "id": "4761-config-number-lists",
+      "version": "4.7.61",
+      "date": "2026-11-21",
+      "title": "Config editor reads number lists",
+      "category": "Admin",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "Number-list settings such as Meditation level seconds now read like 60, 300, 900, ...",
+        "Staff edit them by typing numbers separated by commas."
+      ]
+    },
+    {
+      "id": "4760-momentum",
+      "version": "4.7.60",
+      "date": "2026-11-20",
+      "title": "Momentum rewards beating tough mobs",
+      "category": "Difficulty",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Beating a difficulty-scaled mob banks 10 seconds of Momentum, up to 5 minutes.",
+        "While Momentum is banked, form mastery from hitting difficulty mobs is 1.5x.",
+        "Momentum counts down in real time and clears when you log out or switch slots.",
+        "Your tier page shows a Momentum bar."
+      ]
+    },
+    {
+      "id": "4760-difficulty-guide",
+      "version": "4.7.60",
+      "date": "2026-11-20",
+      "title": "A 3-step Difficulty guide with free trials",
+      "category": "Difficulty",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "The Difficulty menu walks you through 3 steps: what it is, pick a level, your tier.",
+        "Pick a level marks where you are and recommends a tier.",
+        "Tier details show enemy damage, health, TP and mastery before and after.",
+        "Try one fight free: 5 minutes on a tier, once per tier per character."
+      ]
+    },
+    {
+      "id": "4760-lm-client",
+      "version": "4.7.60",
+      "date": "2026-11-20",
+      "title": "Optional LM client draws menus in game",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "With the LM client mod installed, LM menus draw in the game itself.",
+        "Without it, menus open the same way as before.",
+        "Menus scale down to fit your window, and a long menu scrolls."
+      ]
+    },
+    {
+      "id": "4760-saiyan-royal",
+      "version": "4.7.60",
+      "date": "2026-11-20",
+      "title": "The Saiyan Royal look",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 4,
+      "points": [
+        "With the LM client, every menu uses a dark panel with gold trim and rounded shapes.",
+        "Each system keeps its own accent color.",
+        "Buttons look raised and sink when pressed. The Momentum bar fills in gold.",
+        "A stopped model preview turns to face you."
+      ]
+    },
+    {
+      "id": "4757-tiers-list-redesign",
+      "version": "4.7.57",
+      "date": "2026-11-19",
+      "title": "A cleaner Difficulty Tiers list",
+      "category": "Difficulty",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The Tiers list has one button per tier: Active, its price, Free or Locked.",
+        "Each tier opens a page with its cost, your coins and what it needs.",
+        "Switching to a lower tier confirms on that page with Switch to T#."
+      ]
+    },
+    {
+      "id": "4757-roomier-menus",
+      "version": "4.7.57",
+      "date": "2026-11-19",
+      "title": "Roomier menus and a visible Summon locked",
+      "category": "HUD & Menus",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "Menus are wider, with more space between rows and taller buttons.",
+        "Locked End Dragon, Wither and Warden pages show a dim Summon locked button again."
+      ]
+    },
+    {
+      "id": "4756-clearer-prompts",
+      "version": "4.7.56",
+      "date": "2026-11-18",
+      "title": "Clearer confirm pages and messages",
+      "category": "HUD & Menus",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The prestige confirm page lists what the reset wipes and what you keep.",
+        "Flush, Turn Difficulty off, Clear parts and Race default ask before they act.",
+        "Confirm buttons name the action, and error messages say what to do next.",
+        "Android, race and class pickers show 20 a page."
+      ]
+    },
+    {
+      "id": "4756-tier-button-costs",
+      "version": "4.7.56",
+      "date": "2026-11-18",
+      "title": "Tier buttons show what they cost",
+      "category": "Difficulty",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "Difficulty tier buttons read like T2 - Free.",
+        "Prestige tier buttons show the favor cost, like T1 Awakened - 1 favor.",
+        "Turning Difficulty on or off gives a shorter, plainer reply."
+      ]
+    },
+    {
+      "id": "4756-staff-editor",
+      "version": "4.7.56",
+      "date": "2026-11-18",
+      "title": "Staff settings open in the menu editor",
+      "category": "Admin",
+      "clientUpdate": false,
+      "order": 3,
+      "points": [
+        "/difficulty admin settings opens the settings editor menu.",
+        "Discard all and Reload disk ask first and report any changes they drop.",
+        "Edit prestige shop opens its own Prestige shop section in the editor."
+      ]
+    },
+    {
+      "id": "4755-centered-menus",
+      "version": "4.7.55",
+      "date": "2026-11-18",
+      "title": "Centered menus sized to their page",
+      "category": "HUD & Menus",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Menus are a centered panel again, sized to what the page holds.",
+        "Long pages scroll, and Back stays in reach.",
+        "Player pickers for dojo invites and rivals show 20 names a page."
+      ]
+    },
+    {
+      "id": "4755-preview-forms-staff",
+      "version": "4.7.55",
+      "date": "2026-11-18",
+      "title": "Preview forms is a staff tool",
+      "category": "Character",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "Preview forms on Character Home is now for staff only."
+      ]
+    },
+    {
+      "id": "4754-demon-realm-balls",
+      "version": "4.7.54",
+      "date": "2026-11-17",
+      "title": "The radar finds Demon Realm dragon balls",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The Bi-Dimensional Radar picks up and breaks Demon Realm dragon balls.",
+        "The hint for a Demon Realm ball names the Bi-Dimensional Radar.",
+        "Demon Realm sets do not respawn on their own."
+      ]
+    },
+    {
+      "id": "4753-ki-control-per-slot",
+      "version": "4.7.53",
+      "date": "2026-11-17",
+      "title": "Switching slots keeps Ki Control",
+      "category": "Fixes",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Switching character slots no longer removes Ki Control from your other characters.",
+        "Only the character that got it loses it, if it stops being a Spiritualist or Yardrat."
+      ]
+    },
+    {
+      "id": "4752-menus-fill-window",
+      "version": "4.7.52",
+      "date": "2026-11-16",
+      "title": "Menus fit your window",
+      "category": "HUD & Menus",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Every LM menu now scales to fill your game window.",
+        "Buttons no longer hide below the bottom edge on small windows."
+      ]
+    },
+    {
+      "id": "4751-ultra-057-parts",
+      "version": "4.7.51",
+      "date": "2026-11-16",
+      "title": "Body parts match DMZ Ultra 0.5.7",
+      "category": "Fixes",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Body parts now match DMZ Ultra 0.5.7.",
+        "Super Saiyan 4 and 5 forms no longer ask for parts that DMZ Ultra 0.5.7 removed."
+      ]
+    },
+    {
+      "id": "4750-bio-drain-no-tp",
+      "version": "4.7.50",
+      "date": "2026-11-15",
+      "title": "Bio Android drain gives no TP",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Vital Drain (absorb) no longer gives TP.",
+        "Absorbing a player still copies one of their skills, shown by its readable name."
+      ]
+    },
+    {
+      "id": "4750-vital-drain-works",
+      "version": "4.7.50",
+      "date": "2026-11-15",
+      "title": "Vital Drain works again",
+      "category": "Fixes",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "Vital Drain runs its full channel again, so it heals you and gives Ki.",
+        "Its cooldown now holds."
+      ]
+    },
+    {
+      "id": "4749-model-layout",
+      "version": "4.7.49",
+      "date": "2026-11-11",
+      "title": "Tidier model screens, big forms fit",
+      "category": "HUD & Menus",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The main menu shows system tiles only. Find a part stays in the Body parts shop.",
+        "The spin button sits right under the model on every model screen.",
+        "Big forms like Oozaru shrink to fit the preview box.",
+        "Preview forms has a bigger preview box."
+      ]
+    },
+    {
+      "id": "4748-spin-preview-forms",
+      "version": "4.7.48",
+      "date": "2026-11-10",
+      "title": "Stop the spin and preview your forms",
+      "category": "Character",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Every screen with a model has a button to stop or start the spin.",
+        "Character Home has Preview forms: see your race in each form, with Previous and Next."
+      ]
+    },
+    {
+      "id": "4748-rival-profile-model",
+      "version": "4.7.48",
+      "date": "2026-11-10",
+      "title": "Rival profiles show your rival",
+      "category": "Rivals",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "A rival's profile shows their model while they are online.",
+        "Show you and Show your rival switch between the two."
+      ]
+    },
+    {
+      "id": "4747-dojo-war-sense",
+      "version": "4.7.47",
+      "date": "2026-11-10",
+      "title": "Dojo war sense works with DMZ Ultra",
+      "category": "Dojo",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "During a dojo war you sense the other dojo's online members in your world at any distance.",
+        "The usual hiding rules still apply."
+      ]
+    },
+    {
+      "id": "4747-fusionreset",
+      "version": "4.7.47",
+      "date": "2026-11-10",
+      "title": "Fusion reset clears the fusion cooldown",
+      "category": "Admin",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "/lm fusionreset now clears the DragonMineZ fusion cooldown."
+      ]
+    },
+    {
+      "id": "4746-tiers-page-states",
+      "version": "4.7.46",
+      "date": "2026-11-10",
+      "title": "The Tiers page explains each tier",
+      "category": "Difficulty",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The Difficulty Tiers page shows a line per tier that says what it needs.",
+        "Only tiers you can pick right now have a button."
+      ]
+    },
+    {
+      "id": "4746-body-parts-shop",
+      "version": "4.7.46",
+      "date": "2026-11-10",
+      "title": "Body parts shop gets prices, filters and search",
+      "category": "Character",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "Locked parts show their price on the button.",
+        "Filter the shop by Body, Tail, Ears, Wings or Horns.",
+        "Find a part lets you search by name and keeps your 5 recent picks.",
+        "Unlock confirm pages preview the part on your model."
+      ]
+    },
+    {
+      "id": "4746-ultra-version-parts",
+      "version": "4.7.46",
+      "date": "2026-11-10",
+      "title": "Body parts follow the server's DMZ Ultra version",
+      "category": "Character",
+      "clientUpdate": false,
+      "order": 3,
+      "points": [
+        "Body parts and form looks match the DMZ Ultra version on the server, with the newer pieces.",
+        "Cerealian Tail hair pieces no longer take the tail slot."
+      ]
+    },
+    {
+      "id": "4745-chamber-kill-mastery",
+      "version": "4.7.45",
+      "date": "2026-11-08",
+      "title": "Chamber foes give form mastery on a kill",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Killing a chamber wave foe gives your active form mastery worth 25 hits.",
+        "Kills with projectiles and summons count too.",
+        "Chamber TP and wave rewards are unchanged."
+      ]
+    },
+    {
+      "id": "4744-dojo-current-members",
+      "version": "4.7.44",
+      "date": "2026-11-08",
+      "title": "Dojo members shows who is in the dojo now",
+      "category": "Dojo",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Dojo members lists current members only, with their season RP, TP and wins and losses.",
+        "Former members move to a new Previous members page on the Dojo tab.",
+        "/spar dojo previous-members lists them in chat."
+      ]
+    },
+    {
+      "id": "4744-dojo-season-advance",
+      "version": "4.7.44",
+      "date": "2026-11-08",
+      "title": "Staff can end a dojo season early",
+      "category": "Admin",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "/spar dojo season advance shows a preview of the season end.",
+        "Add confirm to end the season right away."
+      ]
+    },
+    {
+      "id": "4743-slot-save-logout",
+      "version": "4.7.43",
+      "date": "2026-11-07",
+      "title": "Character slots save when you log out",
+      "category": "Fixes",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Your character slot now saves when you log out and when the server stops.",
+        "Switching back to a character no longer loses progress made since the last switch."
+      ]
+    },
+    {
+      "id": "4742-hit-taken-by-attacker",
+      "version": "4.7.42",
+      "date": "2026-11-06",
+      "title": "Hit mastery now depends on the attacker",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Getting hit by a player gives a quarter of the usual form mastery.",
+        "Mobs, bosses, chamber foes and trial foes give a quarter of the player rate.",
+        "Sparring NPCs give half of the mob rate.",
+        "Form mastery from hits you deal is unchanged."
+      ]
+    },
+    {
+      "id": "4741-fresh-slot-stats",
+      "version": "4.7.41",
+      "date": "2026-11-06",
+      "title": "New characters start with their race's stats",
+      "category": "Character",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "A new character slot starts with its own race's base stats.",
+        "Before, it could keep the stats of the character you played last."
+      ]
+    },
+    {
+      "id": "4740-hit-taken-mastery",
+      "version": "4.7.40",
+      "date": "2026-11-06",
+      "title": "Less form mastery from getting hit",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Form mastery from getting hit is now a quarter of the old rate.",
+        "Hits from a sparring NPC give half of that again.",
+        "Form mastery from hits you deal is unchanged."
+      ]
+    },
+    {
+      "id": "4738-glind-god-form-parts",
+      "version": "4.7.38",
+      "date": "2026-11-05",
+      "title": "Glind demon god forms show their body parts",
+      "category": "Character",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Glind demon god forms show their body parts and design colors again.",
+        "This fixes a gap left when Glind's forms moved into the god forms group."
+      ]
+    },
+    {
+      "id": "4737-god-forms-natural",
+      "version": "4.7.37",
+      "date": "2026-11-05",
+      "title": "God forms open with God Ki earned in play",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Mastering God Ki by fighting (1,000 mastery) now opens god forms.",
+        "Buying a wallet level still works.",
+        "The block message names the natural path first."
+      ]
+    },
+    {
+      "id": "4737-chamber-cap",
+      "version": "4.7.37",
+      "date": "2026-11-05",
+      "title": "Chamber training runs are capped",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "God Chamber training runs are capped at 10 waves of 5 foes.",
+        "A bigger request is trimmed to the cap and still starts.",
+        "A real God Trial keeps its fixed 5 waves of 5.",
+        "An action-bar notice tells you when the cap applied."
+      ]
+    },
+    {
+      "id": "4736-pistons-dragon-balls",
+      "version": "4.7.36",
+      "date": "2026-11-05",
+      "title": "Pistons cannot break dragon balls",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Pistons can no longer push, pull or pop a dragon ball.",
+        "Blocks moved by a piston, and slime or honey stuck to a ball, leave it in place too."
+      ]
+    },
+    {
+      "id": "4736-padmin-godki-range",
+      "version": "4.7.36",
+      "date": "2026-11-05",
+      "title": "Staff God Ki command shows 0 to 10",
+      "category": "Admin",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "/padmin godki help and usage now show the 0 to 10 level range."
+      ]
+    },
+    {
+      "id": "4735-dragon-ball-respawn",
+      "version": "4.7.35",
+      "date": "2026-11-05",
+      "title": "Dragon balls: always a set to find",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "When a set has no ball left in the world, its balls scatter again after 3 minutes.",
+        "Earth and Namek sets respawn on their own.",
+        "While you hold all seven balls of a set, you cannot pick up more balls from that set."
+      ]
+    },
+    {
+      "id": "4735-dragon-ball-radar-break",
+      "version": "4.7.35",
+      "date": "2026-11-05",
+      "title": "Dragon balls break only with a radar",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "Breaking a dragon ball needs the radar for its set. A hint shows when you lack it.",
+        "The Bi-Dimensional Radar works on Earth and Namek balls."
+      ]
+    },
+    {
+      "id": "4734-god-ki-ten-levels",
+      "version": "4.7.34",
+      "date": "2026-11-04",
+      "title": "God Ki and Divine Ki go to 10 levels",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The Mastery Wallet God Ki track now has 10 levels (10,000 mastery).",
+        "Divine Ki Mastery opens at God Ki 10 of 10, or at 10,000 God Ki mastery.",
+        "A saved cap at the old 5 levels is raised to 10. A cap set by staff stays."
+      ]
+    },
+    {
+      "id": "4733-wording-fixes",
+      "version": "4.7.33",
+      "date": "2026-11-03",
+      "title": "Weight shop and rival wording fixes",
+      "category": "Fixes",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The weight shop shows its max value as 10,000,000 everywhere.",
+        "Ending a one-way rivalry says it moves to History and you leave their rival list.",
+        "The other player is told they are off your rival list too."
+      ]
+    },
+    {
+      "id": "4732-first-form-grant-topup",
+      "version": "4.7.32",
+      "date": "2026-11-03",
+      "title": "First form grants unlock the form",
+      "category": "Fixes",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Granting a first form now sets its mastery to the exact amount the form needs.",
+        "A tiny rounding gap could leave the form locked after a grant. One grant now fixes it."
+      ]
+    },
+    {
+      "id": "4731-rival-end-asks-first",
+      "version": "4.7.31",
+      "date": "2026-11-03",
+      "title": "Ending a rivalry asks first",
+      "category": "Rivals",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Remove rival opens a page that asks before it ends the rivalry.",
+        "The page says what happens next and that you can declare again any time.",
+        "/rival challenge accept, decline and cancel list your pending challenges when you name no one.",
+        "A bare /rival challenge cancel never forfeits a duel that is already running."
+      ]
+    },
+    {
+      "id": "4731-clearer-menus",
+      "version": "4.7.31",
+      "date": "2026-11-03",
+      "title": "Clearer prestige, title and spar pages",
+      "category": "HUD & Menus",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "Prestige pages show your level cap and the level to reach first.",
+        "Clearing your active tier and unequipping a title ask before they act.",
+        "Spar confirm pages name the action and the player.",
+        "Android pages show one accurate forms line, and status words read in sentence case."
+      ]
+    },
+    {
+      "id": "4731-prestige-editor-staff",
+      "version": "4.7.31",
+      "date": "2026-11-03",
+      "title": "Prestige shop editor moves to Staff Admin",
+      "category": "Admin",
+      "clientUpdate": false,
+      "order": 3,
+      "points": [
+        "Edit prestige shop now lives in the Staff Admin menu."
+      ]
+    },
+    {
+      "id": "4730-grant-form-skill-fix",
+      "version": "4.7.30",
+      "date": "2026-11-02",
+      "title": "Granted first forms are usable right away",
+      "category": "Fixes",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "A staff first-form mastery grant now also unlocks a working form skill.",
+        "Players who got a broken grant can be granted again to repair the skill.",
+        "If the skill can't be unlocked, the grant says so and gives no mastery."
+      ]
+    },
+    {
+      "id": "4729-godki-divineki-lines",
+      "version": "4.7.29",
+      "date": "2026-11-02",
+      "title": "God Ki and Divine Ki lines in the Mastery wallet",
+      "category": "Prestige",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The God Ki line now raises your God Ki form's mastery by 1,000 per level, up to 5 levels.",
+        "Once God Ki is mastered, a new Divine Ki Mastery line appears with the same costs.",
+        "God Ki wallet levels start at 0 for everyone.",
+        "One God Ki wallet level meets the God Ki requirement for god forms."
+      ]
+    },
+    {
+      "id": "4729-no-endless-waves",
+      "version": "4.7.29",
+      "date": "2026-11-02",
+      "title": "Endless chamber waves are turned off",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "Starting a wave run with no wave count is refused; pick a number of waves instead.",
+        "Angel Drills and sanctuary Demands are not affected."
+      ]
+    },
+    {
+      "id": "4728-chamber-cooldown",
+      "version": "4.7.28",
+      "date": "2026-11-02",
+      "title": "Short cooldown between chamber wave runs",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "After a training wave run or God Trial ends, you wait 2 minutes before starting another.",
+        "The action bar tells you how long until you can start again.",
+        "Angel Drills and sanctuary Demands have no cooldown, and the timer survives restarts."
+      ]
+    },
+    {
+      "id": "4728-chamber-tp-share",
+      "version": "4.7.28",
+      "date": "2026-11-02",
+      "title": "Chamber wave TP set to 2.5%",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "Training waves and the God Trial pay 2.5% of their full TP."
+      ]
+    },
+    {
+      "id": "4727-grant-first-forms",
+      "version": "4.7.27",
+      "date": "2026-11-02",
+      "title": "Form mastery grants find more races' forms",
+      "category": "Admin",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The staff first-form mastery grants now find forms for races with their own form groups.",
+        "Glind, Makaijin and Ancient Saiyan now have a god form to grant."
+      ]
+    },
+    {
+      "id": "4726-god-trial-tp",
+      "version": "4.7.26",
+      "date": "2026-11-02",
+      "title": "God Trial waves pay the same reduced TP",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Whis's God Trial waves now pay the same share of TP as Popo's training waves.",
+        "Whis's menu shows the matching TP per foe."
+      ]
+    },
+    {
+      "id": "4725-grant-first-godform",
+      "version": "4.7.25",
+      "date": "2026-11-01",
+      "title": "Staff can grant mastery on a first god form",
+      "category": "Admin",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "New staff command /lm mastery grant-first-godform, like the super and legendary versions.",
+        "It picks the race's earliest god form, such as Super Saiyan God for Saiyans."
+      ]
+    },
+    {
+      "id": "4724-time-chamber-tp",
+      "version": "4.7.24",
+      "date": "2026-11-01",
+      "title": "Time Chamber training waves pay less TP",
+      "category": "Progression",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Popo's Time Chamber training waves pay 10% of the usual TP, with at least 1 TP per foe.",
+        "Popo's menu shows the reduced TP per foe, so the preview matches the payout."
+      ]
+    },
+    {
+      "id": "4723-revive-cooldown",
+      "version": "4.7.23",
+      "date": "2026-11-01",
+      "title": "Revive cooldown and revive everyone",
+      "category": "Admin",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "/lm revive has a 5 minute cooldown for everyone except server operators.",
+        "The cooldown starts only when someone was actually revived.",
+        "/lm revive all brings back every online player who is down."
+      ]
+    },
+    {
+      "id": "4722-godki-refund-fix",
+      "version": "4.7.22",
+      "date": "2026-11-01",
+      "title": "God Ki refund always reaches you",
+      "category": "Fixes",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Your old God Ki levels are refunded before any new wallet level is added.",
+        "The refund also runs a few seconds after login, once your character has loaded."
+      ]
+    },
+    {
+      "id": "4721-confirm-spends",
+      "version": "4.7.21",
+      "date": "2026-11-01",
+      "title": "Every purchase asks you to confirm first",
+      "category": "HUD & Menus",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Anything that spends coins, favor, points or prestige opens a confirm page first.",
+        "The page shows the exact cost and what you get, with Confirm and Back buttons.",
+        "Confirm takes you back to the page you came from."
+      ]
+    },
+    {
+      "id": "4721-godki-mastery-wallet",
+      "version": "4.7.21",
+      "date": "2026-11-01",
+      "title": "God Ki mastery moves to the Mastery wallet",
+      "category": "Prestige",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "God Ki Mastery is now the first line in the Mastery wallet; 10 points buy one level, up to 5.",
+        "God Ki levels bought on the old Effects page are refunded as favor, one per level."
+      ]
+    },
+    {
+      "id": "4721-ultimate-permanent",
+      "version": "4.7.21",
+      "date": "2026-11-01",
+      "title": "Permanent Ultimate can't be removed",
+      "category": "Prestige",
+      "clientUpdate": false,
+      "order": 3,
+      "points": [
+        "Once bought, Permanent Ultimate stays; the Remove button is gone."
+      ]
+    },
+    {
+      "id": "4720-chamber-foes-unscaled",
+      "version": "4.7.20",
+      "date": "2026-11-01",
+      "title": "Chamber wave foes are no longer made harder",
+      "category": "Difficulty",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Foes in the God Chamber, Time Chamber, Beerus bouts and Angel Path drills skip difficulty scaling.",
+        "They keep the strength the chamber picks for you."
+      ]
+    },
+    {
+      "id": "4719-quest-techniques",
+      "version": "4.7.19",
+      "date": "2026-10-31",
+      "title": "Quest skill rewards unlock their technique",
+      "category": "Fixes",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "A technique skill you earn from a quest now unlocks the technique too.",
+        "Techniques you already have keep their experience."
+      ]
+    },
+    {
+      "id": "4718-prestige-cap-sync",
+      "version": "4.7.18",
+      "date": "2026-10-31",
+      "title": "Level cap updates the moment prestige changes",
+      "category": "Prestige",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Prestiging or turning prestige in updates your level cap right away.",
+        "The prestige button on the Statistics screen is turned off; prestige through /lm."
+      ]
+    },
+    {
+      "id": "4717-sparring-stuns-clashes",
+      "version": "4.7.17",
+      "date": "2026-10-31",
+      "title": "Spars survive stuns and pay for strike clashes",
+      "category": "Sparring",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Stuns, knockdowns and clashes pause the spar timers, so a stunned fighter's spar keeps going.",
+        "Spars allow more time between hits before they end.",
+        "Strike clashes pay TP while they last; the winner gets 500 TP and the loser 100.",
+        "Your spar report shows strike clash wins, losses and ties."
+      ]
+    },
+    {
+      "id": "4716-level-cap-follows-prestige",
+      "version": "4.7.16",
+      "date": "2026-10-31",
+      "title": "Level cap follows your prestige again",
+      "category": "Prestige",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Your level cap matches your prestige need: 50,000 with none held, up to 150,000 from 7 held.",
+        "If you are already above your cap, you keep your level and gain more after your next prestige."
+      ]
+    },
+    {
+      "id": "4715-prestige-need-ladder",
+      "version": "4.7.15",
+      "date": "2026-10-31",
+      "title": "Prestige need grows with prestiges held",
+      "category": "Prestige",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Your next prestige needs level 50,000 with none held, then 15,000 more per prestige held.",
+        "From 7 prestiges held the need stays at 150,000.",
+        "Menus now say \"Need\" with the exact level for your next prestige."
+      ]
+    },
+    {
+      "id": "4714-flat-level-cap",
+      "version": "4.7.14",
+      "date": "2026-10-31",
+      "title": "Level cap set to 150,000 for everyone",
+      "category": "Prestige",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The level cap is a flat 150,000 for every player.",
+        "You can still hold up to 20 prestiges, and quests needed to prestige still apply."
+      ]
+    },
+    {
+      "id": "4713-exchange-packs",
+      "version": "4.7.13",
+      "date": "2026-10-31",
+      "title": "Bigger prestige exchange packs",
+      "category": "Prestige",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "You can now exchange 12, 15 or 18 prestiges at once.",
+        "Bigger packs pay bonus favor: 12 gives 18, 15 gives 23, 18 gives 28.",
+        "Each exchange button shows the favor you get."
+      ]
+    },
+    {
+      "id": "4712-prestige-cap-20",
+      "version": "4.7.12",
+      "date": "2026-10-31",
+      "title": "You can hold up to 20 prestiges",
+      "category": "Prestige",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The most prestiges you can hold goes up to 20.",
+        "The level cap ladder stays the same: 50,000 at none, up to 150,000 from 7 held."
+      ]
+    },
+    {
+      "id": "4711-character-home",
+      "version": "4.7.11",
+      "date": "2026-10-31",
+      "title": "Character Services Home lists every option",
+      "category": "HUD & Menus",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Home lists Change race, Change class, Customize model, Body parts and Reskin, one line and button each.",
+        "Each line tells you what stays the same, like your stats on a class change.",
+        "An option you can't use right now is dimmed with the reason, such as when it is available again."
+      ]
+    },
+    {
+      "id": "4710-body-parts-sync",
+      "version": "4.7.10",
+      "date": "2026-10-31",
+      "title": "Body parts stay visible to other players",
+      "category": "Fixes",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Your equipped body parts are always sent to other players, even with a large outfit.",
+        "If your look fails to send at login, it tries again.",
+        "Players whose game cannot show body parts no longer receive them."
+      ]
+    },
+    {
+      "id": "479-saiyan-tail-restore",
+      "version": "4.7.9",
+      "date": "2026-10-31",
+      "title": "Your tail comes back when you return to a tail race",
+      "category": "Character",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Changing back to Saiyan or another tail race gives you your tail again.",
+        "A tail you lose during play stays lost until a race change brings it back."
+      ]
+    },
+    {
+      "id": "477-body-parts-catalog",
+      "version": "4.7.7",
+      "date": "2026-10-31",
+      "title": "Body parts list updated for DMZ Ultra 0.4.0",
+      "category": "Character",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The body parts list now has all 109 pieces from DMZ Ultra 0.4.0.",
+        "Newer forms, including the Soul Reaper forms, show their matching parts.",
+        "Set tails count as tails, so you never wear two tails at once."
+      ]
+    },
+    {
+      "id": "476-ultra-multiplier-display",
+      "version": "4.7.6",
+      "date": "2026-10-30",
+      "title": "Ultra form multipliers read right on your screen",
+      "category": "Fixes",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The server now runs a DMZ Ultra build with the race boost on forms removed.",
+        "The multiplier you see on your screen matches the one the server uses."
+      ]
+    },
+    {
+      "id": "474-ultra-form-multipliers",
+      "version": "4.7.4",
+      "date": "2026-10-30",
+      "title": "Ultra forms use their listed multipliers",
+      "category": "Fixes",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "DMZ Ultra forms no longer get an extra race boost on top, so a 30x form is 30x again."
+      ]
+    },
+    {
+      "id": "474-blank-character-reset",
+      "version": "4.7.4",
+      "date": "2026-10-30",
+      "title": "Switching into an empty character gives a fresh start",
+      "category": "Character",
+      "clientUpdate": false,
+      "order": 2,
+      "points": [
+        "Switching into a character that was never set up resets it like a new one.",
+        "It no longer keeps the stats of the character you switched from."
+      ]
+    },
+    {
+      "id": "473-prestige-per-character",
+      "version": "4.7.3",
+      "date": "2026-10-30",
+      "title": "Prestige and purchases belong to each character",
+      "category": "Character",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Each of your character slots keeps its own prestige, favor and shop purchases.",
+        "Your first slot keeps everything you had before this update.",
+        "A brand new character starts fresh with no prestige and new base stats.",
+        "Switching characters puts back only that character's purchased tiers and perks."
+      ]
+    },
+    {
+      "id": "472-prestige-follows-cap",
+      "version": "4.7.2",
+      "date": "2026-10-30",
+      "title": "Prestige follows your level cap",
+      "category": "Prestige",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "Reaching your current level cap earns your next prestige.",
+        "The cap rises as you hold more prestige: 50,000 with none, then 15,000 more per prestige, up to 150,000.",
+        "Breakthroughs are gone from the prestige shop and the menus."
+      ]
+    },
+    {
+      "id": "470-dragonminez-22",
+      "version": "4.7.0",
+      "date": "2026-10-30",
+      "title": "LegacyMechanics now runs on DragonMineZ 2.2",
+      "category": "Fixes",
+      "clientUpdate": false,
+      "order": 1,
+      "points": [
+        "The server moves to DragonMineZ 2.2 and every LegacyMechanics feature comes along.",
+        "Reskin and the class pick during a race change open the character editor again and save your changes.",
+        "Leaving the Saiyan, Namekian or Majin race also clears that race's special data."
       ]
     }
   ]

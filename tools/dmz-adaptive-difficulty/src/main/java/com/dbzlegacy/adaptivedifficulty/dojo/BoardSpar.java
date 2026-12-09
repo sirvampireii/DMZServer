@@ -939,6 +939,11 @@ public final class BoardSpar {
                 }
             }
         }
+        if (counted) {
+            // 4.8.11 (Addendum 5): a counted spar between a style's creator and a disciple of that dojo may teach a tier
+            // (win or loss; DojoStyles keeps the per-spar, per-day and cooldown caps).
+            DojoStyles.onCountedSpar(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer(), b.a, b.b);
+        }
         if (credit) {
             PAIR.put("ranked|" + pair, now);
             pa.rankedSpars++;

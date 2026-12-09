@@ -1,0 +1,105 @@
+{
+ "470-dragonminez-22": [
+  "4dbecdff",
+  "a1e6f292"
+ ],
+ "472-prestige-follows-cap": [
+  "9cf23685",
+  "adbb1a2d"
+ ],
+ "473-prestige-per-character": [
+  "360762ca",
+  "c05cc74d"
+ ],
+ "474-ultra-form-multipliers": [
+  "9bdc7e31"
+ ],
+ "474-blank-character-reset": [
+  "9bdc7e31"
+ ],
+ "476-ultra-multiplier-display": [
+  "e923fea3"
+ ],
+ "477-body-parts-catalog": [
+  "7d138269",
+  "50c2c26b"
+ ],
+ "479-saiyan-tail-restore": [
+  "aa695651"
+ ],
+ "4710-body-parts-sync": [
+  "6e58ff80"
+ ],
+ "4711-character-home": [
+  "25a33339"
+ ],
+ "4712-prestige-cap-20": [
+  "2948a8a7"
+ ],
+ "4713-exchange-packs": [
+  "e82ef9ff"
+ ],
+ "4714-flat-level-cap": [
+  "6d06043c"
+ ],
+ "4715-prestige-need-ladder": [
+  "fa823bab"
+ ],
+ "4716-level-cap-follows-prestige": [
+  "f4e5a044"
+ ],
+ "4717-sparring-stuns-clashes": [
+  "2b375601"
+ ],
+ "4718-prestige-cap-sync": [
+  "f0a427fb"
+ ],
+ "4719-quest-techniques": [
+  "6ae16279"
+ ],
+ "4720-chamber-foes-unscaled": [
+  "1fe3ac1d"
+ ],
+ "4721-confirm-spends": [
+  "6fe4e9ca"
+ ],
+ "4721-godki-mastery-wallet": [
+  "6fe4e9ca"
+ ],
+ "4721-ultimate-permanent": [
+  "6fe4e9ca"
+ ],
+ "4722-godki-refund-fix": [
+  "59f672c0"
+ ],
+ "4723-revive-cooldown": [
+  "d5c76c40"
+ ],
+ "4724-time-chamber-tp": [
+  "6963eb8a"
+ ],
+ "4725-grant-first-godform": [
+  "8d6f5f9d"
+ ],
+ "4726-god-trial-tp": [
+  "b6224060"
+ ],
+ "4727-grant-first-forms": [
+  "8375bee9"
+ ],
+ "4728-chamber-cooldown": [
+  "53c24798"
+ ],
+ "4728-chamber-tp-share": [
+  "f1a5ee34"
+ ],
+ "4729-godki-divineki-lines": [
+  "5c2af4fb"
+ ],
+ "4729-no-endless-waves": [
+  "22f323a6"
+ ],
+ "4730-grant-form-skill-fix": [
+  "798345e3"
+ ]
+}

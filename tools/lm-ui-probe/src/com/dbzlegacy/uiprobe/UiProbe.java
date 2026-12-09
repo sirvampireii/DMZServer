@@ -295,6 +295,10 @@ public final class UiProbe {
         } else if ("v4811".equals(set)) {
             // 4.8.11 B: the Sparring and Dojo menus at two taps (the crawl, tabs, six buttons, flows and landings).
             V4811Nav.run(player, this::note, this::keepAll);
+            // 4.8.11 Addenda 5 and 6: dojo styles, Combo Kits, the changelog history.
+            V4811Styles.run(player, this::note, this::keepAll);
+        } else if ("v4811styles".equals(set)) {
+            V4811Styles.run(player, this::note, this::keepAll);
         } else if ("v4810".equals(set)) {
             // 4.8.10: mastery boosts on Living World meditation (needs dmzlivingworldrenewed and DMZ Revamp on the rig).
             V4810Meditation.run(player, this::note);
@@ -814,6 +818,8 @@ public final class UiProbe {
         V488Menus.run(player, this::note, this::keepAll);
         // 4.8.11 B: the Sparring and Dojo menus at two taps (also -Duiprobe.only=v4811).
         V4811Nav.run(player, this::note, this::keepAll);
+        // 4.8.11 Addenda 5 and 6: dojo styles, Combo Kits, the changelog history (also -Duiprobe.only=v4811styles).
+        V4811Styles.run(player, this::note, this::keepAll);
         // 4.8.8 A: practice spars (also -Duiprobe.only=v488practice or v488); after the V487 bouts.
         pendingV488Practice = () -> V488Practice.run(player, this::note, this::keepAll);
         // 4.8.9: the shadow can't die and only fights its player (also -Duiprobe.only=v489practice or v489).

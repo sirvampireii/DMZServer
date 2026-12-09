@@ -392,6 +392,14 @@ public final class UltraGuiActions {
         if (DojoFounding.handle(viewer, parts.action, sparArg, args)) {
             return;
         }
+        // 4.8.11 (Addendum 5, C2): the changelog's staff Add entry form.
+        if (UltraChangelogScreens.handle(viewer, parts.action, args)) {
+            return;
+        }
+        // 4.8.11 (Addenda 5 and 6): Dojo styles (create form) and Combo Kits.
+        if (UltraDojoStyleScreens.handle(viewer, parts.action, sparArg, args)) {
+            return;
+        }
         // 4.8.8 (A): practice spar buttons (strength picker, start, stop).
         if (PracticeSparScreen.handle(viewer, parts.action, sparArg)) {
             return;

@@ -1,0 +1,168 @@
+{
+ "4761-preview-forms-native": [
+  "4bc84431"
+ ],
+ "4761-menu-polish": [
+  "4bc84431"
+ ],
+ "4761-config-number-lists": [
+  "4bc84431"
+ ],
+ "4762-menu-skins": [
+  "92c4cf11",
+  "dc64d491"
+ ],
+ "4762-backgrounds-lite": [
+  "92c4cf11"
+ ],
+ "4763-difficulty-guide-once": [
+  "23fd2332",
+  "06157f4a"
+ ],
+ "4764-central-hub": [
+  "1c8c1cb5"
+ ],
+ "4764-spar-board": [
+  "1c8c1cb5"
+ ],
+ "4764-meditation-players-only": [
+  "9f10c45b"
+ ],
+ "4765-friendly-fist-no-kill": [
+  "b5d13a7d"
+ ],
+ "4766-custom-skin": [
+  "846a1657"
+ ],
+ "4767-part-colors-any": [
+  "550438d9"
+ ],
+ "4768-dojos": [
+  "87448e39",
+  "b196da5d",
+  "fec4bfa2",
+  "763cfbc3"
+ ],
+ "4768-spar-board-arena": [
+  "87448e39",
+  "81d3dc53"
+ ],
+ "4768-spar-wagers": [
+  "87448e39"
+ ],
+ "4768-dojo-wars": [
+  "87448e39"
+ ],
+ "4768-pu-in-spars": [
+  "81d3dc53",
+  "7335e0d6"
+ ],
+ "4771-form-preview-your-look": [
+  "19a1c1b3",
+  "775e407c"
+ ],
+ "4771-navigation": [
+  "19a1c1b3",
+  "4bd23352",
+  "775e407c"
+ ],
+ "4772-native-hud": [
+  "e153d797"
+ ],
+ "4773-review-fixes": [
+  "75b3880b",
+  "1df85171"
+ ],
+ "4774-faster-menus": [
+  "663cb7a2"
+ ],
+ "4775-hud-part-2": [
+  "84afe864",
+  "3917933a"
+ ],
+ "4775-clearer-messages": [
+  "84afe864"
+ ],
+ "4776-hud-small-windows": [
+  "0d3f4251"
+ ],
+ "4777-hud-fixes": [
+  "b04e2922",
+  "0cb25788"
+ ],
+ "4777-dojo-leaderboard": [
+  "3d7a0fad"
+ ],
+ "4778-sparring-dojo-split": [
+  "1a7b85ec"
+ ],
+ "4778-dojo-founding": [
+  "1a7b85ec"
+ ],
+ "4778-difficulty-rework": [
+  "ef99018f"
+ ],
+ "4778-rival-teams-removed": [
+  "ef99018f"
+ ],
+ "4778-coin-toast-search": [
+  "ef99018f"
+ ],
+ "4780-weekly-goals": [
+  "3aad90cf"
+ ],
+ "4780-wager-menu": [
+  "3aad90cf"
+ ],
+ "4780-hud-no-repeats": [
+  "3aad90cf"
+ ],
+ "4780-form-preview-parts": [
+  "8e6e40c9"
+ ],
+ "4781-layout-pass": [
+  "523afa8b"
+ ],
+ "4782-my-colors-wheel": [
+  "317d1713",
+  "f66e2105"
+ ],
+ "4784-navigation": [
+  "9f71ced0"
+ ],
+ "4784-clearer-tabs": [
+  "9f71ced0"
+ ],
+ "4784-wager-forfeit": [
+  "9f71ced0"
+ ],
+ "4784-dojo-profiles": [
+  "9f71ced0"
+ ],
+ "4785-where-to-get-coins": [
+  "8c251c2e",
+  "ca8c032e"
+ ],
+ "4785-back-labels": [
+  "ca8c032e"
+ ],
+ "4786-menus-fit": [
+  "73d33cb2",
+  "4f5a190a",
+  "10647845"
+ ],
+ "4787-hud-spar-war": [
+  "37148522",
+  "19af9dc8"
+ ],
+ "4788-one-command-tree": [
+  "bd57dc3f",
+  "f324b37f"
+ ],
+ "4788-staff-creative": [
+  "bd57dc3f"
+ ],
+ "4788-dojo-world-rules": [
+  "bd57dc3f"
+ ]
+}

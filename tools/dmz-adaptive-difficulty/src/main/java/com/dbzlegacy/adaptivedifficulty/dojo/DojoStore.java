@@ -119,6 +119,51 @@ public final class DojoStore {
          * close and reopen (the record stays); gone with a disband (the record is deleted).
          */
         public List<Trophy> trophies = new ArrayList<>();
+        /**
+         * 4.8.11 (Addendum 5): named combo styles a master or elite made here ({@link DojoStyles}). Never {@link #style}
+         * (that is the KI / MELEE / STRIKE / EVASION focus). Kept on a close and reopen; gone with a disband.
+         */
+        public List<TaughtStyle> taughtStyles = new ArrayList<>();
+    }
+
+    /** 4.8.11 (Addendum 5): one dojo style: strike strings per unarmed variation, snapshot when it was made. */
+    public static final class TaughtStyle {
+        /** Unique across every dojo (progress is keyed by it). */
+        public String id = "";
+        public String name = "";
+        public String creatorUuid = "";
+        public String creatorName = "";
+        public long createdAt;
+        /** "loadout" or "style:<id>" (the learned dojo style it was copied from). */
+        public String source = "";
+        /** The "based on" line as the creator gave it (empty: none). */
+        public String basedOn = "";
+        /** Oldest first: where this style's teaching came from. Empty for a style founded from a bare loadout. */
+        public List<LineageStep> lineage = new ArrayList<>();
+        /** Variation (DUK's unarmed key, e.g. light, fwd_light, light>power) to its strike list. */
+        public Map<String, List<String>> combos = new LinkedHashMap<>();
+    }
+
+    /** 4.8.11 (Addendum 5): one link in a style's lineage. */
+    public static final class LineageStep {
+        public String style = "";
+        /** The dojo's name for a dojo style, the mentor's name for a mentor style. */
+        public String place = "";
+        public String teacher = "";
+        /** "dojo" or "mentor". */
+        public String kind = "dojo";
+    }
+
+    /** 4.8.11 (Addendum 5): one player's progress on one dojo style. */
+    public static final class StyleProgress {
+        /** Tier groups passed, 0 to 4, in order (a group with no strings counts once a later one is learned). */
+        public int learned;
+        /** Groups already written into the player's DUK loadout (behind {@link #learned} only when slotting failed). */
+        public int slotted;
+        /** The UTC day {@link #today} counts. */
+        public long day;
+        public int today;
+        public long lastLearnAt;
     }
 
     /** 4.8.4: one earned trophy: which ({@link DojoTrophies.Trophy} id), when, and the dojo that earned it. */
@@ -140,6 +185,10 @@ public final class DojoStore {
         public boolean firstRankedWinPaid;
         /** 4.7.84: this player's first founding paid {@link DojoCatalog#FOUNDING_GRANT}; later foundings pay nothing. */
         public boolean foundingGrantPaid;
+        /** 4.8.11 (Addendum 5): dojo style id to this player's progress on it. */
+        public Map<String, StyleProgress> dojoStyles = new LinkedHashMap<>();
+        /** 4.8.11 (Addendum 5): told once that a learned tier could not be slotted (DUK missing). */
+        public boolean styleSlotWarned;
     }
 
     /** A dojo war: two dojos, a format, the bouts, and how it ended. */
@@ -286,6 +335,18 @@ public final class DojoStore {
         if (d.trophies == null) {
             d.trophies = new ArrayList<>();
         }
+        if (d.taughtStyles == null) {
+            d.taughtStyles = new ArrayList<>();
+        }
+        d.taughtStyles.removeIf(java.util.Objects::isNull);
+        for (TaughtStyle s : d.taughtStyles) {
+            if (s.lineage == null) {
+                s.lineage = new ArrayList<>();
+            }
+            if (s.combos == null) {
+                s.combos = new LinkedHashMap<>();
+            }
+        }
         d.upgrades.putIfAbsent(DojoCatalog.ARENA, 1);
         if (d.upgrades.get(DojoCatalog.ARENA) < 1) {
             d.upgrades.put(DojoCatalog.ARENA, 1);
@@ -324,6 +385,9 @@ public final class DojoStore {
 
     public PlayerRecord player(String uuid, String name) {
         PlayerRecord r = players.computeIfAbsent(uuid, k -> new PlayerRecord());
+        if (r.dojoStyles == null) {
+            r.dojoStyles = new LinkedHashMap<>();             // 4.8.11: older dojos.json
+        }
         if (name != null && !name.isBlank()) {
             r.name = name;
         }

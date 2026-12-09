@@ -38,6 +38,14 @@ public final class UltraChangelogScreens {
     static final String LIST = "list";
     static final String FIND = "find";
     static final String CATS = "categories";
+    /** 4.8.11 (Addendum 5, C2): the staff Add entry form. */
+    static final String ADD = "add";
+    public static final String PAGE_ADD = "changelog:add";
+    static final String ACT_ADD_CAT = "changelog_add_cat";
+    static final String ACT_ADD_SAVE = "changelog_add_save";
+    static final String IN_VERSION = "input:cl_version";
+    static final String IN_TITLE = "input:cl_title";
+    static final String[] IN_POINTS = {"input:cl_point1", "input:cl_point2", "input:cl_point3"};
 
     /** Release lines a list page may hold (header and count lines are extra; two button rows). */
     static final int LIST_LINES = 9;
@@ -78,13 +86,14 @@ public final class UltraChangelogScreens {
         return switch (v.kind) {
             case NOTES -> notes(v.version, v.n, staff);
             case CATEGORIES -> categories(v.category);
+            case ADD -> addForm(staff, null, null);
             default -> list(v.category, v.query, v.n, staff);
         };
     }
 
     // ------------------------------------------------------------------ page ids
 
-    enum Kind { LIST, NOTES, CATEGORIES }
+    enum Kind { LIST, NOTES, CATEGORIES, ADD }
 
     /** What a page id asks for. */
     record View(Kind kind, String category, String query, String version, int n) {}
@@ -104,6 +113,9 @@ public final class UltraChangelogScreens {
             case FIND -> {
                 String q = parts.length > 1 ? decode(parts[1]) : "";
                 return new View(Kind.LIST, null, q.isEmpty() ? null : q, null, parts.length > 2 ? num(parts[2]) : 0);
+            }
+            case ADD -> {
+                return new View(Kind.ADD, null, null, null, 0);
             }
             case CATS -> {
                 return new View(Kind.CATEGORIES, parts.length > 1 ? ChangelogData.categoryForSlug(parts[1]) : null,
@@ -236,14 +248,16 @@ public final class UltraChangelogScreens {
     private static UltraScreenSpec list(String category, String query, int n, boolean staff) {
         List<Release> all = ChangelogData.releases();
         List<Release> rels = query != null ? ChangelogData.search(all, query) : ChangelogData.byCategory(all, category);
-        int budget = LIST_LINES - (staff ? 1 : 0);
+        int budget = LIST_LINES - (staff ? STAFF_LINES : 0);
         List<List<Release>> pages = listPages(rels, budget);
         int page = pages.isEmpty() ? 0 : Math.min(n, pages.size() - 1);
         List<Release> shown = pages.isEmpty() ? List.of() : pages.get(page);
         UltraScreenSpec spec = base(listId(category, query, page));
         String q = query == null ? null : (query.length() > QUERY_MAX ? query.substring(0, QUERY_MAX) : query);
+        // 4.8.11 (Addendum 5, C3): the header carries DUK's release count, counting the filtered releases.
         spec.line(UltraStyle.header(q != null ? "What's new - search '" + q + "'"
-                : category != null ? "What's new - " + category : "What's new"));
+                : category != null ? "What's new - " + category : "What's new") + UltraStyle.LABEL + " | "
+                + releaseCount(rels.size(), all.size()));
         if (rels.isEmpty()) {
             spec.line(UltraStyle.LABEL + (q != null
                     ? "Nothing matches '" + q + "'. Try one word, like dojo or spar."
@@ -275,9 +289,6 @@ public final class UltraChangelogScreens {
                     : " of " + rels.size() + ", newest first.";
             spec.line(UltraStyle.LABEL + range + tail);
         }
-        if (staff) {
-            spec.line(UltraStyle.LABEL + "Add entry: config/legacymechanics/changelog/entries/");
-        }
         spec.buttonsAfterLines();
         // Row 1: the notes of each release on this page.
         for (int i = 0; i < shown.size(); i++) {
@@ -305,8 +316,120 @@ public final class UltraChangelogScreens {
         tile(spec, 1, page > 0 ? "page:" + listId(category, query, 0) : null, "Newest");
         tile(spec, 2, page + 1 < pages.size() ? "page:" + listId(category, query, page + 1) : null, "Older");
         spec.rowGap();
+        if (staff) {
+            // 4.8.11 (Addendum 5, C2): DUK's Add entry, staff only: a form that saves an override file and reloads.
+            spec.buttonLeft("page:" + PAGE_ADD, UltraStyle.confirm("Add entry"), UltraStyle.STYLE_CONFIRM).rowGap();
+        }
         spec.back();
         return spec;
+    }
+
+    /** Lines the staff Add entry row costs on a list page (a 22 px row against 13 px lines). */
+    static final int STAFF_LINES = 2;
+
+    /** "12 of 98 releases" (DUK's line): the releases this list shows out of every release. */
+    static String releaseCount(int shown, int all) {
+        return shown + " of " + all + (all == 1 ? " release" : " releases");
+    }
+
+    // ------------------------------------------------------------------ 4.8.11 (Addendum 5, C2): Add entry
+
+    /** One staff member's form so far: version, category index, title, points. */
+    record AddDraft(String version, int category, String title, List<String> points) {}
+
+    private static final java.util.Map<java.util.UUID, AddDraft> ADD_DRAFTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static AddDraft addDraft(java.util.UUID id) {
+        AddDraft d = id == null ? null : ADD_DRAFTS.get(id);
+        return d != null ? d : new AddDraft(com.dbzlegacy.adaptivedifficulty.AdaptiveDifficultyMod.VERSION, 0, "",
+                List.of("", "", ""));
+    }
+
+    static UltraScreenSpec addForm(boolean staff, AddDraft d, String notice) {
+        UltraScreenSpec spec = base(PAGE_ADD);
+        if (notice != null && !notice.isBlank()) {
+            spec.notice(notice);
+        }
+        spec.line(UltraStyle.header("Add a changelog entry"));
+        if (!staff) {
+            spec.line(UltraStyle.LABEL + "Only staff can add changelog entries.").buttonsAfterLines();
+            spec.back();
+            return spec;
+        }
+        AddDraft dr = d != null ? d : addDraft(null);
+        spec.line(UltraStyle.LABEL + "Saves to the changelog entries folder, then reloads.");
+        spec.buttonsAfterLines();
+        spec.textFieldRow(IN_VERSION, dr.version(), "Version, like "
+                + com.dbzlegacy.adaptivedifficulty.AdaptiveDifficultyMod.VERSION);
+        spec.rowGap();
+        String cat = ChangelogData.CATEGORIES.get(Math.floorMod(dr.category(), ChangelogData.CATEGORIES.size()));
+        spec.buttonLeft("do:" + ACT_ADD_CAT, "Category: " + cat, UltraStyle.STYLE_NORMAL).rowGap();
+        spec.textFieldRow(IN_TITLE, dr.title(), "Title, what changed in a few words");
+        spec.rowGap();
+        for (int i = 0; i < IN_POINTS.length; i++) {
+            spec.textFieldRow(IN_POINTS[i], i < dr.points().size() ? dr.points().get(i) : "", "Point " + (i + 1)
+                    + (i == 0 ? ", what players notice" : " (optional)"));
+            spec.rowGap();
+        }
+        spec.buttonLeft("do:" + ACT_ADD_SAVE, UltraStyle.confirm("Save entry"), UltraStyle.STYLE_CONFIRM).rowGap();
+        String[] fields = new String[2 + IN_POINTS.length];
+        fields[0] = IN_VERSION;
+        fields[1] = IN_TITLE;
+        System.arraycopy(IN_POINTS, 0, fields, 2, IN_POINTS.length);
+        spec.bindInputsToButtons(fields);
+        spec.back();
+        return spec;
+    }
+
+    static String typed(com.google.gson.JsonObject args, String field, String keep) {
+        if (args != null) {
+            for (String k : new String[] {"@hub:" + field, field}) {
+                if (args.has(k) && args.get(k).isJsonPrimitive()) {
+                    return args.get(k).getAsString().trim();
+                }
+            }
+        }
+        return keep;
+    }
+
+    /** The Add entry form's buttons. True when {@code action} was one of them. */
+    public static boolean handle(ServerPlayer player, String action, com.google.gson.JsonObject args) {
+        if (player == null || !(ACT_ADD_CAT.equals(action) || ACT_ADD_SAVE.equals(action))) {
+            return false;
+        }
+        boolean staff = StaffAccess.isStaff(player);
+        if (!staff) {
+            addForm(false, null, null).send(player);
+            return true;
+        }
+        java.util.UUID id = player.m_20148_();
+        AddDraft d = addDraft(id);
+        List<String> pts = new ArrayList<>();
+        for (int i = 0; i < IN_POINTS.length; i++) {
+            pts.add(typed(args, IN_POINTS[i], i < d.points().size() ? d.points().get(i) : ""));
+        }
+        d = new AddDraft(typed(args, IN_VERSION, d.version()), d.category(), typed(args, IN_TITLE, d.title()), pts);
+        if (ACT_ADD_CAT.equals(action)) {
+            d = new AddDraft(d.version(), Math.floorMod(d.category() + 1, ChangelogData.CATEGORIES.size()), d.title(),
+                    d.points());
+            ADD_DRAFTS.put(id, d);
+            addForm(true, d, null).send(player);
+            return true;
+        }
+        String[] why = new String[1];
+        String saved = ChangelogData.addStaffEntry(d.version(),
+                ChangelogData.CATEGORIES.get(Math.floorMod(d.category(), ChangelogData.CATEGORIES.size())), d.title(),
+                d.points(), why);
+        if (saved == null) {
+            ADD_DRAFTS.put(id, d);
+            addForm(true, d, why[0]).send(player);
+            return true;
+        }
+        ADD_DRAFTS.remove(id);
+        UltraScreenSpec notes = build(notesId(d.version(), 0), true);
+        notes.notice("Saved. The entry is in " + d.version() + "'s notes now.");
+        notes.send(player);
+        return true;
     }
 
     /** A three-column cell; {@code action} null: the same label, dim and inert. */
@@ -467,7 +590,7 @@ public final class UltraChangelogScreens {
         List<String> ids = new ArrayList<>();
         List<Release> all = ChangelogData.releases();
         for (boolean staff : new boolean[] {false, true}) {
-            int budget = LIST_LINES - (staff ? 1 : 0);
+            int budget = LIST_LINES - (staff ? STAFF_LINES : 0);
             for (int i = 0; i < listPages(all, budget).size(); i++) {
                 ids.add(listId(null, null, i));
             }
@@ -489,6 +612,7 @@ public final class UltraChangelogScreens {
         ids.add(listId(null, "dojo", 0));
         ids.add(listId(null, "nothing matches this", 0));
         ids.add(notesId("0.0.1", 0));
+        ids.add(PAGE_ADD);                                  // 4.8.11 (Addendum 5, C2): the staff form
         return ids.stream().distinct().toList();
     }
 

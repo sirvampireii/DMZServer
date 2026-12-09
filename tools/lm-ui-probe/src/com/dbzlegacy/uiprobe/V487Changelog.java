@@ -124,13 +124,20 @@ public final class V487Changelog {
         line(note, "BOOT", "boot self-test passed (changelog data, override rules, join notice rule, every page in budget)",
                 selfTest && now.isEmpty(), "bootLineOk=" + selfTest + (now.isEmpty() ? "" : " " + now));
         ChangelogData.Loaded l = ChangelogData.get();
-        // 4.8.8: later releases sit on top; 4.8.7, 4.8.6, 4.8.5 stay the last three, in order, with 16 entries between them.
-        int n3 = l.releases().size() - 3;
-        line(note, "BOOT", "the built-in changelog loads with no problems: newest first, ending 4.8.7, 4.8.6, 4.8.5",
+        // 4.8.8: later releases sit on top. 4.8.11 (Addendum 5): 4.7.0 to 4.8.4 are backfilled below, so 4.8.7, 4.8.6, 4.8.5
+        // are three releases in a row (in order) somewhere in the list, the oldest release is 4.7.0.
+        int n3 = -1;
+        for (int i = 0; i < l.releases().size(); i++) {
+            n3 = "4.8.7".equals(l.releases().get(i).version()) ? i : n3;
+        }
+        n3 = n3 >= 0 && n3 + 2 < l.releases().size() ? n3 : -1;
+        line(note, "BOOT", "the built-in changelog loads with no problems: newest first, 4.8.7, 4.8.6, 4.8.5 in a row,"
+                + " back to 4.7.0",
                 l.errors().isEmpty() && n3 >= 0 && AdaptiveDifficultyMod.VERSION.equals(l.releases().get(0).version())
                         && "4.8.7".equals(l.releases().get(n3).version())
                         && "4.8.6".equals(l.releases().get(n3 + 1).version())
-                        && "4.8.5".equals(l.releases().get(n3 + 2).version()) && l.entryCount() >= 16,
+                        && "4.8.5".equals(l.releases().get(n3 + 2).version()) && l.entryCount() >= 16
+                        && "4.7.0".equals(l.releases().get(l.releases().size() - 1).version()),
                 l.releases().size() + " releases, " + l.entryCount() + " entries, errors=" + l.errors());
     }
 
@@ -158,7 +165,7 @@ public final class V487Changelog {
     static List<GuiOpenPacket> walk(ServerPlayer p, GuiOpenPacket first) {
         List<GuiOpenPacket> out = new ArrayList<>();
         GuiOpenPacket cur = first;
-        for (int i = 0; i < 12 && cur != null; i++) {
+        for (int i = 0; i < 80 && cur != null; i++) {     // 4.8.11: the backfilled history is ~45 pages
             out.add(cur);
             JsonObject older = find(cur, "page:changelog:", "Older");
             if (older == null) {
@@ -211,14 +218,15 @@ public final class V487Changelog {
         }
         GuiOpenPacket lastPage = pages.get(pages.size() - 1);
         line(note, "LIST", "buttons: Notes per release, Category, Newest (dim on the first page), Older (dim on the last);"
-                + " staff see the Add entry hint", pages.size() >= 2 && notesEach
+                + " staff see Add entry (4.8.11: a button)", pages.size() >= 2 && notesEach
                 && action(a, "page:changelog:categories", "Category") && dim(a, "Newest")
                 && action(a, "page:changelog:list:all:1", "Older") && action(a, "nav:", null)
-                && dim(lastPage, "Older") && has(a, "Add entry: config/legacymechanics/changelog/entries/"), buttons(a));
+                && dim(lastPage, "Older") && action(a, "page:changelog:add", "Add entry"), buttons(a));
         shot(keep, "list-older", List.of(lastPage));
         GuiOpenPacket back = last(click(p, "hub", lastPage.pageId(), "page:changelog"));
         line(note, "LIST", "the last page reads 'Release N of N' and Newest goes back to the first page",
-                has(lastPage, "Release " + nr() + " of " + nr()) && action(lastPage, "page:changelog", "Newest") && isList(back),
+                (has(lastPage, "Release " + nr() + " of " + nr()) || has(lastPage, "-" + nr() + " of " + nr()))
+                        && action(lastPage, "page:changelog", "Newest") && isList(back),
                 String.join(" / ", lines(lastPage)));
     }
 
@@ -475,7 +483,7 @@ public final class V487Changelog {
             // 4.8.7 D: with four 4.8.7 entries page 1 fits only 4.8.7 (pages are cut by height); 4.8.6 follows on page 2.
             line(note, "PLAYER", "a player's More has What's new in the third cell of the Menu skins row; the list (4.8.7 first on"
                     + " page 1) has no staff hint and the notes no entry ids", !staffNow && sameRow && isList(list)
-                    && !has(list, "Add entry:") && !has(notes, "| id ")
+                    && !has(list, "Add entry") && !has(notes, "| id ")
                     && (has(list, "Release 1 of " + nr() + ", newest first.")
                             || has(list, "Releases 1-2 of " + nr() + ", newest first."))
                     && has(list, newest() + " | "),

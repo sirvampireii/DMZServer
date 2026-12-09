@@ -2981,7 +2981,7 @@ def main() -> int:
     check("A: pages: list (Category, Newest, Older, notes per release, staff Add entry hint), notes (Client update /"
           " Server-side badge, Newer / All releases / Older stepping through pages), categories (counts, Show all)",
           has(a87_scr, '"Category"', 'tile(spec, 1, page > 0 ? "page:" + listId(category, query, 0) : null, "Newest");',
-              '"Older");', '"Notes: " + r.version()', '"Add entry: config/legacymechanics/changelog/entries/"',
+              '"Older");', '"Notes: " + r.version()', 'UltraStyle.confirm("Add entry")',   # 4.8.11: a staff button
               '"Client update" + UltraStyle.LABEL + " - players needed the new mod version."',
               '"Server-side" + UltraStyle.LABEL + " - nothing to download."', '"All releases"',
               '"Newer: " + newer.version()', '"Older: " + older.version()', '"Show all ("',
@@ -3199,7 +3199,10 @@ def main() -> int:
           and "instanceof FakePlayer" not in d487_is and "AgentPlayer\"" not in d487_net)
     d487_imports = [str(f.relative_to(SRC)) for f in SRC.rglob("*.java")
                     if re.search(r"^\s*import\s+(static\s+)?com\.dmzlegacy\.ultimatekey", read(f), re.M)
-                    or "com.dmzlegacy.ultimatekey." in read(f).replace('"com.dmzlegacy.ultimatekey.agent.Agents"', "")]
+                    or "com.dmzlegacy.ultimatekey." in read(f).replace('"com.dmzlegacy.ultimatekey.agent.Agents"', "")
+                    # 4.8.11 (Addenda 5 and 6): DukBridge's two class-name string constants (StrikeBook, DukKits)
+                    .replace('"com.dmzlegacy.ultimatekey.combat.StrikeBook"', "")
+                    .replace('"com.dmzlegacy.ultimatekey.combat.kits.DukKits"', "")]
     check("D: no DUK (com.dmzlegacy.ultimatekey / dmzultimatekey) import or code reference anywhere in LM; the names"
           " appear only as the string constant", not d487_imports, ", ".join(d487_imports))
     check("D: the gate comments state the rule (real players without the LM client stopped; DUK agents pass)",
@@ -3612,10 +3615,17 @@ def main() -> int:
           and "openWarFormat(p, target, war);" in a4811_dojo)
     a4811_svc = read(SRC / "dojo/DojoService.java")
     a4811_store = read(SRC / "dojo/DojoStore.java")
-    check("B: no rule handler changed (BoardSpar, DojoWar untouched; DojoService and DojoStore only the C join wait)",
-          "4.8.11" not in read(SRC / "dojo/BoardSpar.java") and "4.8.11" not in read(SRC / "dojo/DojoWar.java")
-          and a4811_svc.count("4.8.11") == 1 and "4.8.11 (C): the master no longer has to be online" in a4811_svc
-          and a4811_store.count("4.8.11") == 1 and "public Map<String, Long> joinRequestAt" in a4811_store)
+    # 4.8.11 (Addenda 5 and 6): BoardSpar gains only the style-teaching hook, DojoService only the disband cleanup and
+    # the DUK call, DojoStore only the style records; DojoWar is untouched.
+    a4811_bs = read(SRC / "dojo/BoardSpar.java")
+    check("B: no rule handler changed (BoardSpar only the Addendum 5 teaching hook, DojoWar untouched; DojoService and"
+          " DojoStore only the C join wait and the Addendum 5 / 6 style records and disband cleanup)",
+          a4811_bs.count("4.8.11") == 1 and "DojoStyles.onCountedSpar(" in a4811_bs
+          and "4.8.11" not in read(SRC / "dojo/DojoWar.java")
+          and a4811_svc.count("4.8.11") == 3 and "4.8.11 (C): the master no longer has to be online" in a4811_svc
+          and "DojoStyles.forgetDojo(d)" in a4811_svc and "DukBridge.dojoChanged(d.masterUuid)" in a4811_svc
+          and a4811_store.count("4.8.11") == 8 and "public Map<String, Long> joinRequestAt" in a4811_store
+          and "public List<TaughtStyle> taughtStyles" in a4811_store)
     check("changelog 4.8.11 release carries 4811-dojo-spar-menus (HUD & Menus, client update)",
           "4811-dojo-spar-menus" in a87_ids.get("4.8.11", set())
           and a489_cl["4811-dojo-spar-menus"].get("category") == "HUD & Menus"
@@ -3686,6 +3696,69 @@ def main() -> int:
     check("A3: probe V4811Nav checks the trophy bonus (one, six, with a bought boost, the page, closed and disbanded)",
           all(t in read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4811Nav.java")
               for t in ('"T1"', '"T2"', '"T3"', '"T4"')))
+    # 4.8.11 Addenda 5 and 6: dojo styles taught by sparring, the dojo lookup and Combo Kits button, the changelog history.
+    a4811_ds = read(SRC / "dojo/DojoStyles.java")
+    a4811_db = read(SRC / "dojo/DukBridge.java")
+    a4811_api = read(SRC / "api/LmDojoApi.java")
+    a4811_dss = read(SRC / "gui/ultra/UltraDojoStyleScreens.java")
+    a4811_cls = read(SRC / "gui/ultra/UltraChangelogScreens.java")
+    a4811_cld = read(SRC / "data/ChangelogData.java")
+    a4811_pr = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4811Styles.java") \
+        if (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4811Styles.java").is_file() else ""
+    check("manifest lm-4811-dojo-styles-kits-changelog row (4.8.11 Addenda 5 and 6)",
+          "| lm-4811-dojo-styles-kits-changelog | 4.8.11 (Addenda 5 and 6" in manifest)
+    check("A5-1: dojo styles live on the dojo record (taughtStyles, never Dojo.style) and progress on the player record",
+          "public List<TaughtStyle> taughtStyles = new ArrayList<>();" in a4811_store
+          and "public Map<String, StyleProgress> dojoStyles = new LinkedHashMap<>();" in a4811_store
+          and "d.style" not in a4811_ds)
+    check("A5-3: tiers are DUK 10.3.3's mentor groups minus stance and passive, in order; an empty group is skipped",
+          '{"light", "heavy"},' in a4811_ds
+          and '{"fwd_light", "back_light", "air_light", "air_heavy", "kick", "fwd_heavy", "back_heavy"},' in a4811_ds
+          and '{"light>power", "kick>power"},' in a4811_ds and '{"fwd_light>power"},' in a4811_ds
+          and "public static int nextTier(TaughtStyle s, int learned) {" in a4811_ds)
+    check("A5-4: teaching at a counted board spar: chance 0.06, 1 a spar, 2 a day per style, 10 minutes after a success;"
+          " only the creator while master or elite; learner a disciple of that dojo",
+          "public static final double LEARN_CHANCE = 0.06;" in a4811_ds and "public static final int PER_SPAR = 1;" in a4811_ds
+          and "public static final int PER_DAY = 2;" in a4811_ds
+          and "public static final long COOLDOWN_MS = 10L * 60L * 1000L;" in a4811_ds
+          and "if (d == null || !DojoService.canManage(teacher, d)) {" in a4811_ds
+          and "!s.creatorUuid.equals(teacher.toString())" in a4811_ds
+          and "if (counted) {" in a4811_bs and "DojoStyles.onCountedSpar(" in a4811_bs)
+    check("A5-5: a learned tier is taught first (each strike) and then slotted (unarmed set); DUK absent keeps the progress",
+          a4811_ds.index("DukBridge.teach(learner, strike);") < a4811_ds.index("DukBridge.set(p, v, l);")
+          and "if (!DukBridge.strikeBookReady()) {" in a4811_ds and "public static void onLogin(ServerPlayer p) {" in a4811_ds
+          and "DojoStyles.onLogin(player);" in read(SRC / "event/DifficultyEvents.java"))
+    check("A5-2: create: master or elite, unique name, a loadout or a fully learned style, lineage grows by one",
+          "if (!DojoService.canManage(me, d)) {" in a4811_ds and "already has a style called" in a4811_ds
+          and "s.lineage.add(copy(st));" in a4811_ds and "s.lineage.add(st);" in a4811_ds
+          and "public static int forgetDojo(Dojo d) {" in a4811_ds and "DojoStyles.forgetDojo(d)" in a4811_svc)
+    check("A5-6: Dojo styles is the Home tab's fourth section (list, one style, create form)",
+          '{"page:dojo_styles", "Dojo styles"}, {"page:dojo_settings", "Dojo settings"}};' in a4811_dojo
+          and 'public static final String PAGE_LIST = "dojo_styles";' in a4811_dss
+          and 'p("dojo", "dojo_styles", "Dojo styles", "dojo|home"' in a4811_reg
+          and "UltraDojoStyleScreens.handle(viewer, parts.action, sparArg, args)" in a4811_act)
+    check("A6-B1: LmDojoApi VERSION 1: dojoAt by location (plot), owner, canManage, name, exists; never throws",
+          "public static final int VERSION = 1;" in a4811_api and "DojoWorld.plotIndexAt(p.m_20183_())" in a4811_api
+          and "dojoOf(" not in a4811_api and all(f"public static {sig}" in a4811_api for sig in (
+              "String dojoAt(ServerPlayer p)", "UUID owner(String dojoId)", "boolean canManage(String dojoId, UUID player)",
+              "String name(String dojoId)", "boolean exists(String dojoId)")))
+    check("A6-B2/B3: Combo Kits by reflection only (DukKits.open / count / dojoChanged), the button only with DUK loaded"
+          " in a dojo plot, 'Combo Kits unavailable' without DukKits; disband tells DUK",
+          '"com.dmzlegacy.ultimatekey.combat.kits.DukKits"' in a4811_db and "isLoaded(DUK_MOD_ID)" in a4811_db
+          and 'public static final String KITS_UNAVAILABLE = "Combo Kits unavailable";' in a4811_dss
+          and "return DukBridge.dukLoaded() && LmDojoApi.dojoAt(p) != null;" in a4811_dss
+          and "DukBridge.dojoChanged(d.masterUuid)" in a4811_svc
+          and "DukBridge.selfTest()" in read(SRC / "gui/ultra/UltraScreenSelfTest.java"))
+    check("A5-C1: the built-in changelog reaches back to 4.7.0 (4.7.x and 4.8.0-4.8.4 releases)",
+          "4.7.0" in a87_ids and "4.8.4" in a87_ids and sum(1 for v in a87_ids if v.startswith("4.7.")) >= 70)
+    check("A5-C2/C3: staff Add entry (form, override file, reload) and the 'N of M releases' header",
+          'UltraStyle.confirm("Add entry")' in a4811_cls and "public static String addStaffEntry(" in a4811_cld
+          and "reload();" in _after(a4811_cld, "public static String addStaffEntry(")
+          and 'return shown + " of " + all + (all == 1 ? " release" : " releases");' in a4811_cls)
+    check("A5-C4: changelog 4.8.11 carries 4811-dojo-styles, 4811-combo-kits, 4811-changelog-history",
+          {"4811-dojo-styles", "4811-combo-kits", "4811-changelog-history"} <= a87_ids.get("4.8.11", set()))
+    check("A5/A6: probe V4811Styles (set v4811styles, in v4811 and the crawl)",
+          all(t in a4811_pr for t in ('"S1"', '"S2"', '"S3"', '"S4"', '"K1"', '"C1"')))
     a4811_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
     check("probe V4811Nav (set v4811, also in the full crawl)",
           (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4811Nav.java").is_file()
