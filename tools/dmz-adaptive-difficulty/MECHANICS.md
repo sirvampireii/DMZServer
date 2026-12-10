@@ -93,5 +93,10 @@ NPC command `skillcheck`. Staff Skills: NPC command `skills` or `lm open skills`
 ## Telemetry
 
 - Balance hits (whitelist): `hits-YYYY-MM-DD.jsonl`
+  - From 4.8.12 each hit line also carries the mob's kit, after `adPainted`:
+    - `abilityTier`: the DifficultyTier name, for example `"MYTHIC"`, or `"NONE"` when the mob is unpainted.
+    - `duel`: true when the mob fights as a duel kit-fighter.
+    - `evolved`: true when the mob has a kit.
+  - These fields are additive; no earlier field changed.
 - System events (all players, rate-limited): `systems-YYYY-MM-DD.jsonl`
   (includes `system=fabled` bridge sync events)

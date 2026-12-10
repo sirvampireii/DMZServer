@@ -126,6 +126,18 @@ public final class UltraGuiFeedback {
         return e;
     }
 
+    /**
+     * 4.8.12 (D): an error for a tap that opens no page (a tap the server dropped). A GUI stash would wait for the
+     * next open and look like nothing happened, so this goes to chat as a danger line, like the dispatch catch in
+     * GuiActionPacket.
+     */
+    public static void tapError(ServerPlayer player, String line) {
+        if (player == null || line == null || line.isBlank()) {
+            return;
+        }
+        com.dbzlegacy.adaptivedifficulty.util.DmzRewards.msg(player, UltraStyle.dangerLine(line));
+    }
+
     /** Deliver menu-action feedback: GUI stash when preferred, else chat. */
     public static void deliver(ServerPlayer player, String msg) {
         if (player == null || msg == null || msg.isBlank()) {

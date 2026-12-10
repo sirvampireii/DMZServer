@@ -53,6 +53,16 @@ public final class PrestigeAdminCommandTree {
                                                         StringArgumentType.getString(ctx, "player"),
                                                         StringArgumentType.getString(ctx, "mode"),
                                                         StringArgumentType.getString(ctx, "tier")))))))
+                // 4.8.12: a bought saga completion (give buys it free of favor; take removes the purchase).
+                .then(Commands.m_82127_("saga")
+                        .then(LmCommandSuggestions.playerWord("player")
+                                .then(LmCommandSuggestions.word("saga", AdminSystemsCommands.SAGAS)
+                                        .then(LmCommandSuggestions.word("mode", LmCommandSuggestions.GIVE_TAKE)
+                                                .executes(ctx -> AdminSystemsCommands.prestigeSaga(
+                                                        ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "player"),
+                                                        StringArgumentType.getString(ctx, "saga"),
+                                                        StringArgumentType.getString(ctx, "mode")))))))
                 .then(adjustField("held"))
                 .then(adjustField("completed"))
                 .then(adjustField("points"))

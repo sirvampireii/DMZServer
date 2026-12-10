@@ -209,6 +209,12 @@ public abstract class StatsDataGuardsMixin {
             DmzRevampPrestigeBridge.scheduleSyncAfterStatsReset(player);
         } catch (Throwable ignored) {
         }
+        // 4.8.12: a bought saga completion survives every DMZ wipe (prestige, /dmzstats reset, Dende, race change,
+        // melee self-reset): its quests, unlock flag and client sync come straight back, with no rewards.
+        try {
+            com.dbzlegacy.adaptivedifficulty.quest.SagaSkipService.reapply(player);
+        } catch (Throwable ignored) {
+        }
     }
 
     /**

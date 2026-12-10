@@ -4,7 +4,10 @@ import com.dbzlegacy.adaptivedifficulty.AdaptiveDifficultyMod;
 import com.dbzlegacy.adaptivedifficulty.calc.PlayerCombatProfile;
 import com.dbzlegacy.adaptivedifficulty.config.ConfigPaths;
 import com.dbzlegacy.adaptivedifficulty.config.DifficultyConfig;
+import com.dbzlegacy.adaptivedifficulty.evolution.EnemyEvolution;
 import com.dbzlegacy.adaptivedifficulty.scaling.MobScaling;
+import com.dbzlegacy.adaptivedifficulty.tier.DifficultyTier;
+import com.dbzlegacy.adaptivedifficulty.util.PersistentDataAccess;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +23,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -91,59 +95,96 @@ public final class BalanceTelemetry {
             return;
         }
         try {
-            double paintedAtk = 0.0;
-            var atkAttr = mob.m_21051_(Attributes.f_22281_); // ATTACK_DAMAGE
-            if (atkAttr != null) {
-                paintedAtk = atkAttr.m_22115_();
-            }
-            double liveHp = Math.max(1.0, profile.liveMaxHealth);
-            double flat = profile.liveFlatMitigation;
-            double thr = PlayerCombatProfile.dmzCancelMitigationThreshold();
-            double cancelRatio = paintedAtk > 0.0 ? flat / paintedAtk : 999.0;
-            boolean wouldCancel = paintedAtk > 0.0 && flat >= paintedAtk * thr;
-            int unlock = MobScaling.unlockTierOf(mob);
-            String mobId = mob.m_6095_().toString();
-            String line = new StringBuilder(420)
-                    .append('{')
-                    .append("\"ts\":\"").append(Instant.now()).append('"')
-                    .append(",\"player\":\"").append(escape(player.m_6302_())).append('"')
-                    .append(",\"uuid\":\"").append(player.m_20148_()).append('"')
-                    .append(",\"race\":\"").append(escape(profile.race)).append('"')
-                    .append(",\"class\":\"").append(escape(profile.fightingClass)).append('"')
-                    .append(",\"android\":").append(
-                            com.dbzlegacy.adaptivedifficulty.progression.race.AndroidConversion
-                                    .isAndroidUpgraded(player))
-                    .append(",\"tier\":").append(profile.activeTier)
-                    .append(",\"dmzLevel\":").append(profile.progressionDmzLevel)
-                    .append(",\"paintEase\":").append(round3(profile.paintEase))
-                    .append(",\"formBoost\":").append(round3(profile.formBoost))
-                    .append(",\"formBand\":\"").append(escape(PlayerCombatProfile.formBandLabel(profile.formBoost))).append('"')
-                    .append(",\"kp\":").append(profile.kiProtectionLevel)
-                    .append(",\"inf\":").append(profile.kiInfusionLevel)
-                    .append(",\"pu\":").append(profile.potentialUnlockLevel)
-                    .append(",\"liveHp\":").append(round1(liveHp))
-                    .append(",\"flatMit\":").append(round1(flat))
-                    .append(",\"paintedAtk\":").append(round1(paintedAtk))
-                    .append(",\"cancelThr\":").append(round3(thr))
-                    .append(",\"cancelRatio\":").append(round3(cancelRatio))
-                    .append(",\"wouldCancel\":").append(wouldCancel)
-                    .append(",\"preDmg\":").append(round2(preAmount))
-                    .append(",\"cancelled\":").append(wasCancelled)
-                    .append(",\"postDmg\":").append(round2(postAmount))
-                    .append(",\"landing\":").append(round1(profile.targetLandingDamage(DifficultyConfig.get())))
-                    .append(",\"hitFracPre\":").append(round4(preAmount / liveHp))
-                    .append(",\"hitFracPost\":").append(round4(postAmount / liveHp))
-                    .append(",\"mob\":\"").append(escape(mobId)).append('"')
-                    .append(",\"unlock\":").append(unlock)
-                    .append(",\"adPainted\":").append(MobScaling.isAdPainted(mob))
-                    .append('}')
-                    .append('\n')
-                    .toString();
-            writeLine(line);
+            writeLine(hitLine(player, mob, profile, preAmount, wasCancelled, postAmount));
             WRITTEN.incrementAndGet();
         } catch (Throwable t) {
             AdaptiveDifficultyMod.LOGGER.debug("[{}] telemetry skip: {}", AdaptiveDifficultyMod.MOD_ID, t.toString());
         }
+    }
+
+    /** One hit as a JSON line (with the trailing newline). Pure: no rate limit, no file write. */
+    public static String hitLine(
+            ServerPlayer player,
+            Mob mob,
+            PlayerCombatProfile profile,
+            float preAmount,
+            boolean wasCancelled,
+            float postAmount
+    ) {
+        double paintedAtk = 0.0;
+        var atkAttr = mob.m_21051_(Attributes.f_22281_); // ATTACK_DAMAGE
+        if (atkAttr != null) {
+            paintedAtk = atkAttr.m_22115_();
+        }
+        double liveHp = Math.max(1.0, profile.liveMaxHealth);
+        double flat = profile.liveFlatMitigation;
+        double thr = PlayerCombatProfile.dmzCancelMitigationThreshold();
+        double cancelRatio = paintedAtk > 0.0 ? flat / paintedAtk : 999.0;
+        boolean wouldCancel = paintedAtk > 0.0 && flat >= paintedAtk * thr;
+        int unlock = MobScaling.unlockTierOf(mob);
+        String mobId = mob.m_6095_().toString();
+        return new StringBuilder(480)
+                .append('{')
+                .append("\"ts\":\"").append(Instant.now()).append('"')
+                .append(",\"player\":\"").append(escape(player.m_6302_())).append('"')
+                .append(",\"uuid\":\"").append(player.m_20148_()).append('"')
+                .append(",\"race\":\"").append(escape(profile.race)).append('"')
+                .append(",\"class\":\"").append(escape(profile.fightingClass)).append('"')
+                .append(",\"android\":").append(
+                        com.dbzlegacy.adaptivedifficulty.progression.race.AndroidConversion
+                                .isAndroidUpgraded(player))
+                .append(",\"tier\":").append(profile.activeTier)
+                .append(",\"dmzLevel\":").append(profile.progressionDmzLevel)
+                .append(",\"paintEase\":").append(round3(profile.paintEase))
+                .append(",\"formBoost\":").append(round3(profile.formBoost))
+                .append(",\"formBand\":\"").append(escape(PlayerCombatProfile.formBandLabel(profile.formBoost))).append('"')
+                .append(",\"kp\":").append(profile.kiProtectionLevel)
+                .append(",\"inf\":").append(profile.kiInfusionLevel)
+                .append(",\"pu\":").append(profile.potentialUnlockLevel)
+                .append(",\"liveHp\":").append(round1(liveHp))
+                .append(",\"flatMit\":").append(round1(flat))
+                .append(",\"paintedAtk\":").append(round1(paintedAtk))
+                .append(",\"cancelThr\":").append(round3(thr))
+                .append(",\"cancelRatio\":").append(round3(cancelRatio))
+                .append(",\"wouldCancel\":").append(wouldCancel)
+                .append(",\"preDmg\":").append(round2(preAmount))
+                .append(",\"cancelled\":").append(wasCancelled)
+                .append(",\"postDmg\":").append(round2(postAmount))
+                .append(",\"landing\":").append(round1(profile.targetLandingDamage(DifficultyConfig.get())))
+                .append(",\"hitFracPre\":").append(round4(preAmount / liveHp))
+                .append(",\"hitFracPost\":").append(round4(postAmount / liveHp))
+                .append(",\"mob\":\"").append(escape(mobId)).append('"')
+                .append(",\"unlock\":").append(unlock)
+                .append(",\"adPainted\":").append(MobScaling.isAdPainted(mob))
+                .append(kitFields(mob))
+                .append('}')
+                .append('\n')
+                .toString();
+    }
+
+    /**
+     * 4.8.12: the kit the mob had, read from its NBT, so kit effects can be told apart from stat paint.
+     * Additive fields after {@code adPainted}: {@code abilityTier} (the {@link DifficultyTier} name stamped by
+     * EnemyEvolution, {@code "NONE"} when unpainted), {@code duel} (the duel kit-fighter flag), {@code evolved}.
+     */
+    public static String kitFields(Mob mob) {
+        CompoundTag tag = mob == null ? new CompoundTag() : PersistentDataAccess.get(mob);
+        return ",\"abilityTier\":\"" + abilityTierName(tag.m_128461_("dmz_ad_ability_tier")) + '"'
+                + ",\"duel\":" + tag.m_128471_(EnemyEvolution.TAG_DUEL)
+                + ",\"evolved\":" + tag.m_128471_(EnemyEvolution.TAG_EVOLVED);
+    }
+
+    /** The NBT holds the tier's display name ("Mythic"); telemetry logs the enum name ("MYTHIC"). */
+    static String abilityTierName(String stamped) {
+        if (stamped == null || stamped.isBlank()) {
+            return DifficultyTier.NONE.name();
+        }
+        for (DifficultyTier t : DifficultyTier.values()) {
+            if (t.display.equalsIgnoreCase(stamped) || t.name().equalsIgnoreCase(stamped)) {
+                return t.name();
+            }
+        }
+        return DifficultyTier.NONE.name();
     }
 
     public static String statusLine() {

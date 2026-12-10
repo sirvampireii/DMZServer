@@ -1,5 +1,6 @@
 package com.dbzlegacy.adaptivedifficulty.gui.ultra;
 
+import com.dbzlegacy.adaptivedifficulty.quest.SagaSkipService;
 import com.dbzlegacy.adaptivedifficulty.gui.ProgressionGuiApi;
 import com.dbzlegacy.adaptivedifficulty.progression.shop.KiMasteryTrack;
 import com.dbzlegacy.adaptivedifficulty.progression.shop.MasteryWallet;
@@ -75,6 +76,7 @@ public final class UltraPrestigeScreens {
             case "tiers", "tier", "difficulty" -> openTiers(player);
             case "effects", "effect", "forms", "form" -> openEffects(player);
             case "custom", "perks" -> openCustom(player);
+            case "sagas", "saga_skip", "saga_skips" -> openSagaSkips(player);
             case "mastery_wallet", "mastery" -> openMasteryWallet(player);
             case "staff_edit" -> {
                 if (StaffAccess.isStaff(player)) {
@@ -263,6 +265,11 @@ public final class UltraPrestigeScreens {
         // Shown while selling, or while the player still has points to apply.
         if (cfg.masteryWallet.enabled || MasteryWallet.balance(player) > 0) {
             sections.add(new String[] {"page:mastery_wallet", "Mastery wallet"});
+        }
+        // 4.8.12: buy a saga's completion (any saga priced in saga-reset.json skipCosts); owners still see their rows.
+        if (!SagaSkipService.offers(player).isEmpty()
+                && (SagaSkipService.shopOpen() || SagaSkipService.offers(player).stream().anyMatch(o -> o.owned()))) {
+            sections.add(new String[] {"page:sagas", "Sagas"});
         }
         if (cfg.customShop.enabled && !customRows(player).isEmpty()) {
             sections.add(new String[] {"page:custom", UltraStyle.buttonText(cfg.customShop.menuLabel)});
@@ -1158,6 +1165,7 @@ public final class UltraPrestigeScreens {
             case "skill" -> "skills";
             case "tier" -> "tiers";
             case "majin", "mutant", "unmajin", "unmutant", "ultimate" -> "effects";
+            case "saga_skip" -> "sagas";
             case "custom_buy", "custom_remove" -> arg.isBlank() ? "custom" : "perk:" + arg;
             case "mastery_buy" -> "mastery_wallet";
             case "mastery_apply" -> {
@@ -1187,6 +1195,7 @@ public final class UltraPrestigeScreens {
             case "majin", "mutant" -> askFormBuy(player, "majin".equals(action), favor);
             case "unmajin", "unmutant" -> askFormRemove(player, "unmajin".equals(action), favor);
             case "ultimate" -> askUltimate(player, favor);
+            case "saga_skip" -> askSagaSkip(player, arg, favor);
             case "custom_buy" -> askCustom(player, arg, true, favor);
             case "custom_remove" -> askCustom(player, arg, false, favor);
             case "mastery_buy" -> {
@@ -1385,6 +1394,83 @@ public final class UltraPrestigeScreens {
         }
         askFinish(spec, block, "do:ultimate", "Buy for " + offer.cost + " favor", false, "effects", "Effects")
                 .send(player);
+    }
+
+    // ── Sagas (Shop > Sagas, 4.8.12) ──────────────────────────────────
+
+    /**
+     * Sagas for sale: each priced saga, its favor price and whether it is yours already. A saga you bought (or
+     * finished by playing) is a dim row; one you can buy opens its confirm page, dim with the shortfall when short.
+     */
+    private static void openSagaSkips(ServerPlayer player) {
+        Map<String, String> ph = ProgressionGuiApi.prestigePlaceholders(player);
+        int favor = PrestigePointsSystem.getPoints(player);
+        UltraScreenSpec spec = sub("sagas")
+                .lineGap(2)
+                .bodyPad(4);
+        paintFavorBalance(spec, ph);
+        spec.line(UltraStyle.LABEL + "Buy a saga's completion. It stays completed for good, through prestige and"
+                + " every reset.");
+        spec.line(UltraStyle.dim("You get the completion, not the quests' rewards."));
+        List<SagaSkipService.Offer> offers = SagaSkipService.offers(player);
+        if (!SagaSkipService.shopOpen()) {
+            spec.line(UltraStyle.danger("Saga completions are not for sale right now."));
+        }
+        if (offers.isEmpty()) {
+            spec.line(UltraStyle.dim("No sagas are for sale right now."));
+        }
+        spec.buttonsAfterLines();
+        for (SagaSkipService.Offer o : offers) {
+            String name = UltraCharacterScreens.sagaName(o.name());
+            if (o.owned()) {
+                spec.button("page:sagas", UltraStyle.dim(UltraStyle.buttonText(name + " - Bought")), UltraStyle.STYLE_DIM)
+                        .rowGap();
+            } else if (o.completed()) {
+                spec.button("page:sagas", UltraStyle.dim(UltraStyle.buttonText(name + " - Done")), UltraStyle.STYLE_DIM)
+                        .rowGap();
+            } else if (SagaSkipService.shopOpen() && o.cost() > 0) {
+                String raw = sagaBuyCaption(name, o.cost());
+                String label = favor < o.cost()
+                        ? UltraStyle.dim(shortfallCaption(raw, o.cost() - favor))
+                        : UltraStyle.confirm(raw);
+                spec.button("page:ask:saga_skip:" + o.id(), label,
+                                favor < o.cost() ? UltraStyle.STYLE_DIM : UltraStyle.STYLE_CONFIRM)
+                        .rowGap();
+            }
+        }
+        spec.back();
+        spec.send(player);
+    }
+
+    /** {@code Buy Classic Saga - 2 favor}, shortened until it fits so the price is never cut off. */
+    static String sagaBuyCaption(String name, int cost) {
+        String price = cost + " favor";
+        String shortName = name.replaceAll("(?i)\s+saga$", "").trim();
+        for (String c : new String[] {"Buy " + name + " - " + price, "Buy " + shortName + " - " + price,
+                shortName + " - " + price}) {
+            if (UltraStyle.fitsButton(c)) {
+                return c;
+            }
+        }
+        return UltraStyle.buttonText("Buy " + shortName);
+    }
+
+    /** Confirm a saga completion: what you get, cost, favor before and after, and every reason it can't run. */
+    private static void askSagaSkip(ServerPlayer player, String sagaId, int favor) {
+        SagaSkipService.Offer o = SagaSkipService.offer(player, sagaId);
+        if (o == null) {
+            openSagaSkips(player);
+            return;
+        }
+        String name = UltraCharacterScreens.sagaName(o.name());
+        UltraScreenSpec spec = askSpec("saga_skip:" + o.id(), "Buy " + name)
+                .labelValue("You get", name + " completed")
+                .labelValue("Cost", o.cost() + " favor")
+                .labelValue("Favor", favor + " -> " + Math.max(0, favor - o.cost()))
+                .line(UltraStyle.LABEL + "It stays completed through prestige and every reset, and can't be reset.")
+                .line(UltraStyle.danger("You don't get the quests' rewards, and the favor is not refunded."));
+        askFinish(spec, o.block(favor, SagaSkipService.shopOpen()), "do:saga_skip:" + o.id(),
+                "Buy for " + o.cost() + " favor", false, "sagas", "Sagas").send(player);
     }
 
     private static void askCustom(ServerPlayer player, String rawId, boolean buy, int favor) {

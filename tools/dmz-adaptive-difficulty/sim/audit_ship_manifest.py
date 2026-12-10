@@ -6847,7 +6847,7 @@ def main() -> int:
     check("pack calls shrink with tier and stop at the off tier; frenzy follows the same cap",
           "return 0;" in kd_pack and "Math.min(Math.max(0, cfg.adaptiveAiPackCallMaxAllies), basePackSize(tier))" in kd_pack
           and "if (pack > 0) {" in kd_ai and "frenzyAllies(mob, level, Math.min(10.0, scan), packSize(tier));" in kd_ai
-          and "if (maxAllies <= 0) {" in kd_ai)
+          and "if (maxAllies <= 0 || EnemyEvolution.isDuelMob(mob)) {" in kd_ai)
     check("duel kit: one action per beat, cycled by range, kitCooldownScale cadence",
           "duelKit(mob, target, tier, tag, age, dist);" in kd_evo
           and 'DUEL_CLOSE = {"combo", "slam", "dodge", "retreat"}' in kd_evo
@@ -6911,6 +6911,206 @@ def main() -> int:
     check("sim: low-tier or unscaled hits, counter off, or Iron's absent: nothing stripped",
           _strip(True, "ADVANCED") == () and _strip(False, "ZENITH") == ()
           and _strip(True, "ZENITH", enabled=False) == () and _strip(True, "ZENITH", irons=False) == ())
+
+    print("\n--- § lm 4.8.12: duel endermen + skeletons, kit telemetry ---")
+    d12_evo = kd_evo
+    d12_ender = _after(d12_evo, "private static void endermanTick(").split("\n    }\n", 1)[0]
+    d12_skel = _after(d12_evo, "private static void skeletonTick(").split("\n    }\n", 1)[0]
+    d12_zomb = _after(d12_evo, "private static void zombieTick(").split("\n    }\n", 1)[0]
+    d12_act = _after(d12_evo, "private static boolean duelAction(").split("\n    }\n", 1)[0]
+    d12_kit = _after(d12_evo, "    private static void duelKit(Mob mob, LivingEntity target, DifficultyTier tier, CompoundTag tag, long age,").split("\n    }\n", 1)[0]
+    d12_repl = _after(d12_evo, "public static boolean tryReplaceProjectile(").split("\n    }\n", 1)[0]
+    d12_route = _after(d12_evo, "private static boolean routeDuel(").split("\n    }\n", 1)[0]
+    d12_tel = read(SRC / "telemetry/BalanceTelemetry.java")
+    d12_line = _after(d12_tel, "public static String hitLine(").split("\n    }\n", 1)[0]
+    d12_log = _after(d12_tel, "public static void logIncomingHit(").split("\n    }\n", 1)[0]
+    d12_coord = _after(kd_ai, "private static void coordinate(").split("\n    }\n", 1)[0]
+    d12_frenzy = _after(kd_ai, "private static void frenzyAllies(").split("\n    }\n", 1)[0]
+    d12_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4812Duel.java")
+    d12_ui = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("manifest lm-4812-duel-ender-skeleton-telemetry row (4.8.12)",
+          "| lm-4812-duel-ender-skeleton-telemetry | 4.8.12." in manifest)
+    check("4.8.12 A1: enderman, skeleton and zombie kits route to the duel kit through routeDuel (kit-fighter tier,"
+          " no new config key)",
+          "if (routeDuel(tag, tier)) {" in d12_ender and "enderDuelKit(ender, player, tier, tag, age, dist);" in d12_ender
+          and "if (routeDuel(tag, tier)) {" in d12_skel and "rangedDuelKit(mob, target, tier, tag, age, dist);" in d12_skel
+          and d12_skel.index("if (routeDuel(tag, tier)) {") < d12_skel.index("if (!skeletonKiReady(mob, tag, age, tier)) {")
+          and "if (routeDuel(tag, tier)) {" in d12_zomb and "duelKit(mob, target, tier, tag, age, dist);" in d12_zomb
+          and has(d12_evo, "return DifficultyTier.parse(DifficultyConfig.get().adaptiveAiKitFighterTier, DifficultyTier.MYTHIC);")
+          and "isDuelTier(tier)" in d12_route and "TAG_DUEL" in d12_route)
+    check("4.8.12 A1: enderman bands keep its identity (blink dodge, flare as a mid/far beat) and ranged bands keep range"
+          " (stepblast, laser/barrage, charged finisher)",
+          'ENDER_DUEL_CLOSE = {"combo", "slam", "blink"}' in d12_evo
+          and 'ENDER_DUEL_MID = {"blast", "flare", "blink"}' in d12_evo
+          and 'ENDER_DUEL_FAR = {"laser", "wave", "flare"}' in d12_evo
+          and 'RANGED_DUEL_CLOSE = {"stepblast", "reposition"}' in d12_evo
+          and 'RANGED_DUEL_MID = {"laser", "barrage", "reposition"}' in d12_evo
+          and 'RANGED_DUEL_FAR = {"charged", "wave", "laser"}' in d12_evo
+          and "teleportNear(mob, target, dist < 10.0 ? 3.5 : 2.5);" in d12_act
+          and "if (dist >= 14.0 ||" in d12_act and "solarFlare(level, mob, 10.0);" in d12_act
+          and "KiAttackHelper.fireKiBeam(mob, target, tier, true)" in d12_act)
+    check("4.8.12 A1: one action per beat (18, 14 from Omega), every cooldown through kitCd, new actions included",
+          'age - tag.m_128454_("dmz_ad_kit_act") < beat' in d12_kit
+          and "long beat = kitCd(mob, power >= DifficultyTier.OMEGA.ordinalPower() ? 14 : 18);" in d12_kit
+          and "long cd = kitCd(mob, switch (act) {" in d12_act
+          and all(f'case "{a}" -> ' in d12_act for a in ("blink", "flare", "stepblast", "reposition", "barrage", "charged")))
+    check("4.8.12 A1: ranged ki beats share the skeleton ki-shot gap and mark it; a duel skeleton's arrow is always eaten",
+          "if (ranged && kiAct && !skeletonKiReady(mob, tag, age, tier)) {" in d12_act
+          and "markSkeletonKiShot(tag, age, null);" in d12_act
+          and d12_repl.index("if (!skeletonKiReady(shooter, tag, age, tier)) {")
+          < d12_repl.index("if (isDuelTier(tier) && tag.m_128471_(TAG_DUEL) && DifficultyConfig.get().enableEnemyEvolution) {")
+          and has(_after(d12_repl, "DifficultyConfig.get().enableEnemyEvolution) {").split("}", 1)[0], "return true;"))
+    check("4.8.12 A2: below the kit-fighter tier the enderman and skeleton kits are the 4.8.11 code (flare/TP branch,"
+          " skeleton gap + close/mid/far ladders)",
+          has(d12_ender, '} else if (tier.ordinalPower() >= DifficultyTier.ENHANCED.ordinalPower()',
+              'age - tag.m_128454_("dmz_ad_flare") >= kitCd(ender, 90)', "solarFlare(level, ender, 10.0);",
+              "teleportNear(ender, player, dist < 10.0f ? 3.5 : 2.5);")
+          and "if (!skeletonKiReady(mob, tag, age, tier)) {" in d12_skel
+          and 'markSkeletonKiShot(tag, age, "dmz_ad_ki_charged");' in d12_skel
+          and 'markSkeletonKiShot(tag, age, "dmz_ad_ki_barrage");' in d12_skel)
+    check("4.8.12 A3: duel mobs stay solo: never call, answer or get frenzy-buffed by a pack",
+          "int pack = EnemyEvolution.isDuelMob(mob) ? 0 : packSize(tier);" in kd_ai
+          and "if (EnemyEvolution.isDuelMob(ally)) {" in d12_coord
+          and "EnemyEvolution.isDuelMob(ally)" in d12_frenzy
+          and "public static boolean isDuelMob(LivingEntity entity) {" in d12_evo)
+    check("4.8.12 A5: kit cosmetics stay stripped (markEvolved still strips; no nameplate or glow set by the duel code)",
+          "stripKitCosmeticIfPresent(mob);" in d12_evo and "m_20340_(true)" not in d12_evo
+          and "m_6593_(Component" not in d12_act)
+    check("4.8.12 B1: the hit line gains abilityTier, duel, evolved after adPainted (additive), built by hitLine",
+          has(d12_line, '.append(",\\"adPainted\\":").append(MobScaling.isAdPainted(mob))', ".append(kitFields(mob))")
+          and d12_line.index(".append(kitFields(mob))") > d12_line.index('"adPainted')
+          and '",\\"abilityTier\\":\\""' in d12_tel and '",\\"duel\\":"' in d12_tel and '",\\"evolved\\":"' in d12_tel
+          and "tag.m_128471_(EnemyEvolution.TAG_DUEL)" in d12_tel and "tag.m_128471_(EnemyEvolution.TAG_EVOLVED)" in d12_tel
+          and "return DifficultyTier.NONE.name();" in d12_tel)
+    check("4.8.12 B2: logging path and rate cap unchanged (logIncomingHit -> hitLine -> writeLine; only DifficultyEvents calls"
+          " it; MobScaling has no telemetry)",
+          "if (!allowRate(player)) {" in d12_log and "writeLine(hitLine(player, mob, profile, preAmount, wasCancelled, postAmount));" in d12_log
+          and "cfg.balanceTelemetryMaxPerSecond" in d12_tel
+          and "BalanceTelemetry" not in read(SRC / "scaling/MobScaling.java")
+          and sum(read(f).count("BalanceTelemetry.logIncomingHit(") for f in SRC.rglob("*.java")) == 1)
+    check("4.8.12: changelog 4.8.12 carries 4812-duel-endermen-skeletons",
+          "4812-duel-endermen-skeletons" in a87_ids.get("4.8.12", set()))
+    check("4.8.12: probe V4812Duel (set v4812, also in the full run) checks routing, beats, solo and the hit line",
+          '"v4812".equals(set)' in d12_ui and "V4812Duel.run(" in d12_ui
+          and all(k in d12_probe for k in ('"ROUTE"', '"BEAT"', '"SOLO"', '"TEL"')))
+    _ender = ["combo", "slam", "blink"]
+    _ranged_mid = ["laser", "barrage", "reposition"]
+    check("sim: enderman close duel cycles combo, slam, blink; a ranged mid beat with laser on cooldown fires barrage",
+          _rotation(_ender, 3) == _ender and _rotation(_ranged_mid, 1, cds={"laser"}) == ["barrage"])
+
+    print("\n--- § lm 4.8.12 C: saga skip, saga reset menu coins ---")
+    c12_skip = read(SRC / "quest/SagaSkipService.java")
+    c12_rs = read(SRC / "quest/SagaResetService.java")
+    c12_rc = read(SRC / "quest/SagaResetConfig.java")
+    c12_coin = read(SRC / "currency/AncientCoinEconomy.java")
+    c12_ps = read(SRC / "gui/ultra/UltraPrestigeScreens.java")
+    c12_cs = read(SRC / "gui/ultra/UltraCharacterScreens.java")
+    c12_api = read(SRC / "gui/ProgressionGuiApi.java")
+    c12_mix = read(SRC / "mixin/StatsDataGuardsMixin.java")
+    c12_ev = read(SRC / "event/DifficultyEvents.java")
+    c12_tree = read(SRC / "command/PrestigeAdminCommandTree.java")
+    c12_buy = _after(c12_skip, "public static String buy(ServerPlayer player, String sagaId) {").split("\n    }\n", 1)[0]
+    c12_block = _after(c12_skip, "public String block(int favor, boolean onSale) {").split("\n        }\n", 1)[0]
+    c12_complete = _after(c12_skip, "private static int complete(").split("\n    }\n", 1)[0]
+    c12_reset = _after(c12_rs, "public static String reset(ServerPlayer player, String sagaId) {").split("\n    }\n", 1)[0]
+    c12_admin = _after(c12_rs, "public static AdminResult adminReset(ServerPlayer player, Saga saga) {").split("\n    }\n", 1)[0]
+    c12_offers = _after(c12_rs, "public static List<Offer> offers(ServerPlayer player) {").split("\n    }\n", 1)[0]
+    c12_conf = _after(c12_cs, "private static void openSagaConfirm(ServerPlayer player, String sagaId) {").split("\n    }\n", 1)[0]
+    c12_fmt = _after(c12_coin, "public static String format(long copper) {").split("\n    }\n", 1)[0]
+    c12_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4812Saga.java")
+    c12_ui = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("manifest lm-4812-saga-skip-reset-coins row (4.8.12 Part C)",
+          "| lm-4812-saga-skip-reset-coins | 4.8.12 (Part C)." in manifest)
+    check("C1: skip prices are saga-reset.json skipCosts by saga id (Classic 2 favor, owner pick); unlisted is not for sale",
+          'costs.put("classic_saga", 2L);' in c12_rc and "public Map<String, Long> skipCosts = defaultSkipCosts();" in c12_rc
+          and "public boolean skipEnabled = true;" in c12_rc and "if (cost == null || cost < 1L) {" in c12_rc
+          and "classic_saga" not in c12_skip and "QuestRegistry.getAllSagas()" in c12_skip)
+    check("C2: Shop > Sagas page, ask:saga_skip confirm (You get / Cost / Favor, no rewards), do:saga_skip -> buy",
+          'case "sagas", "saga_skip", "saga_skips" -> openSagaSkips(player);' in c12_ps
+          and '"page:ask:saga_skip:" + o.id()' in c12_ps and 'case "saga_skip" -> askSagaSkip(player, arg, favor);' in c12_ps
+          and 'case "saga_skip" -> "sagas";' in c12_ps and '"do:saga_skip:" + o.id()' in c12_ps
+          and 'labelValue("You get"' in _after(c12_ps, "private static void askSagaSkip(")
+          and "rewards" in _after(c12_ps, "private static void askSagaSkip(").split("\n    }\n", 1)[0]
+          and "SagaSkipService.buy(player, arg)" in c12_api)
+    check("C3: gate order owned -> completed -> off sale -> party -> favor; refused before any charge",
+          c12_block.index("if (owned)") < c12_block.index("if (completed)") < c12_block.index("if (!onSale")
+          < c12_block.index("if (party)") < c12_block.index("if (favor < cost)")
+          and c12_buy.index("offer.block(favor, shopOpen())") < c12_buy.index("PrestigePointsSystem.trySpend(")
+          and "PrestigePointsSystem.notEnoughFavor(cost, favor)" in c12_block)
+    check("C4: grant = completeQuest + claimAllRewardSlots per Saga.getQuests() key (no rewards), unlock, sync; flag in the"
+          " character shop bag",
+          "PlayerQuestData.sagaQuestKey(id, quest.getId())" in c12_complete and "data.completeQuest(key);" in c12_complete
+          and "data.claimAllRewardSlots(key, slots);" in c12_complete and "data.setSagaUnlocked(id, false);" in c12_complete
+          and "QuestService.syncQuestState(player);" in c12_complete
+          and 'FLAG_PREFIX = "pp_saga_"' in c12_skip and "ProgressionData.storedPutBool(player, flagKey(id), true);" in c12_buy)
+    c12_new = _after(c12_complete, "if (!data.isQuestCompleted(key)) {").split("\n                    }\n", 1)[0]
+    check("C-4a: reward slots are claimed only for quests the grant completes (a hand-played quest keeps its rewards)",
+          "data.completeQuest(key);" in c12_new and "data.claimAllRewardSlots(key, slots);" in c12_new
+          and c12_complete.count("claimAllRewardSlots(") == 1)
+    check("C-4a: changelog 4.8.12 carries 4812-saga-skip-keeps-rewards",
+          "4812-saga-skip-keeps-rewards" in a87_ids.get("4.8.12", set()))
+    check("C5a: the menu reset and staff adminReset refuse a bought saga before any charge or wipe",
+          c12_reset.index("SagaSkipService.isPurchased(player, id)") < c12_reset.index("AncientCoinEconomy.charge(")
+          and c12_admin.index("SagaSkipService.isPurchased(player, id)") < c12_admin.index("data.resetSaga(id);"))
+    check("C5b: every DMZ wipe (resetPlayerProgress RETURN) and login re-apply bought sagas",
+          "SagaSkipService.reapply(player);" in _after(c12_mix, "private void lm$syncOverhaulPrestigeAfterReset(").split("\n    }\n", 1)[0]
+          and "SagaSkipService.reapply(player);" in _after(c12_ev, "public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {"))
+    check("C6: the reset menu lists only completed sagas without a purchase; lookups use allOffers",
+          "offer.status() == Status.COMPLETED && !SagaSkipService.isPurchased(player, offer.id())" in c12_offers
+          and "for (Offer offer : allOffers(player)) {" in _after(c12_rs, "public static Offer findOffer("))
+    check("C7: staff /lm admin prestige saga <player> <saga> give|take (no favor)",
+          'Commands.m_82127_("saga")' in c12_tree and "AdminSystemsCommands.prestigeSaga(" in c12_tree
+          and "public static String adminGive(" in c12_skip and "public static String adminTake(" in c12_skip)
+    check("C9: costText is formatExactCost; the charge is the normalized price; reset rows show the price; confirm shows"
+          " the shortfall + earn link and no Confirm; reset's shortfall is missingText",
+          "return AncientCoinEconomy.formatExactCost(copper);" in c12_rs
+          and "return AncientCoinEconomy.normalizeCost(costFor(player, sagaId));" in c12_rc
+          and "SagaResetConfig.get().chargeFor(player, id)" in c12_reset and "return AncientCoinEconomy.missingText(player, cost);" in c12_reset
+          and "return AncientCoinEconomy.compactCost(cost);" in c12_rs and "offer.rowDetail()" in c12_cs
+          and "notEnoughCoinsLine(player, offer.cost())" in c12_conf and "spec.offerGetMore(UltraStyle.Shortfall.COINS, null);" in c12_conf
+          and "if (ready && short_ == null) {" in c12_conf and "NOT_ENOUGH" not in c12_rs)
+    check("C10: format() never prints a whole amount as raw copper (single type only within 128 or Netherite; else exact"
+          " breakdown)",
+          "(n <= MAX_COINS_PER_TYPE || kind == CoinKind.NETHERITE)" in c12_fmt and 'return copper + "× Copper";' not in c12_fmt
+          and "for (CoinKind k : CoinKind.highToLow()) {" in c12_fmt)
+    check("C: changelog 4.8.12 carries 4812-saga-skip and 4812-saga-reset-prices",
+          {"4812-saga-skip", "4812-saga-reset-prices"} <= a87_ids.get("4.8.12", set()))
+    check("C: probe V4812Saga (sets v4812, v4812saga; full run without the stats wipe)",
+          '"v4812saga".equals(set)' in c12_ui and "V4812Saga.run(player, this::note, false);" in c12_ui
+          and all(k in c12_probe for k in ('"GATE"', '"BUY"', '"PROTECT"', '"MENU"', '"COINS"')))
+
+    print("\n--- § lm 4.8.12 D: dropped taps, click during the page-open slide ---")
+    d12d_ga = read(SRC / "gui/ultra/UltraGuiActions.java")
+    d12d_disp = _after(d12d_ga, "public static void dispatch(ServerPlayer player, String screenId, String actionId, String argsJson) {").split("String screen = q.screen()", 1)[0]
+    d12d_drop = _after(d12d_ga, "private static void dropped(").split("\n    }\n", 1)[0]
+    d12d_pkt = read(SRC / "net/gui/GuiActionPacket.java")
+    d12d_net = _after(read(SRC / "net/gui/LmNativeNetwork.java"), "public static void sendAction(").split("\n    }\n", 1)[0]
+    d12d_nms = read(SRC / "client/NativeMenuScreen.java")
+    d12d_click = _after(d12d_nms, "public boolean m_6375_(double mouseX, double mouseY, int button) {")[:600]
+    d12d_slide = read(SRC / "client/MenuSlide.java")
+    check("manifest lm-4812-tap-dropped-slide row (4.8.12 Part D)", "| lm-4812-tap-dropped-slide | 4.8.12 (Part D;" in manifest)
+    check("D1: every dispatch guard goes through dropped() (log with reason, screenId, rawActionId; the player told"
+          " DROPPED_LINE, the same text as the dispatchOnMain catch)",
+          d12d_disp.count("dropped(") == 3 and 'dropped(null, "null player"' in d12d_disp
+          and "rawActionId={}" in d12d_drop and "UltraGuiFeedback.tapError(player, DROPPED_LINE);" in d12d_drop
+          and "if (player != null) {" in d12d_drop
+          and "UltraStyle.dangerLine(UltraGuiActions.DROPPED_LINE)" in d12d_pkt
+          and 'DROPPED_LINE = "Something went wrong. Try again, or ask staff if it keeps happening.";' in d12d_ga)
+    check("D2: a click takes the page-open slide off like hover (MenuSlide.offset before toDesignY); transition math"
+          " unchanged",
+          "double y = toDesignY(mouseY - MenuSlide.offset(System.nanoTime() - openedNs, lite));" in d12d_click
+          and "int my = (int) Math.floor(toDesignY(mouseY - dy));" in d12d_nms
+          and "drawMenu(g, mouseX, mouseY, partialTick, t, SLIDE_PX * (1f - t), true, dt, now);" in d12d_nms
+          and "return MenuSlide.progress(now - openedNs, lite);" in d12d_nms
+          and "TRANSITION_NS = 160_000_000L;" in d12d_slide and "SLIDE_PX = 6f;" in d12d_slide
+          and "return 1f - (1f - t) * (1f - t);" in d12d_slide and "import net.minecraft" not in d12d_slide)
+    check("D3: sendAction logs an error with screenId and actionId when the channel is missing",
+          "if (channel == null) {" in d12d_net and "LOGGER.error(" in d12d_net and "screenId={} actionId={}" in d12d_net)
+    check("D: changelog 4.8.12 carries 4812-dropped-tap-message and 4812-tap-during-open",
+          {"4812-dropped-tap-message", "4812-tap-during-open"} <= a87_ids.get("4.8.12", set()))
+    d12d_ui = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("D: probe V4812Tap (sets v4812, v4812tap, and the full run)",
+          '"v4812tap".equals(set)' in d12d_ui and d12d_ui.count("V4812Tap.run(player, this::note);") >= 3)
 
     print("\n--- § vipers call ---")
     vc_mix = read(SRC / "mixin/simplymore/VipersCallUnendingVenomMixin.java")

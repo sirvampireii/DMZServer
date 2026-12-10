@@ -2,6 +2,82 @@
   "_comment": "LM in-game changelog (4.8.7+; 4.7.0 to 4.8.4 backfilled from git history in 4.8.11). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
   "entries": [
     {
+      "id": "4812-saga-skip-keeps-rewards",
+      "version": "4.8.12",
+      "date": "2026-12-10",
+      "title": "Buying a saga keeps rewards you already earned",
+      "category": "Prestige",
+      "clientUpdate": true,
+      "order": 6,
+      "points": [
+        "Quests you finished by playing keep their unclaimed rewards when you buy that saga. Only the quests you skip have none."
+      ]
+    },
+    {
+      "id": "4812-dropped-tap-message",
+      "version": "4.8.12",
+      "date": "2026-12-10",
+      "title": "A menu tap that fails now says so",
+      "category": "Fixes",
+      "clientUpdate": true,
+      "order": 4,
+      "points": [
+        "If the server can't run a button you tapped, you see a short error instead of nothing, so you know to try again."
+      ]
+    },
+    {
+      "id": "4812-tap-during-open",
+      "version": "4.8.12",
+      "date": "2026-12-10",
+      "title": "Buttons work right as a menu page opens",
+      "category": "Fixes",
+      "clientUpdate": true,
+      "order": 5,
+      "points": [
+        "Tapping a button while its page is still sliding in now presses that button, like Confirm on the saga reset page."
+      ]
+    },
+    {
+      "id": "4812-saga-skip",
+      "version": "4.8.12",
+      "date": "2026-12-10",
+      "title": "Buy the Classic Saga with favor",
+      "category": "Prestige",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "The Prestige Shop has a Sagas page: buy the Classic Saga's completion for 2 favor.",
+        "It stays completed through prestige and every reset. You don't get the quests' rewards."
+      ]
+    },
+    {
+      "id": "4812-saga-reset-prices",
+      "version": "4.8.12",
+      "date": "2026-12-10",
+      "title": "Saga reset shows finished sagas and clear prices",
+      "category": "Character",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "Reset a saga lists only the sagas you finished, each with its price on the button.",
+        "Prices read like 16x Netherite Ancient. If you're short, the confirm page says by how much and where to get coins."
+      ]
+    },
+    {
+      "id": "4812-duel-endermen-skeletons",
+      "version": "4.8.12",
+      "date": "2026-12-10",
+      "title": "Mythic endermen and skeletons fight you one on one",
+      "category": "Difficulty",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "From Mythic tier up, endermen and skeletons duel you one move at a time, like high-tier zombies.",
+        "Endermen blink and slam up close and use Solar Flare. Skeletons step back to blast and end with a charged beam.",
+        "Duel mobs fight alone and never call for help."
+      ]
+    },
+    {
       "id": "4811-board-tp-preview",
       "version": "4.8.11",
       "date": "2026-12-09",

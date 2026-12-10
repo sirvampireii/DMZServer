@@ -24,21 +24,22 @@ public final class UltraGuiActions {
     public static final String NO_ACTION = "nav:none";
     private UltraGuiActions() {}
 
+    /**
+     * 4.8.12 (D): what a player sees when the server drops their tap - the same line as the dispatchOnMain catch
+     * (GuiActionPacket), so a dropped tap is never silent.
+     */
+    public static final String DROPPED_LINE = "Something went wrong. Try again, or ask staff if it keeps happening.";
+
+    /** 4.8.12 (D): the last dropped tap, "reason|screenId|rawActionId" (probe and log aid). */
+    public static volatile String lastDropped = "";
+
     public static void dispatch(ServerPlayer player, String screenId, String actionId, String argsJson) {
         if (player == null) {
-            AdaptiveDifficultyMod.LOGGER.warn(
-                    "[{}] Ultra action dropped: null player screenId={} actionId={}",
-                    AdaptiveDifficultyMod.MOD_ID,
-                    screenId,
-                    actionId);
+            dropped(null, "null player", screenId, actionId, argsJson);
             return;
         }
         if (actionId == null || actionId.isBlank()) {
-            AdaptiveDifficultyMod.LOGGER.warn(
-                    "[{}] Ultra action missing actionId screenId={} args={}",
-                    AdaptiveDifficultyMod.MOD_ID,
-                    screenId,
-                    argsJson);
+            dropped(player, "missing actionId", screenId, actionId, argsJson);
             return;
         }
 
@@ -48,11 +49,7 @@ public final class UltraGuiActions {
         }
         Qualified q = qualify(screenId, actionId, args);
         if (q == null) {
-            AdaptiveDifficultyMod.LOGGER.warn(
-                    "[{}] Ultra qualify returned null screenId={} actionId={}",
-                    AdaptiveDifficultyMod.MOD_ID,
-                    screenId,
-                    actionId);
+            dropped(player, "qualify returned null", screenId, actionId, argsJson);
             return;
         }
         String screen = q.screen() == null ? "hub" : q.screen();
@@ -870,6 +867,25 @@ public final class UltraGuiActions {
      * Bare hub tile names ({@code character} -> {@code open:character}) still work when the
      * resolved screen is hub.
      */
+    /**
+     * 4.8.12 (D): a tap the dispatcher can't run. Logged with the raw action id and screen id so it is diagnosable,
+     * and the player (when there is one) gets {@link #DROPPED_LINE} instead of nothing.
+     */
+    private static void dropped(ServerPlayer player, String reason, String screenId, String rawActionId, String argsJson) {
+        AdaptiveDifficultyMod.LOGGER.warn(
+                "[{}] Ultra action dropped ({}): screenId={} rawActionId={} args={} player={}",
+                AdaptiveDifficultyMod.MOD_ID,
+                reason,
+                screenId,
+                rawActionId,
+                argsJson,
+                player == null ? "null" : player.m_7755_().getString());
+        lastDropped = reason + "|" + screenId + "|" + rawActionId;
+        if (player != null) {
+            UltraGuiFeedback.tapError(player, DROPPED_LINE);
+        }
+    }
+
     static Qualified qualify(String screenId, String actionId, JsonObject args) {
         String action = actionId == null ? "" : actionId.trim();
         String screen = "";
@@ -965,6 +981,7 @@ public final class UltraGuiActions {
                         "ultimate", "buy_ultimate", "unultimate", "unbuy_ultimate",
                         "remove_ultimate",
                         "godki", "buy_godki", "godki_enhancement" -> "effects";
+                case "saga_skip", "buy_saga" -> "sagas";
                 default -> homePage(screen);
             };
             case "progression" -> switch (parts.action == null ? "" : parts.action) {

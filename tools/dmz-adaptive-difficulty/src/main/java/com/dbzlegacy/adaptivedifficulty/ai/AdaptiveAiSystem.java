@@ -3,6 +3,7 @@ package com.dbzlegacy.adaptivedifficulty.ai;
 import com.dbzlegacy.adaptivedifficulty.calc.DmzProgression;
 import com.dbzlegacy.adaptivedifficulty.config.DifficultyConfig;
 import com.dbzlegacy.adaptivedifficulty.elite.EliteSystem;
+import com.dbzlegacy.adaptivedifficulty.evolution.EnemyEvolution;
 import com.dbzlegacy.adaptivedifficulty.scaling.HostileMobs;
 import com.dbzlegacy.adaptivedifficulty.scaling.MobScaling;
 import com.dbzlegacy.adaptivedifficulty.tick.CombatIndex;
@@ -166,7 +167,8 @@ public final class AdaptiveAiSystem {
 
         // Master+: rare pack call via combat-index peers (no world scan)
         if (tier.ordinalPower() >= DifficultyTier.MASTER.ordinalPower()) {
-            int pack = packSize(tier);
+            // 4.8.12: a duel kit-fighter (any duel kit: melee, enderman, ranged) never calls a pack.
+            int pack = EnemyEvolution.isDuelMob(mob) ? 0 : packSize(tier);
             if (pack > 0) {
                 coordinate(mob, level, Math.min(12.0, scan), pack);
             }
@@ -483,6 +485,9 @@ public final class AdaptiveAiSystem {
             if (!allyTag.m_128471_(MobScaling.TAG_SCALED) && !allyTag.m_128471_(EliteSystem.TAG_ELITE)) {
                 return;
             }
+            if (EnemyEvolution.isDuelMob(ally)) {
+                return; // 4.8.12: duel kit-fighters stay solo - they never answer a pack call
+            }
             ally.m_6710_(target);
             CombatIndex.mark(ally, now);
             shared.incrementAndGet();
@@ -500,14 +505,14 @@ public final class AdaptiveAiSystem {
         mob.m_7292_(new MobEffectInstance(MobEffects.f_19596_, 80, 1, false, false));
         mob.m_7292_(new MobEffectInstance(MobEffects.f_19600_, 80, 0, false, false));
         buffed.incrementAndGet();
-        if (maxAllies <= 0) {
-            return; // duel tiers: the frenzy buffs only this mob
+        if (maxAllies <= 0 || EnemyEvolution.isDuelMob(mob)) {
+            return; // duel tiers and duel kit-fighters: the frenzy buffs only this mob
         }
         CombatIndex.forEachNear(mob, Math.min(10.0, radius), maxAllies + 4, ally -> {
             if (buffed.get() >= 1 + maxAllies) {
                 return;
             }
-            if (!PersistentDataAccess.flag(ally, MobScaling.TAG_SCALED)) {
+            if (!PersistentDataAccess.flag(ally, MobScaling.TAG_SCALED) || EnemyEvolution.isDuelMob(ally)) {
                 return;
             }
             ally.m_7292_(new MobEffectInstance(MobEffects.f_19596_, 80, 1, false, false));

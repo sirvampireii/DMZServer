@@ -1,0 +1,48 @@
+staff=true
+V4812 DUEL SETUP enemy evolution on, kit-fighter tier: PASS | enableEnemyEvolution=true kitFighter=MYTHIC
+V4812 DUEL ROUTE a Mythic enderman fights as a duel kit-fighter (flag set, tier Mythic): PASS | duel=true tier=Mythic
+V4812 DUEL BEAT enderman close band: combo, slam, blink (a teleport), one action per 18-tick beat: PASS | beats combo, (5 ticks later) '', slam, blink
+V4812 DUEL BEAT enderman mid band: ki blast, Solar Flare and blink cycle; flare is a beat, never every beat: PASS | blast, flare, blink, blast, blink, blast
+V4812 DUEL BEAT enderman far band: ki laser and ki wave; flare is out of reach at 18 blocks: PASS | laser, wave, , laser
+V4812 DUEL ROUTE an Eternal enderman keeps its 4.8.11 kit (Solar Flare at 7 blocks, no duel flag or duel keys): PASS | duel=false flare=1000 duelKeys=[]
+V4812 DUEL ROUTE the duel flag clears when the mob's tier falls below the kit-fighter tier: PASS | after an Eternal tick
+V4812 DUEL ROUTE a Mythic skeleton fights as a duel kit-fighter: PASS | duel=true
+V4812 DUEL BEAT skeleton close band: step back + ki blast, then reposition while the ki gap (32 at Mythic) runs: PASS | stepblast, reposition, stepblast, reposition | ki shots at [1000, 1036]
+V4812 DUEL BEAT skeleton mid band: ki laser or barrage, reposition between shots: PASS | laser, reposition, barrage
+V4812 DUEL BEAT skeleton far band opens with the charged-beam finisher: PASS | charged
+V4812 DUEL BEAT a duel skeleton's arrow is eaten with no extra ki shot (and inside the ki gap too): PASS | eaten=true noExtraShot=true inGap=true
+V4812 DUEL ROUTE an Eternal skeleton keeps its 4.8.11 kit (no duel flag or duel keys): PASS | duel=false duelKeys=[]
+V4812 DUEL SOLO duel mobs are solo: Mythic enderman and skeleton, and an idle Mythic skeleton not yet ticked: PASS | ender=true skel=true idle=true
+V4812 DUEL SOLO not duel mobs: an Eternal enderman and skeleton, a Mythic blaze (no duel kit), a plain zombie: PASS | enderLow=false skelLow=false blaze=false zombie=false
+V4812 DUEL TEL a Mythic duel mob's hit line: abilityTier MYTHIC, duel true, evolved true: PASS | abilityTier=MYTHIC duel=true evolved=true mob=entity.minecraft.enderman
+V4812 DUEL TEL a sub-Mythic mob's hit line: its band tier (ETERNAL), duel false: PASS | abilityTier=ETERNAL duel=false evolved=true mob=entity.minecraft.enderman
+V4812 DUEL TEL an unpainted mob's hit line: abilityTier NONE, duel false, evolved false: PASS | abilityTier=NONE duel=false evolved=false mob=entity.minecraft.zombie
+V4812 DUEL TEL the line is valid JSON with the 4.8.11 fields first, in order, then the three new ones: PASS | keys=[ts, player, uuid, race, class, android, tier, dmzLevel, paintEase, formBoost, formBand, kp, inf, pu, liveHp, flatMit, paintedAtk, cancelThr, cancelRatio, wouldCancel, preDmg, cancelled, postDmg, landing, hitFracPre, hitFracPost, mob, unlock, adPainted, abilityTier, duel, evolved]
+V4812 SAGA SETUP saga for sale: PASS | classic_saga (52 quests) at 2 favor; classic_saga default 2
+V4812 SAGA GATE not enough favor: refused, nothing charged, not bought: PASS | Not enough favor: this costs 2 favor and you have 1.
+V4812 SAGA GATE off sale (skipEnabled false): refused, nothing charged: PASS | Classic Saga is not for sale right now.
+V4812 SAGA BUY Shop > Sagas offers it with its price, to its confirm page: PASS | sagas: [@prestige:page:ask:saga_skip:classic_saga=Buy Classic - 2 favor][@prestige:nav:back=Back to Shop][@prestige:nav:hub=Main menu]
+V4812 SAGA BUY the confirm page: You get, Cost, Favor before -> after, no rewards, Buy for N favor: PASS | Buy Classic Saga You get Classic Saga completed Cost 2 favor Favor 5 -> 3 It stays completed through prestige and every reset, and can't be reset. You don't get the quests' rewards, and the favor is not refunded. {"panelWidth":426,"panelHeight":236,"width":426,"height":236,"center":true,"margin":10,"titleAlign":"center","tabsUnderTitle":false,"headerBottom":42,"accent":"b","palette":"aqua","frame":"legacymechanics:panel","lineHeight":11,"lineGap":2,"bodyTop":42,"bodyPad":6,"bodyMaxHeight":116,"scrollBody":false,"buttonPad":8,"buttonGap":6,"buttonMinWidth":80,"buttonHeight":16,"breadcrumb":[["Main menu","@prestige:nav:hub"],["Prestige","@prestige:go:prestige|main"],["Shop","@prestige:go:prestige|shop"],["Sagas","@prestige:go:prestige|sagas"],["Buy a saga",""]],"system":"prestige","screen":"prestige"}
+V4812 SAGA BUY bought: flag set, saga completed in DMZ, favor charged once: PASS | flag=true completed=true favor=3
+V4812 SAGA BUY the skipped quests' rewards are already claimed (nothing to collect): PASS | classic_saga:2 claimed=true
+V4812 SAGA BUY a quest finished by hand before the purchase keeps its unclaimed reward claimable (C-4a): PASS | classic_saga:1 completed=true claimed=false
+V4812 SAGA GATE already bought: refused, nothing charged: PASS | You already bought Classic Saga. It stays completed for good.
+V4812 SAGA PROTECT the menu reset refuses a bought saga before any charge: PASS | You bought this saga's completion, so it stays completed for good and can't be reset.
+V4812 SAGA PROTECT staff /lm admin saga reset refuses it too: PASS | They bought this saga's completion, so it stays completed and can't be reset. Take the purchase first with /lm admin prestige saga, then reset.
+V4812 SAGA PROTECT its reset confirm page says why and has no Confirm: PASS | You bought this saga's completion, so it stays completed for good and can't be reset. {"panelWidth":426,"panelHeight":136,"width":426,"height":136,"center":true,"margin":10,"titleAlign":"center","tabsUnderTitle":false,"headerBottom":42,"accent":"a","palette":"green","frame":"legacymechanics:panel","lineHeight":11,"lineGap":2,"bodyTop":42,"bodyPad":6,"bodyMaxHeight":38,"scrollBody":false,"buttonPad":8,"buttonGap":6,"buttonMinWidth":80,"buttonHeight":16,"breadcrumb":[["Main menu","@character:nav:hub"],["Character Services","@character:go:character|main"],["Saga reset","@character:go:character|reset:0"],["Reset a saga",""]],"system":"character","screen":"character"}
+V4812 SAGA PROTECT a wipe outside LM (PlayerQuestData.resetAll) is undone by the re-apply (login path): PASS | completed=true
+V4812 SAGA PROTECT a real DMZ wipe (resetPlayerProgress: prestige, /dmzstats reset, Dende, race change) keeps it completed, the flag kept: PASS | completed=true flag=true
+V4812 SAGA MENU a bought saga is not on the reset menu; the menu lists only completed sagas: PASS | reset:0: [@character:tab:home=Home][@character:tab:looks=Looks][@character:tab:story=Story][@character:nav:back=Back to Character][@character:nav:hub=Main menu]
+V4812 SAGA MENU after staff take it is a completed saga again: listed with its price on the row: PASS | Took Classic Saga. Its progress stays; it can be reset again. No favor was refunded. | reset:0: [@character:tab:home=Home][@character:tab:looks=Looks][@character:tab:story=Story][@character:page:saga_confirm:classic_saga=Classic - 51 Iron][@character:nav:back=Back to Character][@character:nav:hub=Main menu]
+V4812 SAGA GATE already completed by play (no purchase): nothing to buy, nothing charged: PASS | You already finished Classic Saga - nothing to buy.
+V4812 SAGA COINS can't afford: cost, shortfall and the earn link, and no Confirm: PASS | charge=12800000 | Reset Classic Saga progress? This costs 128x Netherite Ancient and cannot be undone. Costs 128x Netherite Ancient - you need 128x Netherite Ancient more (you have Copper 0 - Iron 0 - Gold 0 - Emerald 0 - Diamond 0 - Netherite 0). Overpaying is fine; change is returned. {"panelWidth":426,"panelHeight":210,"width":426,"height":210,"center":true,"margin":10,"titleAlign":"center","tabsUnderTitle":false,"headerBottom":42,"accent":"a","palette":"green","frame":"legacymechanics:panel","lineHeight":11,"lineGap":2,"bodyTop":42,"bodyPad":6,"bodyMaxHeight":90,"scrollBody":false,"buttonPad":8,"buttonGap":6,"buttonMinWidth":80,"buttonHeight":16,"breadcrumb":[["Main menu","@character:nav:hub"],["Character Services","@character:go:character|main"],["Saga reset","@character:go:character|reset:0"],["Reset a saga",""]],"system":"character","screen":"character"} | saga_confirm:classic_saga: [@character:go:hub|coins=Where to get coins][@character:nav:back=Back to Saga reset][@character:nav:hub=Main menu]
+V4812 SAGA COINS costText is the friendly form; display and charge agree: PASS | 16× Netherite Ancient
+V4812 SAGA COINS format() never prints the whole amount as raw copper (exact breakdown instead): PASS | 15× Netherite, 5× Gold | 85× Iron | 1× Netherite, 2× Diamond, 3× Emerald, 4× Gold, 5× Iron, 7× Copper
+V4812 TAP DROP a blank action id is a visible drop: reason, screen id and raw action id recorded: PASS | 'missing actionId|character|' / 'missing actionId|prestige|   '
+V4812 TAP DROP the player is told the standard line (same as the dispatch catch): PASS | Something went wrong. Try again, or ask staff if it keeps happening.
+V4812 TAP DROP a normal tap still dispatches (no drop, a page opens): PASS | shop
+V4812 TAP SLIDE the drawn page starts 6 px low and settles by 160 ms (Lite never slides): PASS | 0ms=6.0 80ms=1.5 160ms=0.0
+V4812 TAP SLIDE right after opening, a click inside the drawn button registers (the old hit rect missed its bottom 6 px): PASS | bottom=true top=true oldBottom=false
+V4812 TAP SLIDE right after opening, a click above the drawn button does not register (the old rect took it): PASS | above=false oldAbove=true
+V4812 TAP SLIDE mid-slide and settled, the hit rect tracks the drawn button exactly: PASS | mid true/false settled true/false
+V4812 TAP SLIDE the shift is taken off in screen pixels before scaling (matches hover): PASS | scale 2, origin 10

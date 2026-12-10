@@ -67,8 +67,7 @@ public final class NativeMenuScreen extends Screen {
     private static final int EDGE = 10;
 
     /** Page change: the old page fades out while the new one fades and slides in. */
-    private static final long TRANSITION_NS = 160_000_000L;
-    private static final float SLIDE_PX = 6f;
+    private static final float SLIDE_PX = MenuSlide.SLIDE_PX;
     /** Hover lift / press sink easing rate (per second). */
     private static final float LIFT_RATE = 18f;
     private static final float HOVER_LIFT = 1f;
@@ -519,11 +518,7 @@ public final class NativeMenuScreen extends Screen {
 
     /** 0 when the page just opened, 1 once its fade-in is over (always 1 in Lite). */
     private float transition(long now) {
-        if (lite) {
-            return 1f;
-        }
-        float t = Math.min(1f, (now - openedNs) / (float) TRANSITION_NS);
-        return 1f - (1f - t) * (1f - t);
+        return MenuSlide.progress(now - openedNs, lite);
     }
 
     /**
@@ -1780,7 +1775,9 @@ public final class NativeMenuScreen extends Screen {
     @Override
     public boolean m_6375_(double mouseX, double mouseY, int button) {
         double x = toDesignX(mouseX);
-        double y = toDesignY(mouseY);
+        // 4.8.12 (D): take off the page-open slide like hover does, so for the first 160 ms a tap lands on the button
+        // where it is drawn (it used to hit up to 6 px above it).
+        double y = toDesignY(mouseY - MenuSlide.offset(System.nanoTime() - openedNs, lite));
         if (button == 0) {
             if (clickCrumb(x, y)) {
                 return true;

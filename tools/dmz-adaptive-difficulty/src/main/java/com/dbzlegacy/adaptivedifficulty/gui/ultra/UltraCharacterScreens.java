@@ -1634,8 +1634,8 @@ public final class UltraCharacterScreens {
     private static final int WHEEL_APPLY_W = 84;
 
     /**
-     * Story tab: saga reset (4.7.84, C-8). Sagas you can reset (done or in progress) come first, then locked, then
-     * not started; A to Z inside each group.
+     * Story tab: saga reset (4.7.84, C-8; 4.8.12). Only the sagas you have completed, each a Reset button with its
+     * price ({@link Offer#rowDetail()}); A to Z. A saga whose completion you bought has no reset, so it is not listed.
      */
     private static void openSagaReset(ServerPlayer player, int page) {
         List<Offer> offers = new ArrayList<>();
@@ -1677,7 +1677,8 @@ public final class UltraCharacterScreens {
             String style;
             if (offer.resettable()) {
                 // 4.7.81: a saga is an option (its confirm page warns and asks) - normal, not green.
-                label = UltraStyle.plain("Reset " + sagaName(offer.name()));
+                // 4.8.12: the row carries its price ("Reset Saiyan Saga - 3 Gold").
+                label = UltraStyle.plain(sagaResetCaption(sagaName(offer.name()), offer.rowDetail()));
                 style = UltraStyle.STYLE_NORMAL;
             } else {
                 String state = switch (offer.status()) {
@@ -1701,11 +1702,38 @@ public final class UltraCharacterScreens {
             spec.rowGap();
         }
         if (placed == 0) {
-            spec.line(UltraStyle.dim("Nothing to reset until you play a saga."));
+            spec.line(UltraStyle.dim("You haven't finished a saga yet. Finished sagas show here with their reset price."));
+        }
+        if (hasPurchasedSaga(player)) {
+            spec.line(UltraStyle.dim("Sagas you bought stay completed for good, so they aren't listed."));
         }
         placePager(spec, "page:reset:", pg, pages);
         spec.back();
         spec.send(player);
+    }
+
+    /** {@code Reset Saiyan Saga - 3 Gold}, shortened to fit a half-width button; the name alone is the last resort. */
+    static String sagaResetCaption(String name, String price) {
+        String full = "Reset " + name + " - " + price;
+        if (UltraStyle.fitsButton(full)) {
+            return full;
+        }
+        String shortName = name.replaceAll("(?i)\s+saga$", "").trim();
+        for (String c : new String[] {"Reset " + shortName + " - " + price, shortName + " - " + price}) {
+            if (UltraStyle.fitsButton(c)) {
+                return c;
+            }
+        }
+        return UltraStyle.buttonText("Reset " + name);
+    }
+
+    private static boolean hasPurchasedSaga(ServerPlayer player) {
+        for (Offer offer : SagaResetService.allOffers(player)) {
+            if (com.dbzlegacy.adaptivedifficulty.quest.SagaSkipService.isPurchased(player, offer.id())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Sort group: 0 resettable (done, in progress), 1 locked, 2 not started. */
@@ -1750,12 +1778,19 @@ public final class UltraCharacterScreens {
         Offer offer = SagaResetService.findOffer(player, sagaId);
         UltraScreenSpec spec = sub(player, "saga_confirm:" + sagaId, false);
         appendCompactLines(spec, SagaResetService.confirmLines(player, sagaId));
+        boolean bought = offer != null
+                && com.dbzlegacy.adaptivedifficulty.quest.SagaSkipService.isPurchased(player, offer.id());
         boolean ready = offer != null
                 && offer.resettable()
+                && !bought
                 && SagaResetConfig.get().enabled
                 && offer.id() != null
                 && !offer.id().isBlank();
-        if (!ready) {
+        // 4.8.12: the same can't-afford notice as the race page (cost, balance, shortfall) and Confirm locked.
+        String short_ = ready ? notEnoughCoinsLine(player, offer.cost()) : null;
+        if (bought) {
+            // confirmLines already said why; no reset option.
+        } else if (!ready) {
             String why = offer == null
                     ? SagaResetService.NOT_LOADED
                     : offer.status() == SagaResetService.Status.LOCKED
@@ -1764,9 +1799,14 @@ public final class UltraCharacterScreens {
                                     ? SagaResetService.NOTHING_TO_RESET
                                     : SagaResetService.RESET_OFF;
             spec.line(UltraStyle.danger(why));
+        } else if (short_ != null) {
+            spec.line(short_);
         }
         spec.buttonsAfterLines();
-        if (ready) {
+        if (short_ != null) {
+            spec.offerGetMore(UltraStyle.Shortfall.COINS, null);
+        }
+        if (ready && short_ == null) {
             spec.button(
                             "do:saga_reset:" + offer.id(),
                             UltraStyle.danger("Confirm reset"),
