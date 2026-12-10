@@ -224,8 +224,8 @@ public final class PageRegistry {
         item("dojo", "dojo_style:*", "Style and bonus", "dojo|dojo_settings");
         p("dojo", "dojo_earn", "How to earn points", "dojo|dojo_upgrades", "earn dojo points host train war");
         // 4.8.11 (Addendum 5): Dojo styles (Home tab section), one style, the create form.
-        p("dojo", "dojo_styles", "Dojo styles", "dojo|home", "combo style learn teach spar strings");
-        item("dojo", "dojo_styles:*", "Dojo styles", "dojo|home");
+        p("dojo", "dojo_styles", "Taught styles", "dojo|home", "combo style learn teach spar strings");
+        item("dojo", "dojo_styles:*", "Taught styles", "dojo|home");
         item("dojo", "dstyle_view:**", "Dojo style", "dojo|dojo_styles");
         item("dojo", "dstyle_new", "Create a style", "dojo|dojo_styles");
         item("dojo", "dojo_style_ask:**", "Change style", "dojo|dojo_style");

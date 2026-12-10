@@ -644,7 +644,11 @@ public final class V486RoomsBoard {
                     post(member(level, "V486Pg" + i));
                 }
                 BoardRefresh.resetForTest();
-                // 4.8.11 (C): two cards a page, so six posts are three pages; the pager opens the third.
+                // 4.8.11 (C): two cards a page, so six posts are three pages; the pager opens the third. 4.8.11
+                // (Addendum 7): two a page needs no ranked-gate line, so the pager is past the gate here.
+                com.dbzlegacy.adaptivedifficulty.dojo.DojoStore.get().player(pager.m_20148_().toString(),
+                        pager.m_7755_().getString()).unrankedSpars = com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog
+                        .RANKED_GATE;
                 GuiOpenPacket p2 = openBoard(pager, 2);
                 openBoard(viewer, 0);
                 runsBefore = BoardRefresh.runs();

@@ -213,11 +213,8 @@ public final class UltraSparScreens {
         spec.buttonRight("page:" + SparringTutorial.PAGE_STEP1, UltraStyle.plain("How sparring works"),
                 UltraStyle.STYLE_NORMAL).rowGap();
         // 4.7.78: Hall of Infamy and Your stats moved to the Leaderboard tab.
-        // 4.8.8 (A): Practice spar (a shadow dummy, no second player) leads the page buttons.
-        UltraPickHelper.placePageButtons(
-                spec,
-                PracticeSparScreen.HOME_BUTTON,
-                "weights|Training weights");
+        // 4.8.11 (Addendum 7): Practice spar is on the Spar Board only (its middle cell); Training weights stands alone.
+        UltraPickHelper.placePageButtons(spec, "weights|Training weights");
         // 4.8.8 (A): Staff Admin shares the Spar TP chat row, so the added Practice row keeps Home within 300 px.
         spec.buttonLeft("page:settings", "Spar TP chat", UltraStyle.STYLE_NORMAL);
         if (StaffAccess.isStaff(player)) {

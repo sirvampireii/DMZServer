@@ -287,7 +287,8 @@ public final class V4811Nav {
             if (tabs != 3) {
                 noTabs.add(p.screenId() + "|" + p.pageId() + " tabs=" + tabs);
             }
-            if (counted > 6) {
+            // Addendum 7 (owner, 2026-12-10): the Upgrades tab lists all eight tracks and How to earn points (nine).
+            if (counted > (UPGRADES_PAGE.equals(p.pageId()) ? 9 : 6)) {
                 many.add(p.screenId() + "|" + p.pageId() + "=" + counted);
             }
             if (counted > most) {
@@ -298,10 +299,13 @@ public final class V4811Nav {
         line(note, "B1", "every Sparring and Dojo page the crawl opened shows its system's three tabs (" + pages
                 + " pages)", noTabs.isEmpty() && pages > 20, noTabs.toString());
         line(note, "B2", "no Sparring or Dojo page has more than six buttons (tabs, section row, pager, Your dojos and"
-                + " footer are navigation)", many.isEmpty(), "most " + most + " on " + mostPage + (many.isEmpty() ? ""
+                + " footer are navigation; Upgrades has its eight tracks and How to earn points)", many.isEmpty(), "most " + most + " on " + mostPage + (many.isEmpty() ? ""
                 : " over: " + many));
         line(note, "FIT", "every button on the crawled pages is at least 80 px wide", narrow.isEmpty(), narrow.toString());
     }
+
+    /** Addendum 7: the Upgrades tab's page id (exempt from the six-button cap, its buttons carry tier and cost). */
+    private static final String UPGRADES_PAGE = "dojo_upgrades";
 
     private static boolean navigation(String id, String label) {
         return id.startsWith("nav:") || UltraDojoScreens.isSection(id) || "page:dojo_mine".equals(id)
@@ -313,8 +317,7 @@ public final class V4811Nav {
         List<String> off = new ArrayList<>();
         String[][] all = {
             {"dojo", "home", "page:dojo_members"}, {"dojo", "home", "page:dojo_trophies"},
-            {"dojo", "home", "page:dojo_settings"}, {"dojo", "dojo_upgrades", "page:dojo_up:arena"},
-            {"dojo", "dojo_upgrades", "page:dojo_up:capacity"}, {"dojo", "dojo_upgrades", "page:dojo_earn"},
+            {"dojo", "home", "page:dojo_settings"}, {"dojo", "dojo_upgrades", "page:dojo_earn"},
             {"dojo", "dojo_settings", "page:dojo_style"},
             {"dojo", "dojo_wars", "page:dojo_war_pick"}, {"dojo", "dojo_wars", "page:dojo_list_wars"},
             {"spar", "sparboard", "page:pick_challenge"}, {"spar", "sparboard", "page:watch"},
@@ -518,6 +521,42 @@ public final class V4811Nav {
 
     // ------------------------------------------------------------------ Part C: the board, joins, upgrades
 
+    /**
+     * Addendum 7: a ranked post's card says "about X TP a hit" for the viewer against the poster, and X is what a real
+     * ranked bout pays the viewer for one melee hit of the same base against the same poster (a fresh bout runtime).
+     */
+    private static void rankedPreview(Consumer<String> note, ServerPlayer p, ServerPlayer poster) {
+        DojoStore.PlayerRecord pr = DojoStore.get().player(p.m_20148_().toString(), p.m_7755_().getString());
+        DojoStore.PlayerRecord or = DojoStore.get().player(poster.m_20148_().toString(), poster.m_7755_().getString());
+        int hadP = pr.unrankedSpars;
+        int hadO = or.unrankedSpars;
+        pr.unrankedSpars = DojoCatalog.RANKED_GATE;
+        or.unrankedSpars = DojoCatalog.RANKED_GATE;
+        try {
+            BoardSpar.apply(poster, BoardSpar.ACT_UNPOST, "");
+            BoardSpar.setDraft(poster.m_20148_(), true, 0);
+            String posted = BoardSpar.apply(poster, BoardSpar.ACT_POST, "");
+            GuiOpenPacket rb = last(click(p, "spar", "page:sparboard_f:ranked", "sparboard"));
+            int preview = com.dbzlegacy.adaptivedifficulty.sparring.SparCombat.previewMeleeTp(p, poster);
+            com.dbzlegacy.adaptivedifficulty.sparring.SparPlayerRuntime rt =
+                    new com.dbzlegacy.adaptivedifficulty.sparring.SparPlayerRuntime();
+            rt.active = true;
+            rt.boardRanked = true;
+            int paid = com.dbzlegacy.adaptivedifficulty.sparring.SparCombat.awardCombatTp(p, poster, rt,
+                    com.dbzlegacy.adaptivedifficulty.sparring.SparCombat.PREVIEW_MELEE_BASE, "melee");
+            String want = com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraDojoScreens.tpPreview(preview);
+            line(note, "C9", "a ranked card shows about X TP a hit, and X is a real ranked bout's award for that hit",
+                    preview > 0 && preview == paid && has(rb, want), posted + " | preview=" + preview + " paid=" + paid
+                            + " | " + text(rb));
+        } finally {
+            BoardSpar.apply(poster, BoardSpar.ACT_UNPOST, "");
+            BoardSpar.setDraft(poster.m_20148_(), false, 0);
+            BoardSpar.apply(poster, BoardSpar.ACT_POST, "");
+            pr.unrankedSpars = hadP;
+            or.unrankedSpars = hadO;
+        }
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<UUID, ServerPlayer> byUuid(ServerPlayer p) {
         try {
@@ -545,6 +584,10 @@ public final class V4811Nav {
             String p1 = BoardSpar.apply(one, BoardSpar.ACT_POST, "");
             BoardSpar.setDraft(two.m_20148_(), false, DojoCatalog.COIN_STEPS.length + 1);
             String p2 = BoardSpar.apply(two, BoardSpar.ACT_POST, "");
+            // Addendum 7: two cards a page (and their divider) fit only without the ranked-gate line.
+            DojoStore.PlayerRecord pRec = DojoStore.get().player(p.m_20148_().toString(), p.m_7755_().getString());
+            int pHad = pRec.unrankedSpars;
+            pRec.unrankedSpars = DojoCatalog.RANKED_GATE;
             GuiOpenPacket board = shot(p, "board cards", () -> click(p, "spar", "tab:sparboard", "main"));
             String t = text(board);
             line(note, "C1", "each post is a card: name, level, style, dojo and master; kind, wager, range, wants",
@@ -566,7 +609,7 @@ public final class V4811Nav {
             line(note, "C2", "Show filters the cards (wagered, no wager, ranked) and changes no post",
                     has(wag, "V4811Stake") && !has(wag, "V4811Poster Lv") && has(plain, "V4811Poster")
                             && !has(plain, "V4811Stake Lv") && !has(ranked, "V4811Poster Lv")
-                            && has(wag, "Show: Wagered") && BoardSpar.postOf(one.m_20148_()) != null
+                            && has(wag, "Show: No wager") && !has(wag, "Show: Wagered") && BoardSpar.postOf(one.m_20148_()) != null
                             && BoardSpar.postOf(two.m_20148_()) != null, buttons(wag) + " | " + text(ranked));
             GuiOpenPacket ch = last(click(p, "spar", "page:challenge_post:" + one.m_20148_(), "sparboard"));
             line(note, "C3", "a card's Challenge opens the challenge page for that poster (the same Kind / Wager / Wants)",
@@ -594,23 +637,70 @@ public final class V4811Nav {
                     DojoService.dojoOf(elm.m_20148_()) == theirs && took != null && took.pageId().startsWith("mentor")
                             && !com.dbzlegacy.adaptivedifficulty.dojo.DojoJoinRequests.waiting(theirs, elm.m_20148_()),
                     took == null ? "none" : took.pageId() + " " + text(took));
-            // Practice spar from the board and from Sparring Home: the same page.
+            // Addendum 7: Practice spar is on the board only; Training weights stands alone on Sparring Home.
             GuiOpenPacket fromBoard = last(click(p, "spar", "page:spar_practice", "sparboard"));
             GuiOpenPacket home = last(click(p, "spar", "tab:home", "sparboard"));
-            line(note, "C5", "Practice spar is on the board and on Sparring Home; both open the practice page",
-                    button(board, "page:spar_practice") != null && button(home, "page:spar_practice") != null
+            line(note, "C5", "Practice spar is on the board (opens the practice page) and not on Sparring Home",
+                    button(board, "page:spar_practice") != null && button(home, "page:spar_practice") == null
+                            && button(home, "page:weights") != null
                             && fromBoard != null && "spar_practice".equals(fromBoard.pageId()), buttons(home));
+            // Addendum 7: Show: names the next filter (All shows "Show: Friendly").
+            line(note, "C9", "Show: names the filter a tap shows next", has(board, "Show: Friendly")
+                    && !has(board, "Show: All"), buttons(board));
+            // Addendum 7: a plain ASCII divider between the two cards.
+            line(note, "C9", "the two board cards are divided by a plain ASCII line",
+                    text(board).contains(com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraDojoScreens.CARD_DIVIDER)
+                            && text(board).indexOf(com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraDojoScreens
+                                    .CARD_DIVIDER) > text(board).indexOf("1. ")
+                            && text(board).indexOf(com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraDojoScreens
+                                    .CARD_DIVIDER) < text(board).indexOf("2. ")
+                            && com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraDojoScreens.CARD_DIVIDER.chars()
+                                    .allMatch(c -> c < 128), text(board));
+            line(note, "C9", "a friendly card has no TP preview", !has(board, "TP a hit"), text(board));
+            rankedPreview(note, p, one);
+            pRec.unrankedSpars = 0;
+            GuiOpenPacket gated = shot(p, "board with the ranked gate line",
+                    () -> click(p, "spar", "tab:sparboard", "main"));
+            line(note, "C9", "with the ranked-gate line the board shows one card a page (line unchanged) and pages on",
+                    has(gated, "Ranked unlocks after " + DojoCatalog.RANKED_GATE + " friendly spars: 0 done")
+                            && has(gated, "1. ") && !has(gated, "2. ") && button(gated, "label=Next") != null
+                            && !text(gated).contains(UltraDojoScreens.CARD_DIVIDER), text(gated) + " | " + buttons(gated));
+            pRec.unrankedSpars = pHad;
             // Upgrades: tier and cost (or maxed) on each button, no ledger, no Style and bonus.
             own.upgrades.put(DojoCatalog.GARDEN, DojoCatalog.maxTier(DojoCatalog.GARDEN));
             GuiOpenPacket ups = shot(p, "upgrades", () -> click(p, "dojo", "tab:dojo_upgrades", "home"));
             GuiOpenPacket earn = last(click(p, "dojo", "page:dojo_earn", "dojo_upgrades"));
             String[] th = button(ups, "page:dojo_up:training_hall");
             String[] gd = button(ups, "page:dojo_up:garden");
-            line(note, "C6", "Upgrades: each room shows its tier and cost or maxed; the ledger is its own section; no"
+            line(note, "C6", "Upgrades: each room shows its tier and cost or maxed; the ledger is its own page; no"
                     + " Style and bonus", th != null && th[1].matches(".* \\d/\\d - \\d+") && gd != null
                             && gd[1].endsWith("maxed") && !has(ups, "Host a spar") && has(earn, "Host a spar")
                             && button(ups, "page:dojo_style") == null && button(ups, "page:dojo_earn") != null,
                     buttons(ups));
+            // Addendum 7: all eight tracks are buttons with tier and cost (rooms, then rings and capacity), How to earn
+            // points is a full-width button below them, and there is no section row.
+            String[] ar = button(ups, "page:dojo_up:arena");
+            String[] cp = button(ups, "page:dojo_up:capacity");
+            String[] ea = button(ups, "page:dojo_earn");
+            boolean allEight = true;
+            int lastY = -1;
+            for (String up : com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraDojoScreens.UPGRADE_BUTTONS) {
+                String[] b = button(ups, "page:dojo_up:" + up);
+                allEight &= b != null && (b[1].matches(".* \\d+/\\d+ - \\d+") || b[1].endsWith("maxed"));
+                if (b != null) {
+                    lastY = Math.max(lastY, Integer.parseInt(b[4]));
+                }
+            }
+            line(note, "C10", "Upgrades lists all eight tracks with tier and cost, rings and capacity last, then How to"
+                    + " earn points full width; no section row", allEight
+                            && com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraDojoScreens.UPGRADE_BUTTONS.size() == 8
+                            && ar != null && cp != null && ea != null && "How to earn points".equals(ea[1])
+                            && Integer.parseInt(ea[4]) > lastY && Integer.parseInt(ea[3]) <= x(ups, "page:dojo_up:")
+                            && com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraDojoScreens.UPGRADE_BUTTONS
+                                    .indexOf("arena") == 6
+                            && !com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraDojoScreens.isSection("page:dojo_earn")
+                            && !com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraDojoScreens.isSection(
+                                    "page:dojo_up:arena"), buttons(ups));
             // Addendum 2: no section row on any upgrade's page (rings and capacity like the rooms); the shortfall
             // button opens How to earn points.
             own.upgrades.put(DojoCatalog.ARENA, 6);

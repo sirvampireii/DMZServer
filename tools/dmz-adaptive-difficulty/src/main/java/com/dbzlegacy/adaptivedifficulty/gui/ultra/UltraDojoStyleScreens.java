@@ -78,7 +78,7 @@ public final class UltraDojoStyleScreens {
         UltraScreenSpec spec = spec(PAGE_LIST, notice);
         Dojo d = UltraDojoScreens.viewed(p);
         if (d == null) {
-            spec.line(UltraStyle.header("Dojo styles"));
+            spec.line(UltraStyle.header("Taught styles"));
             UltraDojoScreens.noDojo(spec, p, "Join a dojo to learn its styles by sparring their teachers.");
             return;
         }
@@ -87,7 +87,7 @@ public final class UltraDojoStyleScreens {
         List<TaughtStyle> all = d.taughtStyles;
         int pages = Math.max(1, (all.size() + SHOWN - 1) / SHOWN);
         int pg = Math.max(0, Math.min(page, pages - 1));
-        spec.line(UltraStyle.header("Dojo styles - " + d.name));
+        spec.line(UltraStyle.header("Taught styles - " + d.name));
         if (all.isEmpty()) {
             spec.line(UltraStyle.VALUE + "No styles here yet.");
         }
@@ -141,7 +141,7 @@ public final class UltraDojoStyleScreens {
         TaughtStyle s = DojoStyles.find(id == null ? "" : id.trim());
         Dojo d = s == null ? null : DojoStyles.dojoOfStyle(s.id);
         if (s == null || d == null) {
-            spec.line(UltraStyle.header("Dojo styles"))
+            spec.line(UltraStyle.header("Taught styles"))
                     .line(UltraStyle.LABEL + "That style is gone. Its dojo may have been disbanded.").buttonsAfterLines();
             finish(spec, p);
             return;
@@ -235,7 +235,7 @@ public final class UltraDojoStyleScreens {
         TaughtStyle source = dr.source() >= 0 && dr.source() < learned.size() ? learned.get(dr.source()) : null;
         TaughtStyle based = source != null ? source
                 : dr.based() >= 0 && dr.based() < learned.size() ? learned.get(dr.based()) : null;
-        spec.line(UltraStyle.LABEL + "It keeps the strings as they are now.");
+        spec.line(UltraStyle.LABEL + "It keeps your moves exactly as they are now.");
         if (source == null && !DukBridge.strikeBookReady()) {
             spec.line(UltraStyle.dangerLine("The combo system isn't on this server, so only a learned style can be"
                     + " copied."));

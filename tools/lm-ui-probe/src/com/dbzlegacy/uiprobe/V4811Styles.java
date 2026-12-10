@@ -213,8 +213,11 @@ public final class V4811Styles {
                     || DojoWorld.inDojoWorld(player), String.valueOf(LmDojoApi.dojoAt(player)));
             GuiOpenPacket home = last(click(player, "page:home", new JsonObject()));
             line(note, "K1", "outside a dojo the Home has no Combo Kits", !has(home, "Combo Kits"), buttons(home));
-            line(note, "K1", "Home's section row: Members, Trophies, Dojo styles, Dojo settings", button(home,
-                    "page:dojo_styles") != null && button(home, "page:dojo_settings") != null, buttons(home));
+            // Addendum 7: the section reads Taught styles (the page id stays dojo_styles).
+            String[] taughtCell = button(home, "page:dojo_styles");
+            line(note, "K1", "Home's section row: Members, Trophies, Taught styles, Dojo settings", taughtCell != null
+                    && has(home, "Taught styles") && button(home, "page:dojo_settings") != null
+                    && !has(home, "Dojo styles"), buttons(home));
             at = new double[] {player.m_20185_(), player.m_20186_(), player.m_20189_()};
             ServerLevel from = player.m_284548_();
             ServerLevel dw = DojoWorld.level(server);
@@ -225,7 +228,23 @@ public final class V4811Styles {
                 player.m_8999_(dw, c.m_123341_() + 4.5, DojoWorld.FLOOR_Y + 1, c.m_123343_() + 4.5, 0f, 0f);
                 String in = LmDojoApi.dojoAt(player);
                 line(note, "K1", "standing in the dojo's plot, dojoAt is its id", id.equals(in), String.valueOf(in));
+                // Addendum 7: a master with the free style pick still to make sees it, not Combo Kits; once the
+                // picks are made the cell is Combo Kits.
+                String hadStyle = own.style;
+                String hadBanner = own.bannerBase;
+                own.style = "";
+                GuiOpenPacket pickHome = last(click(player, "page:home", new JsonObject()));
+                keep.accept("v4811styles home in dojo, style not picked", List.of(pickHome));
+                line(note, "K1", "inside a dojo with no style picked: Pick a style (free), not Combo Kits",
+                        button(pickHome, "page:dojo_style") != null && has(pickHome, "Pick a style (free)") && !has(pickHome, "Combo Kits"),
+                        buttons(pickHome));
+                own.style = hadStyle == null || hadStyle.isBlank() ? "STRIKE" : hadStyle;
+                if (own.bannerBase == null || own.bannerBase.isBlank()) {
+                    own.bannerBase = "red";
+                }
                 GuiOpenPacket inHome = last(click(player, "page:home", new JsonObject()));
+                own.style = hadStyle;
+                own.bannerBase = hadBanner;
                 boolean shown = has(inHome, "Combo Kits");
                 line(note, "K1", "inside a dojo: Combo Kits on Home with DUK, absent without",
                         shown == DukBridge.dukLoaded(), buttons(inHome));
@@ -244,12 +263,14 @@ public final class V4811Styles {
             // Pages (the crawl in V4811Nav checks tabs, six buttons, widths and height on every page).
             GuiOpenPacket list = last(click(player, "page:dojo_styles", new JsonObject()));
             keep.accept("v4811styles list", List.of(list));
-            line(note, "S8", "the Dojo styles list shows each style, its teacher and Create a style", has(list, "Teach Me")
-                    && has(list, "Create a style"), buttons(list));
+            line(note, "S8", "the Taught styles list shows each style, its teacher and Create a style", has(list, "Teach Me")
+                    && has(list, "Create a style") && has(list, "Taught styles - "), buttons(list));
             GuiOpenPacket form = last(click(player, "page:dstyle_new", new JsonObject()));
             keep.accept("v4811styles create", List.of(form));
             line(note, "S8", "the create form: name, source, based on, Create", has(form, "From:") && has(form, "Based on:")
                     && has(form, "Create style"), buttons(form));
+            line(note, "S8", "the create form says moves, not strings (Addendum 7)",
+                    has(form, "It keeps your moves exactly as they are now.") && !has(form, "strings"), text(form));
             GuiOpenPacket student = last(UltraScreenSpec.captureSends(() -> UltraGuiActions.dispatch(learner, "dojo",
                     "page:dstyle_view:" + es.id, "{}")));
             keep.accept("v4811styles view", List.of(student));

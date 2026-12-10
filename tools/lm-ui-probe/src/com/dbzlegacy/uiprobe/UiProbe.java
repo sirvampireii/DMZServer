@@ -1544,7 +1544,7 @@ public final class UiProbe {
             }
             for (GuiOpenPacket p : keep("dojo upgrade list plan", () -> UltraGui.open(player, "spar", "dojo_upgrades"))) {
                 note("DOJO UPGRADES list: LM names and costs, the hall's plan: " + pf(has(p, "Spectator balcony")
-                        && has(p, "Sparring rings") && p.layoutJson().contains("\"pictures\"")) + " | " + labels(p));
+                        && p.buttonsJson().contains("dojo_up:arena") && p.layoutJson().contains("\"pictures\"")) + " | " + labels(p));
             }
             hubClick("dojo buy training", "spar", "do:dojo_buy:training_hall", "dojo_up:training_hall");
             hubClick("dojo buy training 2", "spar", "do:dojo_buy:training_hall", "dojo_up:training_hall");

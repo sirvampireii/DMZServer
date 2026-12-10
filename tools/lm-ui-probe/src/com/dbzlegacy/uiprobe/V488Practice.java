@@ -374,10 +374,13 @@ public final class V488Practice {
     /** Sparring Home, the practice page, the picker; the guide's step 2. */
     private static void menus() {
         GuiOpenPacket home = shot("home", open("spar", "main"));
-        JsonObject btn = find(home, "page:" + PracticeSparScreen.PAGE);
-        line("HOME Sparring Home has a Practice spar button (80 px or wider) that opens the practice page",
-                btn != null && "Practice spar".equals(label(btn)) && btn.get("w").getAsInt() >= 80,
-                page(home) + " " + buttons(home));
+        // 4.8.11 (Addendum 7): Practice spar is the Spar Board's button only; Sparring Home has none.
+        GuiOpenPacket board = shot("board", open("spar", "sparboard"));
+        JsonObject btn = find(board, "page:" + PracticeSparScreen.PAGE);
+        line("HOME the Spar Board has a Practice spar button (80 px or wider); Sparring Home has none",
+                btn != null && "Practice spar".equals(label(btn)) && btn.get("w").getAsInt() >= 80
+                        && find(home, "page:" + PracticeSparScreen.PAGE) == null,
+                page(board) + " " + buttons(board) + " | " + buttons(home));
         line("HOME Sparring Home shows the friendly spar count line", has(home, "Friendly spars 0 of 3 for ranked"),
                 String.join(" / ", lines(home)));
         GuiOpenPacket pg = shot("page", click("spar", "main", "page:" + PracticeSparScreen.PAGE));

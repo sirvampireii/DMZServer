@@ -3244,10 +3244,11 @@ def main() -> int:
     a488_reg = read(SRC / "gui/ultra/PageRegistry.java")
     a488_act = read(SRC / "gui/ultra/UltraGuiActions.java")
     check("manifest lm-488-practice-spar row", "| lm-488-practice-spar | 4.8.8. A practice spar against a DMZ shadow" in manifest)
-    check("A: Sparring Home's page buttons lead with Practice spar, which opens the practice page (registered)",
-          "PracticeSparScreen.HOME_BUTTON,\n                \"weights|Training weights\");" in a488_home
+    # 4.8.11 (Addendum 7): the one Practice spar button is the Spar Board's (UltraDojoScreens.BOARD_PRACTICE).
+    check("A: Practice spar opens the practice page (registered); 4.8.11 A7: from the Spar Board only",
+          'UltraPickHelper.placePageButtons(spec, "weights|Training weights");' in a488_home
           and 'spec.buttonRight("page:admin", UltraStyle.danger("Staff Admin"), UltraStyle.STYLE_DANGER);' in a488_home
-          and 'public static final String HOME_BUTTON = PAGE + "|Practice spar";' in a488_scr
+          and "HOME_BUTTON" not in a488_scr
           and 'public static final String PAGE = "spar_practice";' in a488_scr
           and 'p("spar", "spar_practice", "Practice spar", "spar|main",' in a488_reg
           and "if (PracticeSparScreen.open(player, raw, null)) {" in a488_home
@@ -3573,11 +3574,11 @@ def main() -> int:
           and '.underTab(tab);' in a4811_spar
           and '.underTab("home");' in read(SRC / "gui/ultra/UltraWeightShopScreens.java")
           and "UltraSparScreens.sub(page);" in read(SRC / "gui/ultra/PracticeSparScreen.java"))
-    check("B2: the section rows (Home, Upgrades, Wars, Spar Board) with labels that are their pages' titles",
+    check("B2: the section rows (Home, Wars, Spar Board; 4.8.11 A7: Upgrades has none) with labels that are their"
+          " pages' titles",
           '{"page:dojo_members", "Members"}, {"page:dojo_trophies", "Trophies"},' in a4811_dojo
           and '{"page:dojo_settings", "Dojo settings"}' in a4811_dojo
-          and '{"page:dojo_up:arena", "Sparring rings"}' in a4811_dojo
-          and '{"page:dojo_up:capacity", "Disciple capacity"}, {"page:" + "dojo_earn", "How to earn points"}' in a4811_dojo
+          and "UPGRADE_SECTIONS" not in a4811_dojo
           and 'spec.buttonLeft("page:" + PAGE_STYLE, "Style and bonus", UltraStyle.STYLE_NORMAL);' in a4811_dojo
           and '{"page:dojo_war_pick", "Declare a war"}' in a4811_dojo
           and '{"page:dojo_list_wars", "Dojos by war wins"}' in a4811_dojo
@@ -3589,9 +3590,9 @@ def main() -> int:
           and 'col3(spec, 0, "page:dojo_list", "Browse dojos", UltraStyle.STYLE_NORMAL);' in a4811_home
           and "guideCell(spec);" in a4811_home and "sectionRow(spec, null, HOME_SECTIONS);" in a4811_home
           and "PAGE_MEMBERS" not in a4811_home and "PAGE_SETTINGS" not in a4811_home and "PAGE_TROPHIES" not in a4811_home)
-    check("B2: Upgrades lists the six room tracks; rings and capacity are sections",
-          "static final List<String> ROOM_UPGRADES = DojoCatalog.UPGRADES.stream()" in a4811_dojo
-          and "for (String up : ROOM_UPGRADES) {" in a4811_dojo and "sectionRow(spec, null, UPGRADE_SECTIONS);" in a4811_dojo)
+    check("B2: Upgrades lists every track as a button (4.8.11 A7: rings and capacity too, after the rooms)",
+          "public static final List<String> UPGRADE_BUTTONS = " in a4811_dojo
+          and "for (String up : UPGRADE_BUTTONS) {" in a4811_dojo and "UPGRADE_SECTIONS" not in a4811_dojo)
     check("B3/B4: Style and bonus carries the style changes and the bonuses (2 a page and More bonuses); the old picker"
           " id opens it",
           "static final int BONUS_SHOWN = 2;" in a4811_dojo and '"More bonuses"' in a4811_dojo and '"page:dojo_style_ask:" + s.name()' in a4811_dojo
@@ -3639,7 +3640,7 @@ def main() -> int:
     check("C2: Show filters the cards (All, Friendly, Ranked, Wagered, No wager), display only",
           'static final String[] FILTERS = {"all", "friendly", "ranked", "wagered", "nowager"};' in a4811_dojo
           and 'posts.removeIf(p -> p.poster().equals(me) || !shows(f, p));' in a4811_board
-          and '"Show: " + filterLabel(f)' in a4811_board)
+          and "showLabel(f)" in a4811_board)
     check("C3: each card's Accept keeps the two paths; its Challenge opens the challenge page with that poster first",
           '"page:" + PAGE_ACCEPT + p.poster() : "do:" + BoardSpar.ACT_ACCEPT + ":" + p.poster();' in a4811_board
           and '"page:" + PAGE_CHALLENGE_POST + p.poster()' in a4811_board
@@ -3652,9 +3653,10 @@ def main() -> int:
           and "SparringSystem.bindMentorByUuid(d.masterUuid," in a4811_jr
           and '"do:dojo_join_accept:" + join[0]' in a4811_spar and "Ask to join works while they're online" not in a4811_dojo
           and 'return "master offline";' not in a4811_svc)
-    check("C5: Practice spar on the board and on Sparring Home (the same page)",
-          '"page:" + PracticeSparScreen.PAGE, "Practice spar"' in a4811_board
-          and "PracticeSparScreen.HOME_BUTTON" in a4811_spar)
+    check("C5: Practice spar on the board (4.8.11 A7: not on Sparring Home)",
+          'static final String[] BOARD_PRACTICE = {"page:" + PracticeSparScreen.PAGE, "Practice spar"};' in a4811_dojo
+          and "col3(spec, 1, BOARD_PRACTICE[0], BOARD_PRACTICE[1], UltraStyle.STYLE_NORMAL);" in a4811_board
+          and "PracticeSparScreen.HOME_BUTTON" not in a4811_spar)
     check("C6: Upgrades: tier and cost or maxed on each button; How to earn points its own section; Style and bonus in"
           " Dojo settings",
           "static String upgradeCell(String up, int tier) {" in a4811_dojo and '" - maxed"' in a4811_dojo
@@ -3667,9 +3669,9 @@ def main() -> int:
           "sectionRow(" not in a4811_upg and 'case DOJO_POINTS -> "go:dojo|dojo_earn";' in a4811_style
           and 'case DOJO_POINTS -> "go:dojo|dojo_upgrades";' not in a4811_style)
     a4811_earn = _after(a4811_dojo, "static void openEarn(ServerPlayer player, String notice) {").split("\n    }\n", 1)[0]
-    check("C8 (addendum 4): How to earn points is the ledger and nothing else (no section row); the row is on the"
-          " Upgrades tab page only", "sectionRow(" not in a4811_earn and "sectionRow(spec, null, UPGRADE_SECTIONS);" in a4811_dojo
-          and a4811_dojo.count("UPGRADE_SECTIONS);") == 1)
+    check("C8 (addendum 4): How to earn points is the ledger and nothing else (no section row); 4.8.11 A7: the"
+          " Upgrades tab links it with a button", "sectionRow(" not in a4811_earn
+          and 'spec.button("page:" + PAGE_EARN, EARN_LABEL, UltraStyle.STYLE_NORMAL).rowGap();' in a4811_dojo)
     a4811_tb = read(SRC / "dojo/TrophyBonus.java")
     a4811_kit = read(MOD / "tools/fx/DojoKit.java")
     a4811_idx = _j485.loads(read(MOD / "src/main/resources/data/legacymechanics/dojo/index.json"))
@@ -3732,10 +3734,10 @@ def main() -> int:
           "if (!DojoService.canManage(me, d)) {" in a4811_ds and "already has a style called" in a4811_ds
           and "s.lineage.add(copy(st));" in a4811_ds and "s.lineage.add(st);" in a4811_ds
           and "public static int forgetDojo(Dojo d) {" in a4811_ds and "DojoStyles.forgetDojo(d)" in a4811_svc)
-    check("A5-6: Dojo styles is the Home tab's fourth section (list, one style, create form)",
-          '{"page:dojo_styles", "Dojo styles"}, {"page:dojo_settings", "Dojo settings"}};' in a4811_dojo
+    check("A5-6: Taught styles (A7: was Dojo styles) is the Home tab's fourth section (list, one style, create form)",
+          '{"page:dojo_styles", "Taught styles"}, {"page:dojo_settings", "Dojo settings"}};' in a4811_dojo
           and 'public static final String PAGE_LIST = "dojo_styles";' in a4811_dss
-          and 'p("dojo", "dojo_styles", "Dojo styles", "dojo|home"' in a4811_reg
+          and 'p("dojo", "dojo_styles", "Taught styles", "dojo|home"' in a4811_reg
           and "UltraDojoStyleScreens.handle(viewer, parts.action, sparArg, args)" in a4811_act)
     check("A6-B1: LmDojoApi VERSION 1: dojoAt by location (plot), owner, canManage, name, exists; never throws",
           "public static final int VERSION = 1;" in a4811_api and "DojoWorld.plotIndexAt(p.m_20183_())" in a4811_api
@@ -3759,6 +3761,51 @@ def main() -> int:
           {"4811-dojo-styles", "4811-combo-kits", "4811-changelog-history"} <= a87_ids.get("4.8.11", set()))
     check("A5/A6: probe V4811Styles (set v4811styles, in v4811 and the crawl)",
           all(t in a4811_pr for t in ('"S1"', '"S2"', '"S3"', '"S4"', '"K1"', '"C1"')))
+    # 4.8.11 Addendum 7: dojo + sparring menu cleanup.
+    a7_combat = read(SRC / "sparring/SparCombat.java")
+    a7_award = _after(a7_combat, "public static int awardCombatTp(").split("\n    }\n", 1)[0]
+    a7_up = _after(a4811_dojo, "static void openUpgrades(ServerPlayer player, String notice) {").split("\n    }\n", 1)[0]
+    a7_card = _after(a4811_dojo, "public static List<String> postCard(").split("\n    }\n", 1)[0]
+    a7_row2 = _after(a4811_home, "// 4.8.11 (Addendum 7): what is waiting on you outranks Combo Kits")
+    a7_nav = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4811Nav.java")
+    check("manifest lm-4811-menu-cleanup row (4.8.11 Addendum 7)",
+          "| lm-4811-menu-cleanup | 4.8.11 (Addendum 7" in manifest)
+    check("A7-1: Practice spar only on the Spar Board; Training weights alone on Sparring Home",
+          'UltraPickHelper.placePageButtons(spec, "weights|Training weights");' in a4811_spar
+          and "HOME_BUTTON" not in read(SRC / "gui/ultra/PracticeSparScreen.java")
+          and "UltraDojoScreens.BOARD_PRACTICE[0]" in read(SRC / "gui/ultra/PracticeSparScreen.java"))
+    check("A7-2: Upgrades: all eight tracks as tier/cost buttons (rooms, then rings and capacity), How to earn points"
+          " a full-width button, no section row, plan 4 rows",
+          "java.util.stream.Stream.of(DojoCatalog.ARENA, DojoCatalog.CAPACITY)).toList();" in a4811_dojo
+          and "sectionRow(" not in a7_up and "UPGRADES_PLAN_ROWS = 4;" in a4811_dojo
+          and 'static final String EARN_LABEL = "How to earn points";' in a4811_dojo
+          and "Sparring rings, Disciple capacity and this page are the Upgrades" not in a4811_dojo)
+    check("A7-3: Dojo Home: the free style pick, free banner pick, Reopen and Found a dojo outrank Combo Kits",
+          a7_row2.index('"Pick a style (free)"') < a7_row2.index('"Pick a banner (free)"')
+          < a7_row2.index('"Reopen " + own.name, "Reopen your dojo"') < a7_row2.index('"Found a dojo (free)"')
+          < a7_row2.index("UltraDojoStyleScreens.ACT_KITS") and a7_row2.count("UltraDojoStyleScreens.ACT_KITS") == 1)
+    check("A7-4: Show: names the next filter",
+          'return "Show: " + filterLabel(nextFilter(current));' in a4811_dojo and a4811_board.count("showLabel(f)") == 1)
+    check("A7-5/6: 'Taught styles' (page id dojo_styles kept); the create form says moves",
+          'UltraStyle.header("Taught styles - " + d.name)' in a4811_dss and '"Dojo styles' not in a4811_dss
+          and '"It keeps your moves exactly as they are now."' in a4811_dss and "keeps the strings" not in a4811_dss)
+    check("A7-7: a ranked card previews TP a hit from the award's own sum (awardCombatTp pays combatTpAmount); friendly"
+          " cards none; an ASCII divider between cards",
+          "int award = combatTpAmount(player, partner, rt, baseAmount, hitKind, a, b);" in a7_award
+          and "return combatTpAmount(viewer, poster, null, PREVIEW_MELEE_BASE, \"melee\", a, b);" in a7_combat
+          and "if (p.ranked()) {" in a7_card and "SparCombat.previewMeleeTp(viewer," in a7_card
+          and 'return "about " + com.dbzlegacy.adaptivedifficulty.util.DmzRewards.formatWhole(tp) + " TP a hit";' in a4811_dojo
+          and all(ord(c) < 128 for c in _after(a4811_dojo, "public static final String CARD_DIVIDER = ").split(";", 1)[0])
+          and "spec.line(UltraStyle.LABEL + CARD_DIVIDER);" in a4811_board
+          and "if (bodyLines(UltraStyle.LABEL + ranked + mark) <= 1) {" in a7_card
+          and "1 + (gateLine ? 1 : 0) + 2 * 2 + 1 > BOARD_BODY_LINES" in a4811_board
+          and "UltraPickHelper.pageSlice(posts, per, pg);" in a4811_board)
+    check("A7: changelog 4.8.11 carries 4811-menu-cleanup and 4811-board-tp-preview",
+          {"4811-menu-cleanup", "4811-board-tp-preview"} <= a87_ids.get("4.8.11", set()))
+    check("A7: probe lines (V4811Nav C5/C9/C10, V4811Styles K1 pick before kits, V488Practice board button)",
+          '"C10"' in a7_nav and "rankedPreview(note, p, one);" in a7_nav
+          and "Pick a style (free), not Combo Kits" in a4811_pr
+          and "Sparring Home has none" in read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V488Practice.java"))
     a4811_up = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
     check("probe V4811Nav (set v4811, also in the full crawl)",
           (ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4811Nav.java").is_file()

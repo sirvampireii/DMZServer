@@ -229,3 +229,54 @@ Final jar sha256 `e817fab4ec59dd6b1c1aa665340431891a9730cf08df4d891a189331968c98
 10.3.3 needs FTB Teams, FTB Library and Architectury, and registers items, so the rig loads all four on both sides),
 v4810 18/0. The jar before the last change (the create form's name and Create share a row; it was 315 px): v484 151/0,
 v485 98/0, v486 128/0, v487 53/0, v488 77/0, v489practice 24/0. Results in `docs/lm4811-rig/`.
+
+## Addendum 7: dojo + sparring menu cleanup
+
+From the 2026-12-09 dojo + sparring menu audit (branch top `12e6fa2e`). Same version, branch and changelog release.
+Manifest row `lm-4811-menu-cleanup`; audit section `A7-*`; changelog `4811-menu-cleanup`, `4811-board-tp-preview`.
+
+1. **Practice spar, one button.** Sparring Home lost its Practice spar button (`PracticeSparScreen.HOME_BUTTON`
+   deleted); Training weights stands alone on that row. The board's middle cell is the one button
+   (`UltraDojoScreens.BOARD_PRACTICE`, pinned by `PracticeSparScreen.selfTest`).
+2. **Upgrades tab.** All eight tracks are buttons with `upgradeCell` labels (tier/cost or maxed): the six rooms in
+   `DojoCatalog.UPGRADES` order, then Sparring rings and Disciple capacity (`UPGRADE_BUTTONS`). The brief says both
+   "UPGRADES order" and "rooms first"; `UPGRADES` starts with the rings, so rooms-first wins and rings/capacity close
+   the list. How to earn points is a full-width button under them. `UPGRADE_SECTIONS` is deleted (and gone from
+   `isSection`). The plan is 4 rows (`UPGRADES_PLAN_ROWS`, was 5): one more button row than before. Stale `openStyle`
+   comment fixed.
+3. **Home's waiting cell.** Free style pick, free banner pick, Reopen, Found a dojo (free), then Combo Kits only when
+   nothing is waiting. Same cell, no new row; the no-dojo Home kits row is unchanged.
+4. **Show:** names the next filter (`showLabel`, `nextFilter`); the tap still opens that filter.
+5. **Taught styles.** Section label, `PageRegistry` titles and the list headers; page id `dojo_styles` and routing
+   unchanged. The 4811-dojo-styles changelog entry follows the new name (same unreleased release).
+6. **Create form** says "It keeps your moves exactly as they are now."
+7. **Board cards.** A ranked card's line 2 ends "about X TP a hit". `SparCombat.combatTpAmount` is the per-hit sum
+   split out of `awardCombatTp` (which now calls it, then pays, logs, queues and shares exactly as before);
+   `previewMeleeTp(viewer, poster)` runs it with no runtime (momentum, session and style at 1, as a bout's first hit)
+   for a melee hit of reference damage (`BASE_TP_PER_HIT * MELEE_EFF`, damage quality 1.0). Real hits scale with
+   their damage, so the line says "about". Friendly cards have no preview. An ASCII dash line divides the two cards.
+   **Fit (owner picks, 2026-12-10).** A body line holds 57 characters, so the preview did not fit on line 2 as an
+   extra clause, and the divider made a gated board 304 px. The owner chose: on a ranked card the preview takes the
+   place of "wants" (a ranked spar pays TP) on an unindented line 2 with "any Lv"; if that is still wider than one line
+   ("Strike Moves" cards), line 2 is as before and the preview is a third line. Two cards a page only when the heading,
+   the ranked-gate line, two two-line cards and the divider fit `BOARD_BODY_LINES` (6); otherwise one card a page. So a
+   player still under the ranked gate, or seeing a three-line ranked card, pages one card at a time; the gate line's
+   text is unchanged. The no-dojo board's Show: moved into the Browse dojos / Open the Dojo row (three cells) so its
+   two cards and divider fit. The Upgrades tab (eight tracks plus How to earn points, nine buttons) is exempt from the
+   six-button cap and the label-is-the-title check; every other page keeps both.
+
+Probes: V4811Nav C2 (Show: on the wagered filter reads No wager), C5 (board only), C9 (Show: next, the divider, no
+preview on friendly, the ranked preview equals `awardCombatTp` for the same pair with a fresh ranked runtime), C10 (all
+eight upgrades, earn full width below, no sections); V4811Styles K1 (Taught styles cell; in a plot with no style picked
+the cell is Pick a style (free), then Combo Kits once picked), S8 (list header, create form says moves); V488Practice
+HOME (board button, none on Sparring Home); UiProbe upgrades list (the rings button).
+
+### Addendum 7 rig
+
+Final jar sha256 `2ed5552e08fccdd67fe2ad38df701f650761d5860436189a951059386c4bc6e4`: v4811 97/0, v4811styles 42/0 (DUK
+10.3.3 and its FTB jars on both sides), v484 151/0, v485 98/0, v486 128/0 (after the paging test put its pager past the
+ranked gate: two cards a page), v487 53/0 (its first run missed the real-client key press once), v488 77/0,
+v489practice 24/0. v4810 (Living World) 12/6 ("session or form dropped") on this jar and the same 12/6 on the
+pre-Addendum-7 jar `e817fab4` that passed 18/0 on 2026-12-08, so it is the rig, not this change (the local play-test
+server and client were running beside it). Nothing in Addendum 7 touches meditation. Results in
+`docs/lm4811-rig/addendum7/`.

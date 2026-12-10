@@ -657,12 +657,55 @@ public final class SparCombat {
         if (!rt.boardRanked) {
             return 0;
         }
+        TrainingValues a = liveValues(player);
+        TrainingValues b = liveValues(partner);
+        int award = combatTpAmount(player, partner, rt, baseAmount, hitKind, a, b);
+        if (award <= 0) {
+            return 0;
+        }
+        if (!DmzRewards.awardTp(player, award, null, false, null)) {
+            return 0;
+        }
+        rt.sessionTp += award;
+        logBattlePowerAward(player, partner, a.bp, battlePowerMultiplier(earnerBattlePower(a)), award);
+        queueTpMessage(player, rt, award, hitKind, a, b);
+        SparringSystem.shareTpWithMentor(player, award);
+        return award;
+    }
+
+    /**
+     * 4.8.11 (Addendum 7): the Spar Board card's preview, about what one melee hit of reference damage
+     * ({@link #DAMAGE_QUALITY_REF}) pays {@code viewer} in a ranked spar with {@code poster}, at the start of a bout
+     * (no momentum, session or style bonus yet). The same sum {@link #awardCombatTp} pays (the melee base, the
+     * multipliers, the bond and dojo-style bonuses, the hit cap); nothing is paid. -1 when it can't be worked out
+     * (the poster is offline).
+     */
+    public static int previewMeleeTp(ServerPlayer viewer, ServerPlayer poster) {
+        if (viewer == null || poster == null) {
+            return -1;
+        }
+        TrainingValues a = liveValues(viewer);
+        TrainingValues b = liveValues(poster);
+        if (a == null || b == null) {
+            return -1;
+        }
+        return combatTpAmount(viewer, poster, null, PREVIEW_MELEE_BASE, "melee", a, b);
+    }
+
+    /** 4.8.11 (Addendum 7): the preview's melee base, a hit of reference damage (quality 1.0) at melee efficiency. */
+    public static final float PREVIEW_MELEE_BASE = BASE_TP_PER_HIT * MELEE_EFF;
+
+    /**
+     * The TP one hit pays {@code player} against {@code partner} (no payment, no message). {@link #awardCombatTp} pays
+     * exactly this; 4.8.11 (Addendum 7) split it out so the Spar Board preview uses the same sum. {@code rt} may be
+     * null (a bout not started: every runtime bonus at 1).
+     */
+    static int combatTpAmount(ServerPlayer player, ServerPlayer partner, SparPlayerRuntime rt, float baseAmount,
+                              String hitKind, TrainingValues a, TrainingValues b) {
         float base = Math.min(MAX_BASE_TP_PER_HIT, Math.max(0.0f, baseAmount));
         if (!(base > 0.0f)) {
             return 0;
         }
-        TrainingValues a = liveValues(player);
-        TrainingValues b = liveValues(partner);
         if (a == null || b == null) {
             return 0;
         }
@@ -691,18 +734,7 @@ public final class SparCombat {
         if (amount > actionCap) {
             amount = actionCap;
         }
-        int award = Math.max(0, Math.round(amount));
-        if (award <= 0) {
-            return 0;
-        }
-        if (!DmzRewards.awardTp(player, award, null, false, null)) {
-            return 0;
-        }
-        rt.sessionTp += award;
-        logBattlePowerAward(player, partner, a.bp, bpMult, award);
-        queueTpMessage(player, rt, award, hitKind, a, b);
-        SparringSystem.shareTpWithMentor(player, award);
-        return award;
+        return Math.max(0, Math.round(amount));
     }
 
     public static void awardDamageTp(

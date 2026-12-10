@@ -2,15 +2,43 @@
   "_comment": "LM in-game changelog (4.8.7+; 4.7.0 to 4.8.4 backfilled from git history in 4.8.11). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
   "entries": [
     {
+      "id": "4811-board-tp-preview",
+      "version": "4.8.11",
+      "date": "2026-12-09",
+      "title": "Ranked posts show the TP a hit pays you",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 7,
+      "points": [
+        "A ranked post on the Spar Board says about how much TP each hit pays you against that player.",
+        "Friendly posts have none, since friendly spars pay no TP.",
+        "A plain line now separates the two posts on each page."
+      ]
+    },
+    {
+      "id": "4811-menu-cleanup",
+      "version": "4.8.11",
+      "date": "2026-12-09",
+      "title": "Tidier dojo and sparring menus",
+      "category": "HUD & Menus",
+      "clientUpdate": true,
+      "order": 6,
+      "points": [
+        "Upgrades lists all eight upgrades with tier and cost, rings and disciples included.",
+        "Practice spar is on the Spar Board. Show: names the filter a tap shows next.",
+        "Dojo Home keeps your free style or banner pick ahead of Combo Kits. Dojo styles is now Taught styles."
+      ]
+    },
+    {
       "id": "4811-dojo-styles",
       "version": "4.8.11",
       "date": "2026-12-09",
-      "title": "Dojo styles: learn your master's combos by sparring",
+      "title": "Taught styles: learn your master's combos by sparring",
       "category": "Dojo",
       "clientUpdate": true,
       "order": 3,
       "points": [
-        "Masters and elites save their combo strings as a named style on Dojo > Dojo styles.",
+        "Masters and elites save their combo strings as a named style on Dojo > Taught styles.",
         "Spar its creator to learn it a tier at a time: 6% chance a counted spar, up to 2 a day, 10 minutes apart.",
         "Each tier goes straight into your combo moves. Every style shows who it was learned from."
       ]
