@@ -575,6 +575,9 @@ public final class LmCommandSuggestions {
             "set", "add", "remove"
     );
 
+    /** 4.8.12: {@code /lm admin prestige saga <player> <saga> give|take}. */
+    public static final SuggestionProvider<CommandSourceStack> GIVE_TAKE = literals("give", "take");
+
     public static final SuggestionProvider<CommandSourceStack> PRESTIGE_TIER_MODES = literals(
             "set", "add", "remove", "give", "clear"
     );

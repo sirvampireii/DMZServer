@@ -288,6 +288,12 @@ public final class DifficultyEvents {
             if (com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.rejectWithoutClient(player)) {
                 return;
             }
+            // 4.8.12: a bought saga completion is put back if anything outside LM cleared it while they were away.
+            try {
+                com.dbzlegacy.adaptivedifficulty.quest.SagaSkipService.reapply(player);
+            } catch (RuntimeException ignored) {
+                // re-applied again on the next reset or login
+            }
             // 4.8.11 (C): a master hears about Ask to join requests that waited for them.
             try {
                 com.dbzlegacy.adaptivedifficulty.dojo.DojoJoinRequests.onLogin(player);

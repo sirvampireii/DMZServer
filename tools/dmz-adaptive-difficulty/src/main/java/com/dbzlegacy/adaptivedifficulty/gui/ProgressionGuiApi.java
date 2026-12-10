@@ -1252,6 +1252,10 @@ public final class ProgressionGuiApi {
         if ("ultimate".equals(act) || "buy_ultimate".equals(act)) {
             return PrestigePointsSystem.buyUltimate(player);
         }
+        if ("saga_skip".equals(act) || "buy_saga".equals(act)) {
+            // 4.8.12: buy a saga's completion with favor (Shop > Sagas); the gates refuse before any charge.
+            return com.dbzlegacy.adaptivedifficulty.quest.SagaSkipService.buy(player, arg);
+        }
         if ("unultimate".equals(act) || "unbuy_ultimate".equals(act)
                 || "remove_ultimate".equals(act)) {
             // 4.7.21: Permanent Ultimate can't be removed; nothing changes.

@@ -322,6 +322,8 @@ public final class PageRegistry {
         item("prestige", "mw_form:*:*:*", "Form mastery", "prestige|mw_line:$1:$2");
         item("prestige", "mw_form:*:*:*:*", "Form mastery", "prestige|mw_line:$1:$2:$4");
         item("prestige", "mw_line:**", "Mastery line", "prestige|mastery_lines");
+        p("prestige", "sagas", "Sagas", "prestige|shop", "saga skip complete classic story");
+        item("prestige", "ask:saga_skip:*", "Buy a saga", "prestige|sagas");
         p("prestige", "custom", "Custom shop", "prestige|shop", "perk");
         item("prestige", "perk:*", "Perk", "prestige|custom");
         item("prestige", "ask:custom_buy:*", "Buy perk", "prestige|perk:$1");

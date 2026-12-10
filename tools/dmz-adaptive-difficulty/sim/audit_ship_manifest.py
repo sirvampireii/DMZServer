@@ -6998,6 +6998,81 @@ def main() -> int:
     check("sim: enderman close duel cycles combo, slam, blink; a ranged mid beat with laser on cooldown fires barrage",
           _rotation(_ender, 3) == _ender and _rotation(_ranged_mid, 1, cds={"laser"}) == ["barrage"])
 
+    print("\n--- § lm 4.8.12 C: saga skip, saga reset menu coins ---")
+    c12_skip = read(SRC / "quest/SagaSkipService.java")
+    c12_rs = read(SRC / "quest/SagaResetService.java")
+    c12_rc = read(SRC / "quest/SagaResetConfig.java")
+    c12_coin = read(SRC / "currency/AncientCoinEconomy.java")
+    c12_ps = read(SRC / "gui/ultra/UltraPrestigeScreens.java")
+    c12_cs = read(SRC / "gui/ultra/UltraCharacterScreens.java")
+    c12_api = read(SRC / "gui/ProgressionGuiApi.java")
+    c12_mix = read(SRC / "mixin/StatsDataGuardsMixin.java")
+    c12_ev = read(SRC / "event/DifficultyEvents.java")
+    c12_tree = read(SRC / "command/PrestigeAdminCommandTree.java")
+    c12_buy = _after(c12_skip, "public static String buy(ServerPlayer player, String sagaId) {").split("\n    }\n", 1)[0]
+    c12_block = _after(c12_skip, "public String block(int favor, boolean onSale) {").split("\n        }\n", 1)[0]
+    c12_complete = _after(c12_skip, "private static int complete(").split("\n    }\n", 1)[0]
+    c12_reset = _after(c12_rs, "public static String reset(ServerPlayer player, String sagaId) {").split("\n    }\n", 1)[0]
+    c12_admin = _after(c12_rs, "public static AdminResult adminReset(ServerPlayer player, Saga saga) {").split("\n    }\n", 1)[0]
+    c12_offers = _after(c12_rs, "public static List<Offer> offers(ServerPlayer player) {").split("\n    }\n", 1)[0]
+    c12_conf = _after(c12_cs, "private static void openSagaConfirm(ServerPlayer player, String sagaId) {").split("\n    }\n", 1)[0]
+    c12_fmt = _after(c12_coin, "public static String format(long copper) {").split("\n    }\n", 1)[0]
+    c12_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4812Saga.java")
+    c12_ui = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("manifest lm-4812-saga-skip-reset-coins row (4.8.12 Part C)",
+          "| lm-4812-saga-skip-reset-coins | 4.8.12 (Part C)." in manifest)
+    check("C1: skip prices are saga-reset.json skipCosts by saga id (Classic 2 favor, owner pick); unlisted is not for sale",
+          'costs.put("classic_saga", 2L);' in c12_rc and "public Map<String, Long> skipCosts = defaultSkipCosts();" in c12_rc
+          and "public boolean skipEnabled = true;" in c12_rc and "if (cost == null || cost < 1L) {" in c12_rc
+          and "classic_saga" not in c12_skip and "QuestRegistry.getAllSagas()" in c12_skip)
+    check("C2: Shop > Sagas page, ask:saga_skip confirm (You get / Cost / Favor, no rewards), do:saga_skip -> buy",
+          'case "sagas", "saga_skip", "saga_skips" -> openSagaSkips(player);' in c12_ps
+          and '"page:ask:saga_skip:" + o.id()' in c12_ps and 'case "saga_skip" -> askSagaSkip(player, arg, favor);' in c12_ps
+          and 'case "saga_skip" -> "sagas";' in c12_ps and '"do:saga_skip:" + o.id()' in c12_ps
+          and 'labelValue("You get"' in _after(c12_ps, "private static void askSagaSkip(")
+          and "rewards" in _after(c12_ps, "private static void askSagaSkip(").split("\n    }\n", 1)[0]
+          and "SagaSkipService.buy(player, arg)" in c12_api)
+    check("C3: gate order owned -> completed -> off sale -> party -> favor; refused before any charge",
+          c12_block.index("if (owned)") < c12_block.index("if (completed)") < c12_block.index("if (!onSale")
+          < c12_block.index("if (party)") < c12_block.index("if (favor < cost)")
+          and c12_buy.index("offer.block(favor, shopOpen())") < c12_buy.index("PrestigePointsSystem.trySpend(")
+          and "PrestigePointsSystem.notEnoughFavor(cost, favor)" in c12_block)
+    check("C4: grant = completeQuest + claimAllRewardSlots per Saga.getQuests() key (no rewards), unlock, sync; flag in the"
+          " character shop bag",
+          "PlayerQuestData.sagaQuestKey(id, quest.getId())" in c12_complete and "data.completeQuest(key);" in c12_complete
+          and "data.claimAllRewardSlots(key, slots);" in c12_complete and "data.setSagaUnlocked(id, false);" in c12_complete
+          and "QuestService.syncQuestState(player);" in c12_complete
+          and 'FLAG_PREFIX = "pp_saga_"' in c12_skip and "ProgressionData.storedPutBool(player, flagKey(id), true);" in c12_buy)
+    check("C5a: the menu reset and staff adminReset refuse a bought saga before any charge or wipe",
+          c12_reset.index("SagaSkipService.isPurchased(player, id)") < c12_reset.index("AncientCoinEconomy.charge(")
+          and c12_admin.index("SagaSkipService.isPurchased(player, id)") < c12_admin.index("data.resetSaga(id);"))
+    check("C5b: every DMZ wipe (resetPlayerProgress RETURN) and login re-apply bought sagas",
+          "SagaSkipService.reapply(player);" in _after(c12_mix, "private void lm$syncOverhaulPrestigeAfterReset(").split("\n    }\n", 1)[0]
+          and "SagaSkipService.reapply(player);" in _after(c12_ev, "public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {"))
+    check("C6: the reset menu lists only completed sagas without a purchase; lookups use allOffers",
+          "offer.status() == Status.COMPLETED && !SagaSkipService.isPurchased(player, offer.id())" in c12_offers
+          and "for (Offer offer : allOffers(player)) {" in _after(c12_rs, "public static Offer findOffer("))
+    check("C7: staff /lm admin prestige saga <player> <saga> give|take (no favor)",
+          'Commands.m_82127_("saga")' in c12_tree and "AdminSystemsCommands.prestigeSaga(" in c12_tree
+          and "public static String adminGive(" in c12_skip and "public static String adminTake(" in c12_skip)
+    check("C9: costText is formatExactCost; the charge is the normalized price; reset rows show the price; confirm shows"
+          " the shortfall + earn link and no Confirm; reset's shortfall is missingText",
+          "return AncientCoinEconomy.formatExactCost(copper);" in c12_rs
+          and "return AncientCoinEconomy.normalizeCost(costFor(player, sagaId));" in c12_rc
+          and "SagaResetConfig.get().chargeFor(player, id)" in c12_reset and "return AncientCoinEconomy.missingText(player, cost);" in c12_reset
+          and "return AncientCoinEconomy.compactCost(cost);" in c12_rs and "offer.rowDetail()" in c12_cs
+          and "notEnoughCoinsLine(player, offer.cost())" in c12_conf and "spec.offerGetMore(UltraStyle.Shortfall.COINS, null);" in c12_conf
+          and "if (ready && short_ == null) {" in c12_conf and "NOT_ENOUGH" not in c12_rs)
+    check("C10: format() never prints a whole amount as raw copper (single type only within 128 or Netherite; else exact"
+          " breakdown)",
+          "(n <= MAX_COINS_PER_TYPE || kind == CoinKind.NETHERITE)" in c12_fmt and 'return copper + "× Copper";' not in c12_fmt
+          and "for (CoinKind k : CoinKind.highToLow()) {" in c12_fmt)
+    check("C: changelog 4.8.12 carries 4812-saga-skip and 4812-saga-reset-prices",
+          {"4812-saga-skip", "4812-saga-reset-prices"} <= a87_ids.get("4.8.12", set()))
+    check("C: probe V4812Saga (sets v4812, v4812saga; full run without the stats wipe)",
+          '"v4812saga".equals(set)' in c12_ui and "V4812Saga.run(player, this::note, false);" in c12_ui
+          and all(k in c12_probe for k in ('"GATE"', '"BUY"', '"PROTECT"', '"MENU"', '"COINS"')))
+
     print("\n--- § vipers call ---")
     vc_mix = read(SRC / "mixin/simplymore/VipersCallUnendingVenomMixin.java")
     vc_cap = read(SRC / "progression/combat/VipersCallCloudCap.java")

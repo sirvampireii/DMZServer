@@ -232,10 +232,27 @@ public final class AncientCoinEconomy {
         }
         CoinKind kind = preferredKind(copper);
         long n = copper / kind.copperValue;
-        if (copper % kind.copperValue == 0L) {
+        // One coin type when it pays the amount in a sane count (Netherite, the top coin, any count).
+        if (copper % kind.copperValue == 0L && (n <= MAX_COINS_PER_TYPE || kind == CoinKind.NETHERITE)) {
             return n + "× " + kind.display;
         }
-        return copper + "× Copper";
+        // 4.8.12: never the whole amount as raw copper ("1500500× Copper": Copper divides everything, so the old
+        // single-type path printed it). Balances and wagers must stay exact, so this is the exact breakdown, largest
+        // coin first ("15× Netherite, 5× Gold"), not a rounded-up price.
+        StringBuilder out = new StringBuilder();
+        long rest = copper;
+        for (CoinKind k : CoinKind.highToLow()) {
+            long count = rest / k.copperValue;
+            if (count <= 0L) {
+                continue;
+            }
+            rest -= count * k.copperValue;
+            if (out.length() > 0) {
+                out.append(", ");
+            }
+            out.append(count).append("× ").append(k.display);
+        }
+        return out.toString();
     }
 
     /**

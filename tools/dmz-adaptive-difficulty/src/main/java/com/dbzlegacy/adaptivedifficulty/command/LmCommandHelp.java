@@ -464,6 +464,8 @@ public final class LmCommandHelp {
                 new LmStaffHelp.Section("Custom shop",
                         LmStaffHelp.cmd("/lm admin prestige shop list|check|reload", "custom shop entries"),
                         LmStaffHelp.cmd("/lm admin prestige custom <player> [entry give|take|set n]",
-                                "custom perks a player owns")));
+                                "custom perks a player owns"),
+                        LmStaffHelp.cmd("/lm admin prestige saga <player> <saga> give|take",
+                                "a bought saga completion (give is free of favor; take keeps their progress)")));
     }
 }

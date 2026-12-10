@@ -28,7 +28,6 @@ import net.minecraft.world.entity.Entity;
  * Progress clear is {@link PlayerQuestData#resetSaga}, which also drops a tracked quest in that saga.
  */
 public final class SagaResetService {
-    public static final String NOT_ENOUGH = "Not enough Ancient Coins. Earn more, then try this reset again.";
     public static final String RESET_OFF =
             "Saga reset is turned off. Ask staff to turn it on if you need to replay a saga.";
     public static final String SAGA_LOCKED =
@@ -61,27 +60,38 @@ public final class SagaResetService {
             };
         }
 
-        /** Row detail: this player's cost, then the status. Unstarted rows say there is nothing to reset. */
+        /**
+         * 4.8.12: the reset menu row's price, short enough to share a button ("3 Gold", "free"). The menu lists only
+         * completed sagas, so the row needs no status.
+         */
         public String rowDetail() {
-            String price = SagaResetService.costText(cost);
-            if (status == Status.NOT_STARTED) {
-                return price + " - Not started - Nothing to reset until you play it";
-            }
-            if (status == Status.LOCKED) {
-                return price + " - Locked until earlier story quests unlock it";
-            }
-            return price + " - " + statusLabel();
+            return AncientCoinEconomy.compactCost(cost);
         }
     }
 
+    /**
+     * The reset menu (4.8.12): only sagas this character has completed, each with its reset option. A saga whose
+     * completion was bought ({@link SagaSkipService}) has no reset option, so it is left out.
+     */
     public static List<Offer> offers(ServerPlayer player) {
+        List<Offer> offers = new ArrayList<>();
+        for (Offer offer : allOffers(player)) {
+            if (offer.status() == Status.COMPLETED && !SagaSkipService.isPurchased(player, offer.id())) {
+                offers.add(offer);
+            }
+        }
+        return offers;
+    }
+
+    /** Every loaded saga with this player's (charged) price and status, for lookups and staff. */
+    public static List<Offer> allOffers(ServerPlayer player) {
         List<Offer> offers = new ArrayList<>();
         StatsData stats = DmzProgression.stats(player);
         PlayerQuestData data = stats == null ? null : stats.getPlayerQuestData();
         boolean free = PaidFeatureAccess.bypassAncientCoinCost(player);
         for (Saga saga : loadedSagas()) {
             String id = saga.getId();
-            long cost = free ? 0L : SagaResetConfig.get().costFor(player, id);
+            long cost = free ? 0L : SagaResetConfig.get().chargeFor(player, id);
             offers.add(new Offer(id, displayName(saga), cost, status(data, saga)));
         }
         return offers;
@@ -91,7 +101,7 @@ public final class SagaResetService {
         if (sagaId == null || sagaId.isBlank()) {
             return null;
         }
-        for (Offer offer : offers(player)) {
+        for (Offer offer : allOffers(player)) {
             if (offer.id().equalsIgnoreCase(sagaId.trim())) {
                 return offer;
             }
@@ -104,6 +114,10 @@ public final class SagaResetService {
         List<String> lines = new ArrayList<>();
         if (offer == null) {
             lines.add(NOT_LOADED);
+            return lines;
+        }
+        if (SagaSkipService.isPurchased(player, offer.id())) {
+            lines.add(SagaSkipService.PURCHASED_NO_RESET);
             return lines;
         }
         lines.add(confirmSentence(offer));
@@ -146,6 +160,10 @@ public final class SagaResetService {
         }
         PlayerQuestData data = stats.getPlayerQuestData();
         String id = saga.getId();
+        // 4.8.12: a bought completion is never reset, and nothing is charged for trying.
+        if (SagaSkipService.isPurchased(player, id)) {
+            return SagaSkipService.PURCHASED_NO_RESET;
+        }
         if (data.isSagaLocked(id)) {
             return SAGA_LOCKED;
         }
@@ -156,12 +174,13 @@ public final class SagaResetService {
             return "Leave your quest party before resetting a saga.";
         }
         boolean free = PaidFeatureAccess.bypassAncientCoinCost(player);
-        long cost = free ? 0L : SagaResetConfig.get().costFor(player, id);
+        // 4.8.12: charge the normalized price, the one the menu shows; a shortfall says the cost, balance and gap.
+        long cost = free ? 0L : SagaResetConfig.get().chargeFor(player, id);
         if (!free && !AncientCoinEconomy.canAfford(player, cost)) {
-            return NOT_ENOUGH;
+            return AncientCoinEconomy.missingText(player, cost);
         }
         if (!free && !AncientCoinEconomy.charge(player, cost)) {
-            return NOT_ENOUGH;
+            return AncientCoinEconomy.missingText(player, cost);
         }
         data.resetSaga(id);
         clearTrackedIfSaga(data, id);
@@ -255,6 +274,10 @@ public final class SagaResetService {
         }
         PlayerQuestData data = stats.getPlayerQuestData();
         String id = saga.getId();
+        // 4.8.12: staff resets bypass the menu, the off switch and the charge, so the purchase guard sits here too.
+        if (SagaSkipService.isPurchased(player, id)) {
+            return new AdminResult(false, SagaSkipService.PURCHASED_NO_RESET_STAFF, title);
+        }
         if (data.isSagaLocked(id)) {
             return new AdminResult(false, title + " is locked for them. Unlock it first with /lm admin saga unlock.",
                     title);
@@ -317,11 +340,9 @@ public final class SagaResetService {
         return out.toString();
     }
 
-    public static String costText(long coins) {
-        if (coins <= 0L) {
-            return "free";
-        }
-        return coins + " Ancient Coin" + (coins == 1L ? "" : "s");
+    /** 4.8.12: the friendly coin form ("16× Netherite Ancient"); the input is a copper-value cost. */
+    public static String costText(long copper) {
+        return AncientCoinEconomy.formatExactCost(copper);
     }
 
     public static String displayName(Saga saga) {

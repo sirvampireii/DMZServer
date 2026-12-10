@@ -34,7 +34,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 public final class AdminSystemsCommands {
     private AdminSystemsCommands() {}
 
-    private static final SuggestionProvider<CommandSourceStack> SAGAS =
+    static final SuggestionProvider<CommandSourceStack> SAGAS =
             (ctx, builder) -> SharedSuggestionProvider.m_82970_(SagaResetService.commandKeys(), builder);
 
     private static final SuggestionProvider<CommandSourceStack> GOALS = (ctx, builder) -> {
@@ -209,6 +209,41 @@ public final class AdminSystemsCommands {
         }
         ok(source, UltraStyle.GREEN + r.line() + " (" + name + ")");
         notify(source, target, "Staff reset your " + r.sagaTitle() + " progress, free of charge. You can play it again.");
+        return 1;
+    }
+
+    /**
+     * 4.8.12: {@code /lm admin prestige saga <player> <saga> give|take}. Give buys the saga's completion for them with
+     * no favor charged (it completes the saga and it can't be reset); take removes the purchase and leaves their
+     * progress as it is. No refund either way, like {@code custom ... give|take}.
+     */
+    static int prestigeSaga(CommandSourceStack source, String playerName, String sagaRaw, String mode) {
+        ServerPlayer target = online(source, playerName);
+        if (target == null) {
+            return 0;
+        }
+        Saga saga = saga(source, sagaRaw);
+        if (saga == null) {
+            return 0;
+        }
+        String name = target.m_36316_().getName();
+        String m = mode == null ? "" : mode.toLowerCase(Locale.ROOT).trim();
+        if (!"give".equals(m) && !"take".equals(m)) {
+            return fail(source, "Use give or take: /lm admin prestige saga " + name + " "
+                    + SagaResetService.commandKey(saga) + " give|take");
+        }
+        boolean give = "give".equals(m);
+        boolean had = com.dbzlegacy.adaptivedifficulty.quest.SagaSkipService.isPurchased(target, saga.getId());
+        String line = give
+                ? com.dbzlegacy.adaptivedifficulty.quest.SagaSkipService.adminGive(target, saga)
+                : com.dbzlegacy.adaptivedifficulty.quest.SagaSkipService.adminTake(target, saga);
+        if (give == had) {
+            return fail(source, name + ": " + line);
+        }
+        ok(source, UltraStyle.GREEN + line + " (" + name + ")");
+        notify(source, target, give
+                ? "Staff gave you " + title(saga) + ". It is completed and stays completed for good."
+                : "Staff took back your " + title(saga) + " purchase. Your progress in it stays.");
         return 1;
     }
 

@@ -965,6 +965,7 @@ public final class UltraGuiActions {
                         "ultimate", "buy_ultimate", "unultimate", "unbuy_ultimate",
                         "remove_ultimate",
                         "godki", "buy_godki", "godki_enhancement" -> "effects";
+                case "saga_skip", "buy_saga" -> "sagas";
                 default -> homePage(screen);
             };
             case "progression" -> switch (parts.action == null ? "" : parts.action) {

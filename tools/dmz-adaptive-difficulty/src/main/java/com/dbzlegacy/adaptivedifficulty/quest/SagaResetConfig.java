@@ -3,6 +3,7 @@ package com.dbzlegacy.adaptivedifficulty.quest;
 import com.dbzlegacy.adaptivedifficulty.AdaptiveDifficultyMod;
 import com.dbzlegacy.adaptivedifficulty.cache.DifficultyCache;
 import com.dbzlegacy.adaptivedifficulty.config.ConfigPaths;
+import com.dbzlegacy.adaptivedifficulty.currency.AncientCoinEconomy;
 import com.dbzlegacy.adaptivedifficulty.data.PlayerDifficultyData;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -35,6 +36,13 @@ public final class SagaResetConfig {
     public long defaultBaseCost = 500L;
     /** Per-saga base costs, keyed by the saga id from {@code QuestRegistry}. */
     public Map<String, Long> baseCosts = defaultBaseCosts();
+    /** 4.8.12: buying a saga's completion with favor (Prestige Shop > Sagas). Off hides the page and refuses buys. */
+    public boolean skipEnabled = true;
+    /**
+     * 4.8.12: favor price to buy each saga's completion, keyed by saga id. A saga not listed (or priced below 1) is not
+     * for sale, so adding a saga here is all it takes to sell it.
+     */
+    public Map<String, Long> skipCosts = defaultSkipCosts();
 
     public SagaResetConfig() {}
 
@@ -120,6 +128,24 @@ public final class SagaResetConfig {
         } catch (Throwable ignored) {
             return 0L;
         }
+    }
+
+    /**
+     * 4.8.12: the price actually charged for a reset - {@link #costFor(ServerPlayer, String)} snapped to what one coin
+     * type can pay ({@link AncientCoinEconomy#normalizeCost}), so the menu's "16× Netherite Ancient" is exactly what
+     * is taken.
+     */
+    public long chargeFor(ServerPlayer player, String sagaId) {
+        return AncientCoinEconomy.normalizeCost(costFor(player, sagaId));
+    }
+
+    /** 4.8.12: favor to buy this saga's completion, or 0 when it is not for sale. */
+    public int skipCostFor(String sagaId) {
+        Long cost = lookup(skipCosts, sagaId);
+        if (cost == null || cost < 1L) {
+            return 0;
+        }
+        return (int) Math.min(Integer.MAX_VALUE, cost);
     }
 
     /** @deprecated flat lookup kept so older callers compile; level scaling is {@link #costFor(ServerPlayer, String)}. */
@@ -208,6 +234,17 @@ public final class SagaResetConfig {
             clean.put(entry.getKey().trim().toLowerCase(Locale.ROOT), Math.max(0L, entry.getValue()));
         }
         config.baseCosts = clean;
+        if (config.skipCosts == null) {
+            config.skipCosts = defaultSkipCosts();
+        }
+        Map<String, Long> skips = new LinkedHashMap<>();
+        for (Map.Entry<String, Long> entry : config.skipCosts.entrySet()) {
+            if (entry.getKey() == null || entry.getKey().isBlank() || entry.getValue() == null) {
+                continue;
+            }
+            skips.put(entry.getKey().trim().toLowerCase(Locale.ROOT), Math.max(0L, entry.getValue()));
+        }
+        config.skipCosts = skips;
         config.defaultBaseCost = Math.max(0L, config.defaultBaseCost);
         config.perLevelCost = Math.max(0L, config.perLevelCost);
         return config;
@@ -222,6 +259,13 @@ public final class SagaResetConfig {
         costs.put("future", 1500L);
         costs.put("movies", 2000L);
         costs.put("dragon_balls", 750L);
+        return costs;
+    }
+
+    /** 4.8.12: the Classic saga sells for 2 favor (owner, 2026-12-10). */
+    static Map<String, Long> defaultSkipCosts() {
+        Map<String, Long> costs = new LinkedHashMap<>();
+        costs.put("classic_saga", 2L);
         return costs;
     }
 

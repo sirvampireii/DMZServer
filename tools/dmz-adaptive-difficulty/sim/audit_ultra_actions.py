@@ -86,6 +86,8 @@ KNOWN_DO: dict[str, set[str]] = {
         # PrestigeShopHooks.handleDo -> PrestigeCustomShop.buy / .remove.
         "custom_buy",
         "custom_remove",
+        # 4.8.12: Shop > Sagas -> ProgressionGuiApi.handlePrestigeDo -> SagaSkipService.buy.
+        "saga_skip",
     },
     "progression": {"boost", "masteryboost", "toggle_staff_free_coins"},
     "rival": {

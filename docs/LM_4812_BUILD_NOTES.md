@@ -1,4 +1,4 @@
-# LM 4.8.12 build notes: duel endermen and skeletons, kit telemetry
+# LM 4.8.12 build notes: duel endermen and skeletons, kit telemetry, saga skip
 
 Branch `lm-4812` off `main` at `bb4e512f` (LM 4.8.11 live). Manifest row: `lm-4812-duel-ender-skeleton-telemetry`.
 Changelog entry: `4812-duel-endermen-skeletons`.
@@ -84,6 +84,102 @@ What does not change:
 
 `tools/dmz-adaptive-difficulty/MECHANICS.md` documents the new fields.
 
+## Part C: saga skip purchase, and coin fixes in the saga reset menu
+
+Owner decisions (2026-12-10): the Classic skip costs **2 favor**, and the button is in the **Prestige Shop**.
+
+### Buying a saga
+
+**Where:** Prestige Shop > Sagas (page `sagas`).
+- It lists every saga priced in `saga-reset.json` `skipCosts`. The default is `classic_saga: 2`; a saga that isn't listed is not for sale, so selling another saga needs no code.
+- `skipEnabled: false` hides the page and refuses buys.
+- The flow is the Permanent Ultimate one:
+  - `ask:saga_skip:<id>` shows You get / Cost / Favor before -> after, warns there are no rewards and no refund, and has a "Buy for N favor" button.
+  - That button runs `do:saga_skip:<id>`, then `ProgressionGuiApi.handlePrestigeDo`, then `SagaSkipService.buy`.
+
+**Gates, checked before anything is charged:**
+1. Already bought.
+2. Already completed in DMZ (every quest's `sagaQuestKey` is in the completed set).
+3. Not for sale.
+4. In a quest party, since party sync must not copy the completion to other members.
+5. Not enough favor (`notEnoughFavor`, plus "Earn favor: Trade").
+
+**Grant:** for each quest in `Saga.getQuests()` (read from `QuestRegistry`, never a hard-coded list):
+1. `PlayerQuestData.completeQuest(key)`. The melee fix's RETURN hook then marks the quest personally earned.
+2. `claimAllRewardSlots(key, rewards)`.
+
+Then `setSagaUnlocked(id, false)` and `QuestService.syncQuestState`.
+
+The flag `pp_saga_<sagaId>` goes in the character's `lm_progression` shop bag. It is per Ultra character, so a new character starts without it.
+
+**Rewards (my call, easy to change):** buying a saga gives its completion, not the quests' rewards.
+
+The DMZ 2.2.1.2 bytecode shows why this is needed:
+- `completeQuest` only sets SUCCESS and records the completion. It grants nothing, but it leaves every reward slot unclaimed, so the player could then collect all of them.
+- `completeWithoutRewards` is the same call plus claimed slots.
+
+So the grant claims the slots. That also makes every re-apply after a wipe reward-neutral.
+
+### Protection
+
+**LM's own resets refuse it.** Both refuse before any charge or wipe:
+- `SagaResetService.reset`: "You bought this saga's completion, so it stays completed for good and can't be reset."
+- `adminReset` (the staff path, which skips the menu, the off switch and the charge).
+
+**DMZ wipes are undone right away.** `StatsDataGuardsMixin`'s `resetPlayerProgress` RETURN hook runs `SagaSkipService.reapply`.
+- That covers prestige, `/dmzstats reset`, Dende, race change and melee self-reset. DMZ calls `PlayerQuestData.resetAll` inside that method, before RETURN.
+- Login also re-applies, as a safety net.
+- The re-apply re-completes any bought saga that is no longer complete, with rewards claimed, the lock cleared, and a client sync.
+
+**Staff command:** `/lm admin prestige saga <player> <saga> give|take`.
+- give: no favor is charged, and the saga is completed.
+- take: no refund, and the player's progress stays.
+
+### Saga reset menu and coins
+
+- **The list:** only completed sagas without a purchase.
+  - Each row reads "Reset <saga> - <price>", from `Offer.rowDetail` (`compactCost`).
+  - A dim line says bought sagas aren't listed.
+  - `allOffers` still returns every saga, for lookups and staff.
+- **The price:** `SagaResetConfig.chargeFor` = `normalizeCost(costFor)`. It is used for both the menu and the charge, so the price shown is exactly what is taken.
+- **The text:** `costText` is `formatExactCost` ("16× Netherite Ancient"). Before, it printed raw copper and called it coins.
+- **The confirm page:** the race page's `notEnoughCoinsLine` and Get more coins block, and no Confirm button when the player is short. `reset` itself answers a shortfall with `missingText` (cost, balance, gap).
+- **`AncientCoinEconomy.format`** never prints a whole amount as raw copper.
+  - Copper divides every amount, so the old single-coin path printed "1500500× Copper".
+  - Now one coin type is used only for 128 coins or fewer, or for Netherite.
+  - Any other amount becomes the exact breakdown, largest coin first ("15× Netherite, 5× Gold").
+  - The breakdown is exact, not rounded up, because balances and wagers use `format`.
+
+### Reference classes
+
+Four classes were re-baselined in `reference/prestige-shop-228.1`, matching earlier releases:
+- `UltraPrestigeScreens`
+- `ProgressionGuiApi`
+- `PrestigeAdminCommandTree`
+- `ConfigFieldHelp`
+
+`audit_ultra_actions.py` now knows `do:saga_skip`.
+
+### Rig probe
+
+Probe `V4812Saga` (sets `v4812` and `v4812saga`; the full run does it without the stats wipe):
+
+| Area | What it checks |
+|---|---|
+| GATE | Not enough favor, off sale, already bought, already finished: each is refused with nothing charged. |
+| BUY | The shop row and confirm page; buying sets the flag, completes the saga in DMZ and charges once; rewards are already claimed. |
+| PROTECT | The menu reset and staff reset both refuse, and the confirm page has no Confirm. A `resetAll` is undone by the re-apply. A real `resetPlayerProgress` keeps the saga completed and the flag kept. |
+| MENU | A bought saga isn't listed, and only completed sagas are. After a staff take it is listed with its price. |
+| COINS | Can't-afford page (shortfall, earn link, no Confirm); `costText` friendly; the charge equals the displayed price; `format` gives the exact breakdown. |
+
+### In-game check (only the edited menus and behaviour)
+
+1. Buy the Classic Saga in Shop > Sagas for 2 favor. It shows as completed.
+2. Prestige, and use `/dmzstats reset`. Classic stays completed.
+3. Try the menu reset and `/lm admin saga reset` on it. Both refuse.
+4. Reset a saga: the menu lists only finished sagas, with prices like "Reset Saiyan Saga - 3 Gold".
+5. Without enough coins, the confirm page shows the shortfall and Get more coins, and has no Confirm.
+
 ## Build
 
 ```
@@ -145,3 +241,17 @@ The rig ran on jar `079e25ed` (sha256 `079e25ed340bb7f341cf94fa393ae1aeebf98f833
 v4811 ran without the DUK extras on the rig, so it has fewer lines than 4.8.11's 97.
 
 The first rig boot refused the jar: the boot self-test found the changelog entry took 12 lines, and the limit is 10. The entry was shortened to three points before these runs.
+
+## Rig results (final jar, Parts A, B and C)
+
+The rig ran on jar `2fc773c9` (sha256 `2fc773c9e88df8c036535d14a23fa69f743edd068de9add6817b6d51139229fe`).
+
+| Suite | Result |
+|---|---|
+| v4812 (V4812Duel 19 + V4812Saga 19) | 38/0 |
+| v487 | 53/0 |
+
+V4812Saga ran on the rig's real `classic_saga`, which has 52 quests.
+
+An earlier jar failed one check: the shop button cut off its own price ("Buy Classic Saga - 2 fav..."). `sagaBuyCaption` now shortens the label until it fits, so it reads "Buy Classic - 2 favor".
+
