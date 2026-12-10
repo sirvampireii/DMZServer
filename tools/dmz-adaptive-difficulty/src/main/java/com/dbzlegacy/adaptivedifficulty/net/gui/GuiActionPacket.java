@@ -107,8 +107,7 @@ public final class GuiActionPacket {
                     t);
             DmzRewards.msg(
                     player,
-                    UltraStyle.dangerLine(
-                            "Something went wrong. Try again, or ask staff if it keeps happening."));
+                    UltraStyle.dangerLine(UltraGuiActions.DROPPED_LINE));
         }
     }
 }

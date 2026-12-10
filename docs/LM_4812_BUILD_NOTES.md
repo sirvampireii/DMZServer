@@ -1,4 +1,4 @@
-# LM 4.8.12 build notes: duel endermen and skeletons, kit telemetry, saga skip
+# LM 4.8.12 build notes: duel endermen and skeletons, kit telemetry, saga skip, dropped taps
 
 Branch `lm-4812` off `main` at `bb4e512f` (LM 4.8.11 live). Manifest row: `lm-4812-duel-ender-skeleton-telemetry`.
 Changelog entry: `4812-duel-endermen-skeletons`.
@@ -180,6 +180,54 @@ Probe `V4812Saga` (sets `v4812` and `v4812saga`; the full run does it without th
 4. Reset a saga: the menu lists only finished sagas, with prices like "Reset Saiyan Saga - 3 Gold".
 5. Without enough coins, the confirm page shows the shortfall and Get more coins, and has no Confirm.
 
+## Part D: dropped menu taps, and clicks during the page-open slide
+
+**The repro (2026-12-10 14:10):** Character Services > Story > Technique Training Saga > Confirm reset did nothing. There was no message, no charge and no change.
+
+`SagaResetService.reset` answers every path with a message, so the tap died before it ran. Two defects can cause that. This part fixes both, and does not change the reset itself, the confirm page, the routing, the action parsing or the login gate.
+
+### Dropped taps say so
+
+`UltraGuiActions.dispatch` has three guards: null player, blank action id, and `qualify` returning null. All three now go through `dropped()`:
+- A warn log with the reason, screenId, rawActionId, args and player.
+- `lastDropped`, a record the probe reads.
+- The player sees `DROPPED_LINE` in chat, through `UltraGuiFeedback.tapError`. It is the same text the `dispatchOnMain` catch sends ("Something went wrong. Try again, or ask staff if it keeps happening.").
+- A null player gets the log only.
+
+Two design notes:
+- **Chat, not a GUI stash:** the house audit forbids chat from `UltraGuiActions` itself, and a stash would only show at the next page open, so the error would still look like nothing happened.
+- **`qualify()` never actually returns null** (every path returns a `Qualified`), so that guard is defensive. No probe can trigger it; the audit checks it in the source.
+
+### Clicks track the slide
+
+For 160 ms after a page opens, it is drawn up to 6 px low. Hover already allowed for that; clicks didn't, so a quick tap hit up to 6 px above the drawn button.
+- `NativeMenuScreen.m_6375_` now subtracts `MenuSlide.offset` from mouseY before `toDesignY`, the same shift drawing and hover use.
+- `MenuSlide` holds the existing math unchanged: 6 px × (1 − eased t) over 160 ms, and 0 in Lite. It has no client classes, so the server probe can check it.
+- The transition, hover and layouts are unchanged.
+
+### Silent send
+
+`LmNativeNetwork.sendAction` logs an error with the screenId and actionId when the network channel is missing, instead of dropping the tap silently.
+
+### Probe
+
+`V4812Tap` (sets `v4812` and `v4812tap`, also in the full run):
+
+| Area | What it checks |
+|---|---|
+| DROP | A blank action id is recorded with its reason, screen id and raw action id; the player's line is the standard one; a normal tap still opens its page. |
+| SLIDE | The offset is 6, then between 0 and 6, then 0, and always 0 in Lite. Right after opening, a click in the drawn button's bottom 6 px registers (the old rect missed it), and a click just above it doesn't (the old rect took it). Mid-slide and settled, the rect tracks exactly. The shift comes off before scaling. |
+
+### In-game check
+
+1. Open the saga reset confirm page and tap Confirm immediately, and again after it settles. Both register.
+2. A saga reset either completes, with its success line and the charge, or shows an error. Never nothing.
+3. Prestige turn-in Confirm still works.
+
+### Verification note for the owner
+
+The login gate compares only the version string. A client jar not built from `bb4e512f` would still say 4.8.11, and would not carry this fix either.
+
 ## Build
 
 ```
@@ -255,3 +303,11 @@ V4812Saga ran on the rig's real `classic_saga`, which has 52 quests.
 
 An earlier jar failed one check: the shop button cut off its own price ("Buy Classic Saga - 2 fav..."). `sagaBuyCaption` now shortens the label until it fits, so it reads "Buy Classic - 2 favor".
 
+## Rig results (final jar, Parts A to D)
+
+The rig ran on jar `fd658507` (sha256 `fd65850735c80ba81fbfe71062f94a167c689f8ce2552acc97db160d63bf8de6`).
+
+| Suite | Result |
+|---|---|
+| v4812 (V4812Duel 19 + V4812Saga 19 + V4812Tap 8) | 46/0 |
+| v487 | 53/0 |

@@ -304,6 +304,10 @@ public final class UiProbe {
             V4812Duel.run(player, this::note);
             // 4.8.12 C: the saga skip purchase and its protection, the reset menu and coin text (with a real DMZ wipe).
             V4812Saga.run(player, this::note, true);
+            // 4.8.12 D: dropped taps are visible; clicks track the drawn button during the page-open slide.
+            V4812Tap.run(player, this::note);
+        } else if ("v4812tap".equals(set)) {
+            V4812Tap.run(player, this::note);
         } else if ("v4812saga".equals(set)) {
             V4812Saga.run(player, this::note, true);
         } else if ("v4810".equals(set)) {
@@ -831,6 +835,8 @@ public final class UiProbe {
         V4812Duel.run(player, this::note);
         // 4.8.12 C: saga skip, reset menu, coin text (also -Duiprobe.only=v4812saga; no stats wipe in the full run).
         V4812Saga.run(player, this::note, false);
+        // 4.8.12 D: dropped taps and the page-open slide (also -Duiprobe.only=v4812tap).
+        V4812Tap.run(player, this::note);
         // 4.8.8 A: practice spars (also -Duiprobe.only=v488practice or v488); after the V487 bouts.
         pendingV488Practice = () -> V488Practice.run(player, this::note, this::keepAll);
         // 4.8.9: the shadow can't die and only fights its player (also -Duiprobe.only=v489practice or v489).

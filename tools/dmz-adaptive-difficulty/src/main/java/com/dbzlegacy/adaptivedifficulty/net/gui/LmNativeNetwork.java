@@ -145,9 +145,14 @@ public final class LmNativeNetwork {
 
     /** Client: send a click (byte-identical to a bridge GuiActionPacket). */
     public static void sendAction(String screenId, String actionId, String argsJson) {
-        if (channel != null) {
-            channel.sendToServer(new GuiActionPacket(screenId, actionId, argsJson));
+        if (channel == null) {
+            // 4.8.12 (D): never drop a tap silently - say which one never left the client.
+            com.dbzlegacy.adaptivedifficulty.AdaptiveDifficultyMod.LOGGER.error(
+                    "[{}] menu tap not sent: the LM network channel is not registered (screenId={} actionId={})",
+                    com.dbzlegacy.adaptivedifficulty.AdaptiveDifficultyMod.MOD_ID, screenId, actionId);
+            return;
         }
+        channel.sendToServer(new GuiActionPacket(screenId, actionId, argsJson));
     }
 
     /** Client: tell the server this client draws menus natively, and what it draws. */

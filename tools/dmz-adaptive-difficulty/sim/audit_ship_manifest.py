@@ -7073,6 +7073,39 @@ def main() -> int:
           '"v4812saga".equals(set)' in c12_ui and "V4812Saga.run(player, this::note, false);" in c12_ui
           and all(k in c12_probe for k in ('"GATE"', '"BUY"', '"PROTECT"', '"MENU"', '"COINS"')))
 
+    print("\n--- § lm 4.8.12 D: dropped taps, click during the page-open slide ---")
+    d12d_ga = read(SRC / "gui/ultra/UltraGuiActions.java")
+    d12d_disp = _after(d12d_ga, "public static void dispatch(ServerPlayer player, String screenId, String actionId, String argsJson) {").split("String screen = q.screen()", 1)[0]
+    d12d_drop = _after(d12d_ga, "private static void dropped(").split("\n    }\n", 1)[0]
+    d12d_pkt = read(SRC / "net/gui/GuiActionPacket.java")
+    d12d_net = _after(read(SRC / "net/gui/LmNativeNetwork.java"), "public static void sendAction(").split("\n    }\n", 1)[0]
+    d12d_nms = read(SRC / "client/NativeMenuScreen.java")
+    d12d_click = _after(d12d_nms, "public boolean m_6375_(double mouseX, double mouseY, int button) {")[:600]
+    d12d_slide = read(SRC / "client/MenuSlide.java")
+    check("manifest lm-4812-tap-dropped-slide row (4.8.12 Part D)", "| lm-4812-tap-dropped-slide | 4.8.12 (Part D;" in manifest)
+    check("D1: every dispatch guard goes through dropped() (log with reason, screenId, rawActionId; the player told"
+          " DROPPED_LINE, the same text as the dispatchOnMain catch)",
+          d12d_disp.count("dropped(") == 3 and 'dropped(null, "null player"' in d12d_disp
+          and "rawActionId={}" in d12d_drop and "UltraGuiFeedback.tapError(player, DROPPED_LINE);" in d12d_drop
+          and "if (player != null) {" in d12d_drop
+          and "UltraStyle.dangerLine(UltraGuiActions.DROPPED_LINE)" in d12d_pkt
+          and 'DROPPED_LINE = "Something went wrong. Try again, or ask staff if it keeps happening.";' in d12d_ga)
+    check("D2: a click takes the page-open slide off like hover (MenuSlide.offset before toDesignY); transition math"
+          " unchanged",
+          "double y = toDesignY(mouseY - MenuSlide.offset(System.nanoTime() - openedNs, lite));" in d12d_click
+          and "int my = (int) Math.floor(toDesignY(mouseY - dy));" in d12d_nms
+          and "drawMenu(g, mouseX, mouseY, partialTick, t, SLIDE_PX * (1f - t), true, dt, now);" in d12d_nms
+          and "return MenuSlide.progress(now - openedNs, lite);" in d12d_nms
+          and "TRANSITION_NS = 160_000_000L;" in d12d_slide and "SLIDE_PX = 6f;" in d12d_slide
+          and "return 1f - (1f - t) * (1f - t);" in d12d_slide and "import net.minecraft" not in d12d_slide)
+    check("D3: sendAction logs an error with screenId and actionId when the channel is missing",
+          "if (channel == null) {" in d12d_net and "LOGGER.error(" in d12d_net and "screenId={} actionId={}" in d12d_net)
+    check("D: changelog 4.8.12 carries 4812-dropped-tap-message and 4812-tap-during-open",
+          {"4812-dropped-tap-message", "4812-tap-during-open"} <= a87_ids.get("4.8.12", set()))
+    d12d_ui = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("D: probe V4812Tap (sets v4812, v4812tap, and the full run)",
+          '"v4812tap".equals(set)' in d12d_ui and d12d_ui.count("V4812Tap.run(player, this::note);") >= 3)
+
     print("\n--- § vipers call ---")
     vc_mix = read(SRC / "mixin/simplymore/VipersCallUnendingVenomMixin.java")
     vc_cap = read(SRC / "progression/combat/VipersCallCloudCap.java")
