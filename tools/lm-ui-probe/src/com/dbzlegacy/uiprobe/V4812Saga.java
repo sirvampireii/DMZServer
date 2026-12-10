@@ -92,6 +92,23 @@ public final class V4812Saga {
             line(note, "BUY", "the confirm page: You get, Cost, Favor before -> after, no rewards, Buy for N favor",
                     has(ask, "You get") && has(ask, cost + " favor") && has(ask, (cost + 3) + " -> 3")
                             && has(ask, "rewards") && has(ask, "do:saga_skip:" + id), text(ask));
+            // C-4a: one quest played by hand first (completed, reward unclaimed), the rest skipped by the purchase.
+            String playedKey = null;
+            String skippedKey = null;
+            for (Quest q : saga.getQuests()) {
+                if (q != null && q.getRewards() != null && !q.getRewards().isEmpty()) {
+                    String k = PlayerQuestData.sagaQuestKey(id, q.getId());
+                    if (playedKey == null) {
+                        playedKey = k;
+                    } else {
+                        skippedKey = k;
+                        break;
+                    }
+                }
+            }
+            if (playedKey != null) {
+                data(player).completeQuest(playedKey);
+            }
             click(player, "do:saga_skip:" + id);
             data = data(player);
             boolean completed = SagaSkipService.isCompleted(data, saga);
@@ -100,16 +117,15 @@ public final class V4812Saga {
                             && PrestigePointsSystem.getPoints(player) == 3,
                     "flag=" + SagaSkipService.isPurchased(player, id) + " completed=" + completed + " favor="
                             + PrestigePointsSystem.getPoints(player));
-            String rewardKey = null;
-            for (Quest q : saga.getQuests()) {
-                if (q != null && q.getRewards() != null && !q.getRewards().isEmpty()) {
-                    rewardKey = PlayerQuestData.sagaQuestKey(id, q.getId());
-                    break;
-                }
-            }
             line(note, "BUY", "the skipped quests' rewards are already claimed (nothing to collect)",
-                    rewardKey == null || data.isRewardClaimed(rewardKey, 0),
-                    rewardKey == null ? "no quest with rewards" : rewardKey + " claimed=" + data.isRewardClaimed(rewardKey, 0));
+                    skippedKey != null && data.isRewardClaimed(skippedKey, 0),
+                    skippedKey == null ? "fewer than two quests with rewards"
+                            : skippedKey + " claimed=" + data.isRewardClaimed(skippedKey, 0));
+            line(note, "BUY", "a quest finished by hand before the purchase keeps its unclaimed reward claimable (C-4a)",
+                    playedKey != null && data.isQuestCompleted(playedKey) && !data.isRewardClaimed(playedKey, 0),
+                    playedKey == null ? "no quest with rewards"
+                            : playedKey + " completed=" + data.isQuestCompleted(playedKey) + " claimed="
+                                    + data.isRewardClaimed(playedKey, 0));
             r = SagaSkipService.buy(player, id);
             line(note, "GATE", "already bought: refused, nothing charged",
                     r.contains("already bought") && PrestigePointsSystem.getPoints(player) == 3, strip(r));

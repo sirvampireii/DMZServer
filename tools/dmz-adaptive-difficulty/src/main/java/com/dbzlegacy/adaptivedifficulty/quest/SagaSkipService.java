@@ -215,10 +215,12 @@ public final class SagaSkipService {
                     if (!data.isQuestCompleted(key)) {
                         data.completeQuest(key);
                         done++;
-                    }
-                    int slots = quest.getRewards() == null ? 0 : quest.getRewards().size();
-                    if (slots > 0) {
-                        data.claimAllRewardSlots(key, slots);
+                        // Only quests this purchase completes lose their rewards (4.8.12 audit C-4a): a quest the
+                        // player already finished by hand keeps its unclaimed rewards claimable.
+                        int slots = quest.getRewards() == null ? 0 : quest.getRewards().size();
+                        if (slots > 0) {
+                            data.claimAllRewardSlots(key, slots);
+                        }
                     }
                 } catch (Throwable t) {
                     AdaptiveDifficultyMod.LOGGER.warn("[{}] saga skip: quest {} not completed: {}",

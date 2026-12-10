@@ -7043,6 +7043,12 @@ def main() -> int:
           and "data.claimAllRewardSlots(key, slots);" in c12_complete and "data.setSagaUnlocked(id, false);" in c12_complete
           and "QuestService.syncQuestState(player);" in c12_complete
           and 'FLAG_PREFIX = "pp_saga_"' in c12_skip and "ProgressionData.storedPutBool(player, flagKey(id), true);" in c12_buy)
+    c12_new = _after(c12_complete, "if (!data.isQuestCompleted(key)) {").split("\n                    }\n", 1)[0]
+    check("C-4a: reward slots are claimed only for quests the grant completes (a hand-played quest keeps its rewards)",
+          "data.completeQuest(key);" in c12_new and "data.claimAllRewardSlots(key, slots);" in c12_new
+          and c12_complete.count("claimAllRewardSlots(") == 1)
+    check("C-4a: changelog 4.8.12 carries 4812-saga-skip-keeps-rewards",
+          "4812-saga-skip-keeps-rewards" in a87_ids.get("4.8.12", set()))
     check("C5a: the menu reset and staff adminReset refuse a bought saga before any charge or wipe",
           c12_reset.index("SagaSkipService.isPurchased(player, id)") < c12_reset.index("AncientCoinEconomy.charge(")
           and c12_admin.index("SagaSkipService.isPurchased(player, id)") < c12_admin.index("data.resetSaga(id);"))

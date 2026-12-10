@@ -106,13 +106,13 @@ Owner decisions (2026-12-10): the Classic skip costs **2 favor**, and the button
 
 **Grant:** for each quest in `Saga.getQuests()` (read from `QuestRegistry`, never a hard-coded list):
 1. `PlayerQuestData.completeQuest(key)`. The melee fix's RETURN hook then marks the quest personally earned.
-2. `claimAllRewardSlots(key, rewards)`.
+2. `claimAllRewardSlots(key, rewards)`, but only for a quest this grant completes (audit C-4a). A quest the player already finished by hand keeps its unclaimed rewards.
 
 Then `setSagaUnlocked(id, false)` and `QuestService.syncQuestState`.
 
 The flag `pp_saga_<sagaId>` goes in the character's `lm_progression` shop bag. It is per Ultra character, so a new character starts without it.
 
-**Rewards (my call, easy to change):** buying a saga gives its completion, not the quests' rewards.
+**Rewards (my call, easy to change):** buying a saga gives its completion, not the skipped quests' rewards. Quests already played by hand keep theirs (C-4a).
 
 The DMZ 2.2.1.2 bytecode shows why this is needed:
 - `completeQuest` only sets SUCCESS and records the completion. It grants nothing, but it leaves every reward slot unclaimed, so the player could then collect all of them.
@@ -311,3 +311,15 @@ The rig ran on jar `fd658507` (sha256 `fd65850735c80ba81fbfe71062f94a167c689f8ce
 |---|---|
 | v4812 (V4812Duel 19 + V4812Saga 19 + V4812Tap 8) | 46/0 |
 | v487 | 53/0 |
+
+## Rig results (C-4a amendment)
+
+The rig ran on jar `24145314` (sha256 `24145314d9c40c4c279b499732a207fb1828b06eb7b05e49042ebd842d516a1e`).
+
+| Suite | Result |
+|---|---|
+| v4812 | 47/0 |
+| v487 | 53/0 |
+
+The new probe line: `classic_saga:1`, finished by hand before the purchase, stayed completed with its reward unclaimed. `classic_saga:2`, skipped by the purchase, has its reward claimed.
+
