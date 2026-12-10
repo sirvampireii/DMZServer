@@ -392,6 +392,14 @@ public final class UltraGuiActions {
         if (DojoFounding.handle(viewer, parts.action, sparArg, args)) {
             return;
         }
+        // 4.8.11 (Addendum 5, C2): the changelog's staff Add entry form.
+        if (UltraChangelogScreens.handle(viewer, parts.action, args)) {
+            return;
+        }
+        // 4.8.11 (Addenda 5 and 6): Dojo styles (create form) and Combo Kits.
+        if (UltraDojoStyleScreens.handle(viewer, parts.action, sparArg, args)) {
+            return;
+        }
         // 4.8.8 (A): practice spar buttons (strength picker, start, stop).
         if (PracticeSparScreen.handle(viewer, parts.action, sparArg)) {
             return;
@@ -970,8 +978,12 @@ public final class UltraGuiActions {
                 case "dojo_accept", "dojo_war_accept", "dojo_decline", "dojo_war_decline",
                         "dojo_war_cancel", "dojo_war_revoke", "dojo_cancel" -> "dojo_war_pending";
                 case "dojo_challenge" -> "dojo_war";
-                case "mentor_accept", "mentor_decline", "mentor" -> "pending";
-                case "mentor_invite", "apprentice_invite", "mentor_release" -> "mentor";
+                // 4.8.11: bond invites are answered on Masters & Disciples itself, so an answer (or a withdrawal) lands
+                // there. A pick confirmed on its confirm page lands back on the picker that opened it (the landing
+                // rule); leaving your master was opened from Masters & Disciples.
+                case "mentor_accept", "mentor_decline", "mentor" -> "mentor";
+                case "mentor_invite", "apprentice_invite", "mentor_release" ->
+                        UltraSparScreens.pickConfirmLauncher(stringArg(args, "page"));
                 case "tpmsg", "mentor_tpmsg", "mentor_tp_msg" -> "settings";
                 case "admin" -> "admin";
                 case "weight_buy", "buy_weight", "weight_quote", "quote" -> "weights";

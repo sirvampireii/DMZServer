@@ -1,0 +1,4 @@
+LM 4.8.11 rig (Parts A, B, C, addenda 2 to 6), final jar sha256 e817fab4ec59dd6b1c1aa665340431891a9730cf08df4d891a189331968c9814
+On the final jar: v4811 87/0, v4811styles 40/0 (DUK 10.3.3 with FTB Teams, FTB Library and Architectury on the rig), v4810 18/0 (Living World on the rig).
+On the jar before the last change (the Create a style form's name and Create on one row, 300 px): v484 151/0, v485 98/0, v486 128/0, v487 53/0, v488 77/0, v489practice 24/0.
+An earlier v4810 run on that jar was 12/6 ("session or form dropped" on every meditation line; no dojo or DUK code on that path); the rerun on the final jar was 18/0.

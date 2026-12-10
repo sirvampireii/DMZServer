@@ -19,8 +19,6 @@ public final class PracticeSparScreen {
 
     public static final String PAGE = "spar_practice";
     public static final String PAGE_RESULT = "spar_practice_result";
-    /** Sparring Home's page button for the practice page ({@link UltraPickHelper#placePageButtons} pair). */
-    public static final String HOME_BUTTON = PAGE + "|Practice spar";
 
     /** 4.8.9: the practice page's line about the shadow that can't be knocked out. */
     public static final String SHADOW_STAYS_UP = "Your shadow won't go down. Spar it until the 5-minute clock runs out.";
@@ -67,7 +65,8 @@ public final class PracticeSparScreen {
     }
 
     static UltraScreenSpec sub(String page, String notice) {
-        UltraScreenSpec spec = UltraScreenSpec.of("spar").fitMenu().title("Sparring").page(page);
+        // 4.8.11: with the Sparring tab row (Home lit), like every Sparring page.
+        UltraScreenSpec spec = UltraSparScreens.sub(page);
         if (notice != null && !notice.isBlank()) {
             spec.notice(notice);
         }
@@ -95,7 +94,7 @@ public final class PracticeSparScreen {
         }
         int share = PracticeSpar.share(player.m_20148_());
         boolean dojo = DojoService.dojoOf(player) != null;
-        spec.line(UltraStyle.LABEL + "Fight a shadow copy of yourself in your dojo's ring. No other player needed.");
+        spec.line(UltraStyle.LABEL + "Fight a shadow copy of yourself in your dojo's ring.");
         // 4.8.9: the shadow can't go down, so a counted practice runs to the clock.
         spec.line(UltraStyle.LABEL + SHADOW_STAYS_UP);
         spec.line(UltraStyle.LABEL + "With hits both ways, it counts toward ranked like a friendly spar.");
@@ -144,11 +143,13 @@ public final class PracticeSparScreen {
         spec.send(player);
     }
 
-    /** Pins: the Home button opens this page, and the picker offers exactly the four shares in order. */
+    /** Pins: the Spar Board's button opens this page, and the picker offers exactly the four shares in order. */
     public static List<String> selfTest() {
         List<String> bad = new ArrayList<>();
-        if (!HOME_BUTTON.startsWith(PAGE + "|") || !HOME_BUTTON.endsWith("|Practice spar")) {
-            bad.add("practice spar: Sparring Home's Practice spar button opens the practice page");
+        // 4.8.11 (Addendum 7): the one Practice spar button is the Spar Board's middle cell (none on Sparring Home).
+        if (!("page:" + PAGE).equals(UltraDojoScreens.BOARD_PRACTICE[0])
+                || !"Practice spar".equals(UltraDojoScreens.BOARD_PRACTICE[1])) {
+            bad.add("practice spar: the Spar Board's Practice spar button opens the practice page");
         }
         List<String> want = List.of("do:practice_share:25", "do:practice_share:50", "do:practice_share:75",
                 "do:practice_share:100");

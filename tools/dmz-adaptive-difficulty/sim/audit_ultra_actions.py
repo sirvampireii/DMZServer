@@ -132,6 +132,9 @@ KNOWN_DO: dict[str, set[str]] = {
         "dojo_demote",
         "dojo_warrights",
         "dojo_visit",
+        # 4.8.11 (C): the master's answers to an Ask to join that waited for them (Masters & Disciples).
+        "dojo_join_accept",
+        "dojo_join_decline",
         # 4.7.88: View on Your dojos (the dojo the Dojo pages show and act on).
         "dojo_switch",
         "dojo_spectate",
@@ -943,8 +946,9 @@ def main() -> int:
         # 4.6.249: a Home tab reads "Back to main menu" on the right; sub-pages Back on the left + Main menu.
         if "BACK_TO_MAIN" not in body or '"nav:hub"' not in body or "UltraStyle.MAIN_MENU" not in body:
             errors.append("UltraScreenSpec.placeBack must use BACK_TO_MAIN / nav:hub / Main menu")
-        if "placeFooter(null, null, action, label)" not in body:
-            errors.append("UltraScreenSpec.placeBack must place a Home tab's Back alone on the right")
+        # 4.8.11: Back stays on the right; the empty left slot may hold a Home's own switcher (Dojo Home's Your dojos)
+        if "placeFooter(home ? homeFooterLeftAction : null, home ? homeFooterLeftLabel : null, action, label)" not in body:
+            errors.append("UltraScreenSpec.placeBack must place a Home tab's Back on the right (left slot: homeFooterLeft only)")
     place_footer = spec_text.split("private UltraScreenSpec placeFooter", 1)
     footer_body = (
         place_footer[1].split("private int footerRightX", 1)[0] if len(place_footer) > 1 else ""

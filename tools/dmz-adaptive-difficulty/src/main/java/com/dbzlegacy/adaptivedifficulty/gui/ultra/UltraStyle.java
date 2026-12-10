@@ -342,7 +342,8 @@ public final class UltraStyle {
         return switch (kind) {
             case COINS -> "go:hub|coins";
             case FAVOR -> "go:prestige|exchange";
-            case DOJO_POINTS -> "go:dojo|dojo_upgrades";
+            // 4.8.11 (addendum 2): the ledger lives on How to earn points (it left the Upgrades list)
+            case DOJO_POINTS -> "go:dojo|dojo_earn";
         };
     }
 

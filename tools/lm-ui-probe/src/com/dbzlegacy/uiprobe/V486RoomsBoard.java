@@ -644,10 +644,15 @@ public final class V486RoomsBoard {
                     post(member(level, "V486Pg" + i));
                 }
                 BoardRefresh.resetForTest();
-                GuiOpenPacket p2 = openBoard(pager, 1);
+                // 4.8.11 (C): two cards a page, so six posts are three pages; the pager opens the third. 4.8.11
+                // (Addendum 7): two a page needs no ranked-gate line, so the pager is past the gate here.
+                com.dbzlegacy.adaptivedifficulty.dojo.DojoStore.get().player(pager.m_20148_().toString(),
+                        pager.m_7755_().getString()).unrankedSpars = com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog
+                        .RANKED_GATE;
+                GuiOpenPacket p2 = openBoard(pager, 2);
                 openBoard(viewer, 0);
                 runsBefore = BoardRefresh.runs();
-                note.accept("V486RB PAGE the pager opened page 2: " + (p2 == null ? "none" : p2.pageId()));
+                note.accept("V486RB PAGE the pager opened page 3: " + (p2 == null ? "none" : p2.pageId()));
                 BoardSpar.apply(member(level, "V486Pg6"), BoardSpar.ACT_UNPOST, "");
             } catch (Throwable t) {
                 line("PAGE setup " + t, false);
@@ -655,8 +660,8 @@ public final class V486RoomsBoard {
         });
         later(5, () -> {
             GuiOpenPacket b = BoardRefresh.lastSent().get(pager.m_20148_());
-            line("PAGE a viewer on page 2 stays on page 2 when a post goes and the page still exists (5 posts)",
-                    b != null && "sparboard:1".equals(b.pageId()), b == null ? "none" : b.pageId());
+            line("PAGE a viewer on page 3 stays on page 3 when a post goes and the page still exists (5 posts)",
+                    b != null && "sparboard:2".equals(b.pageId()), b == null ? "none" : b.pageId());
             try {
                 runsBefore = BoardRefresh.runs();
                 BoardSpar.apply(member(level, "V486Pg5"), BoardSpar.ACT_UNPOST, "");
@@ -666,8 +671,8 @@ public final class V486RoomsBoard {
         });
         later(5, () -> {
             GuiOpenPacket b = BoardRefresh.lastSent().get(pager.m_20148_());
-            line("PAGE page 2 emptied (4 posts): the viewer clamps to the last page (page 1)", b != null
-                    && "sparboard".equals(b.pageId()) && BoardRefresh.runs() > runsBefore, b == null ? "none"
+            line("PAGE page 3 emptied (4 posts): the viewer clamps to the last page (page 2)", b != null
+                    && "sparboard:1".equals(b.pageId()) && BoardRefresh.runs() > runsBefore, b == null ? "none"
                     : b.pageId());
             // Two removals in one tick: one refresh.
             runsBefore = BoardRefresh.runs();

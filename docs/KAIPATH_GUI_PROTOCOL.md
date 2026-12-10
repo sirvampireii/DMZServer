@@ -120,10 +120,16 @@ Pinned footer pair (every non-hub page):
 ]
 ```
 
-Advertise: `fixedFooter` (shipped on KaiPath **1.3.17**). Tabbed system pages emit
-right-only `Main menu` (`nav:hub` — tabs are in-system nav). Sub-pages (no tab row) emit
+Advertise: `fixedFooter` (shipped on KaiPath **1.3.17**). A system's Home tab emits
+right-only `Main menu` (`nav:hub` — tabs are in-system nav). Sub-pages emit
 contextual `Back to {destination}` (left) + `Main menu` (right). Never say "Hub" in
 player-facing labels.
+
+LM 4.8.11: Dojo and Sparring sub-pages also carry their system's tab row (the same `tab:` buttons, the parent tab
+`normal`, the others `dim`), so a sub-page can have both a tab row and the `Back to {destination}` + `Main menu` footer.
+The wire format is unchanged: a client that draws tab buttons and footer buttons already draws these pages. Their
+sections (Members / Trophies / Dojo settings under Home, and so on) are ordinary `page:` buttons in one row above the
+footer, the open one `confirm`.
 
 #### `style` values (client must implement)
 

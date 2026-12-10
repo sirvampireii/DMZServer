@@ -45,6 +45,15 @@ public final class UltraScreenSpec {
     private String title = "";
     private String pageId = "main";
     private String activeTab = "home";
+    /**
+     * 4.8.11: a page below a tab that still shows its system's tab row (that tab lit). Back, the trail and the
+     * breadcrumb treat it as the sub-page it is: it never becomes a tab entry in {@link NavHistory}, and Back goes to
+     * where the player came from, not to the main menu.
+     */
+    private boolean underTab;
+    /** 4.8.11: a button for the empty left slot of a system Home's footer (Dojo Home's Your dojos), or null. */
+    private String homeFooterLeftAction;
+    private String homeFooterLeftLabel;
     private final List<Tab> tabs = new ArrayList<>();
     private final List<String> lines = new ArrayList<>();
     private final List<Button> buttons = new ArrayList<>();
@@ -199,6 +208,30 @@ public final class UltraScreenSpec {
     public UltraScreenSpec page(String pageId) {
         this.pageId = pageId == null ? "main" : pageId;
         return this;
+    }
+
+    /**
+     * 4.8.11: this page sits below {@code tabId}: the tab row shows (set it with {@link #tabs}) with that tab lit, and
+     * the page keeps sub-page navigation (Back to where the player came from; no tab entry in the trail).
+     */
+    public UltraScreenSpec underTab(String tabId) {
+        this.underTab = true;
+        return activeTab(tabId);
+    }
+
+    /**
+     * 4.8.11: on a system Home, whose footer is a lone "Back to main menu" on the right, put this button in the footer's
+     * empty left slot (Dojo Home's Your dojos). Other pages ignore it (their left slot is Back).
+     */
+    public UltraScreenSpec homeFooterLeft(String actionId, String label) {
+        this.homeFooterLeftAction = actionId;
+        this.homeFooterLeftLabel = label;
+        return this;
+    }
+
+    /** 4.8.11: true for a page drawn with {@link #underTab}. */
+    public boolean isUnderTab() {
+        return underTab;
     }
 
     public UltraScreenSpec activeTab(String tabId) {
@@ -666,8 +699,9 @@ public final class UltraScreenSpec {
         // 4.7.84 (N1): a system's Home (its first tab) always exits to the main menu: one "Back to main menu" on the
         // right, never "Back to <a page from earlier>". (N3) Its other tabs follow the trail like any page, where tabs
         // replace each other, so Back from a tab goes to where the player was before the system.
-        boolean firstTab = !tabs.isEmpty() && tabs.get(0).id().equals(activeTab);
-        boolean otherTab = !tabs.isEmpty() && !firstTab;
+        // 4.8.11: a page under a tab shows the tab row but is no tab itself.
+        boolean firstTab = !underTab && !tabs.isEmpty() && tabs.get(0).id().equals(activeTab);
+        boolean otherTab = !underTab && !tabs.isEmpty() && !firstTab;
         boolean home = firstTab || (!otherTab && PageRegistry.systemHome(screenId, pageId));
         boolean nativeNav = player != null && !home
                 && com.dbzlegacy.adaptivedifficulty.net.gui.LmNativeNetwork.takesNav(player);
@@ -703,7 +737,7 @@ public final class UltraScreenSpec {
         }
         // Back that already goes to the main menu is the one exit: no second "Main menu" beside it.
         if (home || UltraStyle.BACK_TO_MAIN.equals(label)) {
-            placeFooter(null, null, action, label);
+            placeFooter(home ? homeFooterLeftAction : null, home ? homeFooterLeftLabel : null, action, label);
         } else {
             placeFooter(action, label, "nav:hub", UltraStyle.MAIN_MENU);
         }
@@ -1695,7 +1729,8 @@ public final class UltraScreenSpec {
         UltraGuiFeedback.applyPending(this, dest);
         // 4.7.71: Back and the breadcrumb for this player, then the page joins their history.
         // 4.7.84 (N3): a page with a tab row is one of its system's tabs; tabs replace each other in the trail.
-        if (!tabs.isEmpty()) {
+        // 4.8.11: a page under a tab shows the tab row without being a tab.
+        if (!tabs.isEmpty() && !underTab) {
             NavHistory.markTab(screenId, pageId);
         }
         placeBack(dest);
@@ -1704,7 +1739,7 @@ public final class UltraScreenSpec {
         if (dest != null) {
             // The id as it goes on the wire (long ids are cut to the packet limit): Back compares against what the
             // client sends back.
-            if (!tabs.isEmpty()) {
+            if (!tabs.isEmpty() && !underTab) {
                 NavHistory.markTab(screenId, packet.pageId());
             }
             NavHistory.record(dest.m_20148_(), screenId, packet.pageId());

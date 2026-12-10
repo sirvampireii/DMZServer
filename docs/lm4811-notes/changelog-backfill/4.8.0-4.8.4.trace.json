@@ -1,0 +1,14 @@
+{
+"482-dojo-banner-editor": ["90d5e77b", "fe38b36f"],
+"482-dojo-banner-everywhere": ["14444632", "90d5e77b", "b68c5686"],
+"482-free-dojo-rename": ["5100bed5"],
+"482-lm-client-required": ["6d267b26", "480750ab"],
+"483-admin-dojo-tools": ["762e55af"],
+"483-admin-spar-rival-tools": ["2d376b7d"],
+"483-admin-system-tools": ["78d07c51", "30b60c93", "eeff8725"],
+"484-dojo-trophies": ["d1725b2e", "3a5e05a9", "7817e937"],
+"484-dojo-room-boosts": ["a1f24781", "4079ce15"],
+"484-dojo-hall-colosseum": ["cdeecd97", "b2369139", "c44cfa3b", "ac6ffdd5"],
+"484-board-spar-heal": ["a1f24781"],
+"484-dojo-menus": ["2aedacc1", "3c0f6daf", "eef96f9a"]
+}

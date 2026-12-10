@@ -63,7 +63,8 @@ public final class UltraSparScreens {
             return;
         }
         if (lower.startsWith("pending_decide:")) {
-            openPendingDecide(player, raw.substring("pending_decide:".length()).trim());
+            // 4.8.11: bond invites are answered on Masters & Disciples itself.
+            openMentor(player, 0, null);
             return;
         }
         if (lower.startsWith("pick_confirm:")) {
@@ -98,12 +99,13 @@ public final class UltraSparScreens {
             case "leaderboard" -> openLeaderboard(player);
             case "top", "infamy", "hof", "hall_of_infamy" -> openTop(player, "tp");
             case "dojo_rank", "dojo_rankings" -> openTop(player, "rp");
-            case "mentor", "actions" -> openMentor(player);
-            case "pending", "invites" -> openPending(player, pickPage);
+            case "mentor", "actions" -> openMentor(player, pickPage, null);
+            // 4.8.11: the Bond invites page is gone; its invites are on Masters & Disciples, one at a time.
+            case "pending", "invites" -> openMentor(player, pickPage, null);
             case "settings" -> openSettings(player);
             case "admin" -> openAdmin(player);
             case "pick_apprentice" -> openOnlinePick(
-                    player, "Invite apprentice", "mentor_invite", "pick_apprentice", "mentor", pickPage);
+                    player, "Recruit disciples", "mentor_invite", "pick_apprentice", "mentor", pickPage);
             case "pick_mentor" -> openOnlinePick(
                     player, "Request a master", "apprentice_invite", "pick_mentor", "mentor", pickPage);
             case "pick_release" -> openReleasePick(player, pickPage);
@@ -140,17 +142,30 @@ public final class UltraSparScreens {
                 .tabs("home|Home", "leaderboard|Leaderboard", "sparboard|Spar Board");
     }
 
-    /** 4.7.78: the dojo-side pages kept in this class (roster, members, training bonds) draw on the Dojo screen. */
+    /**
+     * 4.7.78: the dojo-side pages kept in this class (Masters &amp; Disciples and its pickers) draw on the Dojo screen.
+     * 4.8.11: with the Dojo tab row (Home lit), like every Dojo page.
+     */
     private static UltraScreenSpec dsub(String page) {
-        return UltraScreenSpec.of("dojo").fitMenu().title("Dojo").page(page);
+        return UltraScreenSpec.of("dojo").fitMenu().title("Dojo").page(page)
+                .tabs("home|Home", "dojo_upgrades|Upgrades", "dojo_wars|Wars")
+                .underTab("home");
     }
 
-    /** Subpage: no tab row — dual footer (Back + Main menu). */
-    private static UltraScreenSpec sub(String page) {
+    /**
+     * A Sparring page below a tab, with the Back + Main menu footer. 4.8.11: it shows the Sparring tab row with its tab
+     * lit (Leaderboard for your stats, the fight reports and the rankings; Home for the rest).
+     */
+    static UltraScreenSpec sub(String page) {
+        String p = page == null ? "" : page;
+        String tab = p.startsWith("stats") || p.startsWith("fight_report") || p.startsWith("top_")
+                || p.startsWith("dojo_top_") ? "leaderboard" : "home";
         return UltraScreenSpec.of("spar")
                 .fitMenu()
                 .title("Sparring")
-                .page(page);
+                .page(page)
+                .tabs("home|Home", "leaderboard|Leaderboard", "sparboard|Spar Board")
+                .underTab(tab);
     }
 
 
@@ -198,11 +213,8 @@ public final class UltraSparScreens {
         spec.buttonRight("page:" + SparringTutorial.PAGE_STEP1, UltraStyle.plain("How sparring works"),
                 UltraStyle.STYLE_NORMAL).rowGap();
         // 4.7.78: Hall of Infamy and Your stats moved to the Leaderboard tab.
-        // 4.8.8 (A): Practice spar (a shadow dummy, no second player) leads the page buttons.
-        UltraPickHelper.placePageButtons(
-                spec,
-                PracticeSparScreen.HOME_BUTTON,
-                "weights|Training weights");
+        // 4.8.11 (Addendum 7): Practice spar is on the Spar Board only (its middle cell); Training weights stands alone.
+        UltraPickHelper.placePageButtons(spec, "weights|Training weights");
         // 4.8.8 (A): Staff Admin shares the Spar TP chat row, so the added Practice row keeps Home within 300 px.
         spec.buttonLeft("page:settings", "Spar TP chat", UltraStyle.STYLE_NORMAL);
         if (StaffAccess.isStaff(player)) {
@@ -394,12 +406,49 @@ public final class UltraSparScreens {
         };
     }
 
-    private static void openMentor(ServerPlayer player) {
+    /**
+     * 4.8.11: Masters &amp; Disciples is the whole training-bond flow on one page: the bond lines, then one bond invite
+     * at a time with its answer right there (Accept and Decline, or Withdraw for one you sent; Previous / Next reach
+     * the others), then Recruit disciples and Request a master (pickers; a name opens its one confirm), Release an
+     * apprentice and Leave your master. Six buttons at most. {@code invite} is the invite shown.
+     */
+    static void openMentor(ServerPlayer player, int invite, String notice) {
         // mentorLines opens with the "Masters & Disciples" heading (the page's registry title).
-        UltraScreenSpec spec = dsub("mentor");
+        List<String> cards = actionableCards(SparGuiApi.pendingMentorInviteCards(player));
+        // 4.8.11 (C): Ask to join requests that waited for this master come first, then the bond invites.
+        List<String[]> joins = com.dbzlegacy.adaptivedifficulty.dojo.DojoJoinRequests.pending(
+                com.dbzlegacy.adaptivedifficulty.dojo.DojoService.byMaster(player.m_20148_().toString()));
+        int total = joins.size() + cards.size();
+        int pg = UltraPickHelper.clampPage(invite, Math.max(1, total));
+        String[] join = pg < joins.size() ? joins.get(pg) : null;
+        UltraScreenSpec spec = dsub(UltraPickHelper.pageArg("mentor", pg));
+        if (notice != null && !notice.isBlank()) {
+            spec.notice(notice);
+        }
         for (String line : SparGuiApi.mentorLines(player)) {
             if (line != null && !line.isBlank()) {
                 spec.line(line);
+            }
+        }
+        String card = join != null || pg - joins.size() >= cards.size() ? null : cards.get(pg - joins.size());
+        String count = total > 1 ? UltraStyle.LABEL + " (" + (pg + 1) + " of " + total + ")" : "";
+        if (join != null) {
+            spec.line(UltraStyle.VALUE + join[1] + UltraStyle.LABEL + " asked to join your dojo while you were away"
+                    + count);
+        }
+        String[] parts = card == null ? new String[0] : splitCard(card);
+        String picker = null;
+        boolean outgoing = false;
+        String who = null;
+        if (card != null) {
+            String arg = parts[0].trim();
+            outgoing = parts.length > 2 && "OUT".equalsIgnoreCase(parts[2].trim());
+            picker = arg.contains(":") ? arg : "uuid:" + arg;
+            who = parts.length > 1 && !parts[1].isBlank() ? parts[1].trim() : RivalGuiApi.displayPickerArg(player, picker);
+            // 4.8.11: the invite in one line (with "1 of N" when there are more), its answer just below.
+            String line = SparGuiApi.pendingMentorLine(card);
+            if (line != null) {
+                spec.line(line + count);
             }
         }
         spec.buttonsAfterLines();
@@ -409,21 +458,39 @@ public final class UltraSparScreens {
                 com.dbzlegacy.adaptivedifficulty.sparring.SparStore.get().bond(player.m_20148_());
         boolean hasMentor = bond != null && bond.mentorUuid != null && !bond.mentorUuid.isBlank();
         boolean hasApprentice = bond != null && bond.apprenticeCount() > 0;
-        UltraPickHelper.placePageButtons(spec, "pick_apprentice|Recruit disciples", "pick_mentor|Request master");
-        spec.buttonLeft("page:pending", "Bond invites", UltraStyle.STYLE_NORMAL);
-        if (hasApprentice) {
-            spec.buttonRight("page:pick_release", "Release", UltraStyle.STYLE_NORMAL);
-        } else {
-            spec.lockedButtonRight("Release - none");
+        if (join != null) {
+            spec.buttonLeft("do:dojo_join_accept:" + join[0], UltraStyle.confirm(UltraDojoScreens.fitHalf(
+                    "Accept " + join[1], "Accept")), UltraStyle.STYLE_CONFIRM);
+            spec.buttonRight("do:dojo_join_decline:" + join[0], UltraStyle.danger("Decline"), UltraStyle.STYLE_DANGER)
+                    .rowGap();
         }
-        spec.rowGap();
+        if (card != null) {
+            String shown = who == null || who.isBlank() ? "-" : UltraStyle.plain(who);
+            if (outgoing) {
+                spec.button("do:mentor:cancel:" + picker, UltraStyle.danger(UltraDojoScreens.fitHalf(
+                        "Withdraw invite to " + shown, "Withdraw invite")), UltraStyle.STYLE_DANGER).rowGap();
+            } else {
+                // Accept and Decline on one row, Decline on the right: the invite's own answer, where it is read.
+                spec.buttonLeft("do:mentor_accept:" + picker, UltraStyle.confirm(UltraDojoScreens.fitHalf("Accept " + shown,
+                        "Accept")), UltraStyle.STYLE_CONFIRM);
+                spec.buttonRight("do:mentor_decline:" + picker, UltraStyle.danger("Decline"), UltraStyle.STYLE_DANGER)
+                        .rowGap();
+            }
+        }
+        if (total > 1) {
+            UltraPickHelper.placePrevNext(spec, "mentor", pg, total);
+        }
+        UltraPickHelper.placePageButtons(spec, "pick_apprentice|Recruit disciples", "pick_mentor|Request a master");
+        if (hasApprentice) {
+            spec.buttonLeft("page:pick_release", "Release an apprentice", UltraStyle.STYLE_NORMAL);
+        } else {
+            spec.lockedButton(UltraDojoScreens.fitHalf("Release - no apprentice", "Release - none"));
+        }
         if (hasMentor) {
-            spec.buttonLeft(
-                    "page:pick_confirm:mentor|mentor|leave",
-                    UltraStyle.danger("Leave mentor"),
+            spec.buttonRight("page:pick_confirm:mentor|mentor|leave", UltraStyle.danger("Leave your master"),
                     UltraStyle.STYLE_DANGER);
         } else {
-            spec.lockedButton("Leave mentor - none");
+            spec.lockedButtonRight(UltraDojoScreens.fitHalf("Leave - no master", "Leave - none"));
         }
         spec.rowGap();
         spec.back();
@@ -431,12 +498,12 @@ public final class UltraSparScreens {
     }
 
     /** Cards per picker page — the old hard cap, so each page keeps its layout. */
-    private static final int CARDS_PER_PAGE = 8;
+    private static final int CARDS_PER_PAGE = 6;
     /**
      * Online-player picker page size: 8 a page since 4.7.84 (DJ-7, X5), so the picker fits the 300 px height
      * budget instead of shrinking (it was 20 since 4.7.55).
      */
-    private static final int NAMES_PER_PAGE = 8;
+    private static final int NAMES_PER_PAGE = 6;
 
     /** Card rows with a usable first field, in source order — what a picker can act on. */
     private static List<String> actionableCards(List<String> cards) {
@@ -457,129 +524,24 @@ public final class UltraSparScreens {
     }
 
     /**
-     * Decide pages carry the list page they came from as a trailing {@code |N} (page 2+ only),
-     * so Back returns to that page. Names and {@code uuid:} args never contain {@code |}.
+     * 4.8.11: the picker page a {@code pick_confirm:action|picker|target} page was opened from (where its confirm lands),
+     * or Masters &amp; Disciples when the page id carries none.
      */
-    private static String withReturnPage(String arg, int page) {
-        return page > 0 ? arg + "|" + page : arg;
-    }
-
-    /** {@code [arg, page]} from {@link #withReturnPage}; no suffix means page 0. */
-    private static String[] splitReturnPage(String arg) {
-        String a = arg == null ? "" : arg;
-        int bar = a.lastIndexOf('|');
-        if (bar > 0 && UltraPickHelper.pageIndex("p:" + a.substring(bar + 1)) > 0) {
-            return new String[] {a.substring(0, bar), a.substring(bar + 1)};
-        }
-        return new String[] {a, "0"};
-    }
-
-    private static void openPending(ServerPlayer player, int page) {
-        UltraScreenSpec spec = dsub(UltraPickHelper.pageArg("pending", page))
-                .line(UltraStyle.header("Bond invites"))
-                .line(UltraStyle.LABEL + "Mentor and apprentice requests. Tap one to answer or withdraw it.");
-        List<String> all = SparGuiApi.pendingMentorInviteCards(player);
-        // One slice feeds both the invite lines and their buttons (as on the war-request page),
-        // so each invite's text shows only on the page that has its button.
-        List<String> cards = actionableCards(all);
-        int pages = UltraPickHelper.pageCount(cards.size(), CARDS_PER_PAGE);
-        int pg = UltraPickHelper.clampPage(page, pages);
-        List<String> pageCards = UltraPickHelper.pageSlice(cards, CARDS_PER_PAGE, pg);
-        if (all == null || all.isEmpty()) {
-            for (String line : SparGuiApi.pendingMentorLines(player)) {
-                if (line != null && !line.isBlank()) {
-                    spec.line(line);
-                }
-            }
-        } else {
-            spec.line(SparGuiApi.PENDING_MENTOR_HEADER);
-            for (String card : pageCards) {
-                String line = SparGuiApi.pendingMentorLine(card);
-                if (line != null) {
-                    spec.line(line);
-                }
+    public static String pickConfirmLauncher(String page) {
+        String p = page == null ? "" : page.trim();
+        if (p.regionMatches(true, 0, "pick_confirm:", 0, "pick_confirm:".length())) {
+            String[] parts = p.substring("pick_confirm:".length()).split("\\|", 3);
+            if (parts.length >= 2 && !parts[1].isBlank()) {
+                return parts[1].trim();
             }
         }
-        if (pageCards.isEmpty()) {
-            spec.line(UltraStyle.dim(
-                    "No bond invites waiting. Send one from Masters & Disciples, or wait for someone to invite you."));
-        }
-        UltraPickHelper.pageLabel(spec, pg, pages);
-        spec.buttonsAfterLines();
-        int placed = 0;
-        for (String card : pageCards) {
-            String[] parts = splitCard(card);
-            String arg = parts[0].trim();
-            String label = parts.length > 1 && !parts[1].isBlank() ? parts[1].trim() : arg;
-            String dir = parts.length > 2 ? parts[2].trim() : "IN";
-            String picker = arg.contains(":") ? arg : "uuid:" + arg;
-            String packed = ("OUT".equalsIgnoreCase(dir) ? "OUT|" : "IN|") + picker;
-            String action = "page:pending_decide:" + withReturnPage(packed, pg);
-            String shown = label.isBlank()
-                    ? RivalGuiApi.displayPickerArg(player, picker)
-                    : label;
-            if (shown == null || shown.isBlank()) {
-                shown = "-";
-            }
-            // A picker: normal style, plain name.
-            String name = UltraStyle.plain(shown);
-            if (placed % 2 == 0) {
-                spec.buttonLeft(action, name, UltraStyle.STYLE_NORMAL);
-            } else {
-                spec.buttonRight(action, name, UltraStyle.STYLE_NORMAL);
-                spec.rowGap();
-            }
-            placed++;
-        }
-        if (placed % 2 == 1) {
-            spec.rowGap();
-        }
-        UltraPickHelper.placePrevNext(spec, "pending", pg, pages);
-        spec.back();
-        spec.send(player);
-    }
-
-    private static void openPendingDecide(ServerPlayer player, String pickerArg) {
-        String[] withPage = splitReturnPage(pickerArg);
-        int returnPage = Integer.parseInt(withPage[1]);
-        String dir = "IN";
-        String picker = withPage[0];
-        if (picker.regionMatches(true, 0, "OUT|", 0, 4) || picker.regionMatches(true, 0, "IN|", 0, 3)) {
-            int bar = picker.indexOf('|');
-            dir = picker.substring(0, bar);
-            picker = picker.substring(bar + 1);
-        }
-        boolean outgoing = "OUT".equalsIgnoreCase(dir);
-        String who = RivalGuiApi.displayPickerArg(player, picker);
-        UltraScreenSpec spec = dsub("pending_decide:"
-                + withReturnPage((outgoing ? "OUT|" : "IN|") + picker, returnPage))
-                .line(UltraStyle.header("Training bond invite"))
-                .labelValue("Player", who == null || who.isBlank() ? "-" : who);
-        if (outgoing) {
-            spec.line(UltraStyle.LABEL + "You invited this player.");
-        } else {
-            spec.line(UltraStyle.LABEL + "Accept to form this training bond.")
-                    .line(UltraStyle.LABEL + "Decline to dismiss the invite.");
-        }
-        spec.buttonsAfterLines();
-        if (outgoing) {
-            spec.button("do:mentor:cancel:" + picker, UltraStyle.danger("Withdraw invite"), UltraStyle.STYLE_DANGER)
-                    .rowGap();
-        } else {
-            // Stack Accept above Decline - side-by-side is a misclick invite-kill risk.
-            spec.button("do:mentor_accept:" + picker, UltraStyle.confirm("Accept"), UltraStyle.STYLE_CONFIRM)
-                    .rowGap();
-            spec.button("do:mentor_decline:" + picker, UltraStyle.danger("Decline"), UltraStyle.STYLE_DANGER)
-                    .rowGap();
-        }
-        spec.back();
-        spec.send(player);
+        return "mentor";
     }
 
     private static void openPickConfirm(ServerPlayer player, String payload) {
         String[] parts = payload.split("\\|", 3);
         if (parts.length < 3) {
-            openMentor(player);
+            openMentor(player, 0, null);
             return;
         }
         String action = parts[0];
@@ -612,7 +574,7 @@ public final class UltraSparScreens {
             case "mentor_invite" -> "Invite " + who;
             case "apprentice_invite" -> "Ask " + who;
             case "mentor_release" -> "Release " + who;
-            case "mentor" -> "Leave mentor";
+            case "mentor" -> "Leave your master";
             case "mentor_accept" -> "Accept invite";
             case "mentor_decline" -> "Decline invite";
             case "dojo_challenge" -> "Challenge dojo";
@@ -649,12 +611,14 @@ public final class UltraSparScreens {
 
     private static String[] confirmCopy(String action) {
         return switch (action == null ? "" : action) {
-            case "mentor_invite" -> new String[] {"Invite apprentice", "Invite this player to train under you."};
-            case "apprentice_invite" -> new String[] {"Ask as apprentice", "Ask this player to be your master."};
+            // 4.8.11: each heading is the label of the button that led here (Recruit disciples, Request a master,
+            // Release an apprentice, Leave your master).
+            case "mentor_invite" -> new String[] {"Recruit disciples", "Invite this player to train under you."};
+            case "apprentice_invite" -> new String[] {"Request a master", "Ask this player to be your master."};
             case "mentor_release" -> new String[] {
-                "Release apprentice", "Release this apprentice. A 12-hour cooldown starts."
+                "Release an apprentice", "Release this apprentice. A 12-hour cooldown starts."
             };
-            case "mentor" -> new String[] {"Leave mentor", "Leave your master. A 12-hour cooldown starts."};
+            case "mentor" -> new String[] {"Leave your master", "Leave your master. A 12-hour cooldown starts."};
             case "mentor_accept" -> new String[] {"Accept mentor invite", "Accept to form this training bond."};
             case "mentor_decline" -> new String[] {"Decline mentor invite", "Decline to dismiss the invite."};
             case "dojo_challenge" -> new String[] {"Challenge rival dojo", "Challenge this dojo to a war."};
@@ -766,7 +730,7 @@ public final class UltraSparScreens {
         int pg = UltraPickHelper.clampPage(page, pages);
         String back = UltraPickHelper.pageArg("pick_release", pg);
         UltraScreenSpec spec = dsub(back)
-                .line(UltraStyle.header("Release apprentice"))
+                .line(UltraStyle.header("Release an apprentice"))
                 .line(UltraStyle.LABEL + "Choose an apprentice. You confirm on the next page.");
         if (cards.isEmpty()) {
             spec.line(UltraStyle.dim("No apprentices to release. Recruit one from Masters & Disciples first."));

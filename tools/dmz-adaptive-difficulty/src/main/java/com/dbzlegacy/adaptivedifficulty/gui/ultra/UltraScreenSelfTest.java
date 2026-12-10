@@ -2656,6 +2656,24 @@ public final class UltraScreenSelfTest {
         if (!trophies.startsWith("OK")) {
             plan = plan + "; trophies " + trophies;
         }
+        // 4.8.11 (addendum 3): +2% TP and mastery a trophy held, +12% at six
+        java.util.List<String> bonus = com.dbzlegacy.adaptivedifficulty.dojo.TrophyBonus.selfTest();
+        if (!bonus.isEmpty()) {
+            plan = plan + "; trophy bonus " + bonus;
+        }
+        // 4.8.11 (Addenda 5 and 6): dojo styles (tiers, caps, lineage), the dojo lookup DUK reads, the DUK reflection pin
+        try {
+            com.dbzlegacy.adaptivedifficulty.dojo.DojoStyles.selfTest();
+            com.dbzlegacy.adaptivedifficulty.api.LmDojoApi.selfTest();
+            java.util.List<String> styleUi = UltraDojoStyleScreens.selfTest();
+            if (!styleUi.isEmpty()) {
+                throw new IllegalStateException("Dojo styles pages " + styleUi);
+            }
+            LmLog.event("[{}] DUK bridge self-test: {}", AdaptiveDifficultyMod.MOD_ID,
+                    com.dbzlegacy.adaptivedifficulty.dojo.DukBridge.selfTest());
+        } catch (RuntimeException e) {
+            plan = plan + "; dojo styles / DUK bridge " + e.getMessage();
+        }
         String shell = com.dbzlegacy.adaptivedifficulty.dojo.DojoShell.selfTest();      // 4.8.4 (D): the barrier shell
         if (!shell.startsWith("OK")) {
             plan = plan + "; shell " + shell;

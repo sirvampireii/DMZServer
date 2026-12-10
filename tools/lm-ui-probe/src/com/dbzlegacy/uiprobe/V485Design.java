@@ -182,9 +182,10 @@ public final class V485Design {
         note.accept("V485 DESIGN layout self-test passes after the re-export: " + pf(self.startsWith("OK")) + " | " + self);
         boolean same = l.floorY == 3 && l.ceilY == 18 && l.sx == 119 && l.sz == 113 && l.boxes.get("meditation").size() == 1
                 && l.trophyPlinths.size() == 6 && l.trophyPlinthsFromIndex;
-        note.accept("V485 DESIGN hall shape 3; the 4.8.4 interfaces kept (floor 3, ceiling 18, plot 119 x " + l.sy
+        // 4.8.11 (addendum 3): shape 4 (re-dressed); the check holds for any shape from 3 on
+        note.accept("V485 DESIGN hall shape 3 or later; the 4.8.4 interfaces kept (floor 3, ceiling 18, plot 119 x " + l.sy
                 + " x 113, the one ground-floor meditation box, six plinths from the index): "
-                + pf(l.hallVersion == 3 && same) + " | shape " + l.hallVersion);
+                + pf(l.hallVersion >= 3 && same) + " | shape " + l.hallVersion);
         note.accept("V485 DESIGN the index has " + idx.getAsJsonArray("checks485").size() + " room-design spots: "
                 + pf(idx.getAsJsonArray("checks485").size() >= 28));
         // D9: every corner post outside every ring's ring-out half
@@ -282,8 +283,8 @@ public final class V485Design {
             boolean busy = DojoPlacer.busy(d.masterUuid);
             DojoPlacer.finishNow();
             bad = verify(lvl, c, idx, levels(d));
-            note.accept("V485 DESIGN a dojo built under 4.8.4 (hall shape 2) rebuilds once to shape 3: "
-                    + pf(busy && DojoWorld.ready(d) && d.builtSignature.endsWith("|h=3") && bad.isEmpty())
+            note.accept("V485 DESIGN a dojo built under 4.8.4 (hall shape 2) rebuilds once to the current shape: "
+                    + pf(busy && DojoWorld.ready(d) && d.builtSignature.endsWith("|h=" + l.hallVersion) && bad.isEmpty())
                     + " | " + d.builtSignature + (bad.isEmpty() ? "" : " " + bad));
             DojoWorld.ensureBuilt(server, d);
             note.accept("V485 DESIGN ... and not again: " + pf(!DojoPlacer.busy(d.masterUuid)));

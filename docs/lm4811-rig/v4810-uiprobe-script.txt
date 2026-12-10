@@ -1,0 +1,20 @@
+staff=true
+V4810 SETUP form androidforms.androidbase prestige 0, tier-2 meditation room (1.5x)
+V4810 GRANT prestige 0 (x1.0) no boost = baseline: PASS | 0.100000
+V4810 GRANT prestige 0 (x1.0) banked Momentum does not count: PASS | 0.100000
+V4810 GRANT prestige 0 (x1.0) bought 2x = 2x baseline: PASS | 0.200000 amp 3/12000t
+V4810 GRANT prestige 0 (x1.0) only the forms an unboosted grant trains change: PASS | [androidforms:androidbase] / [androidforms:androidbase]
+V4810 GRANT prestige 0 (x1.0) meditation room only = 1.5x: PASS | 0.150000 amp 1/60t
+V4810 GRANT prestige 0 (x1.0) bought 2x in the room = 2x, never 3x: PASS | 0.200000 amp 3/12000t
+V4810 GRANT prestige 3 (x4.0) no boost = baseline x prestige: PASS | 0.400000
+V4810 GRANT prestige 3 (x4.0) banked Momentum does not count: PASS | 0.400000
+V4810 GRANT prestige 3 (x4.0) bought 2x = 2x baseline: PASS | 0.800000 amp 3/12000t
+V4810 GRANT prestige 3 (x4.0) only the forms an unboosted grant trains change: PASS | [androidforms:androidbase] / [androidforms:androidbase]
+V4810 GRANT prestige 3 (x4.0) meditation room only = 1.5x: PASS | 0.600000 amp 1/60t
+V4810 GRANT prestige 3 (x4.0) bought 2x in the room = 2x, never 3x: PASS | 0.800000 amp 3/12000t
+V4810 SESSION no boost (baseline): PASS | mastery 0.008333, TP 2.000000, stat points 0, no boost
+V4810 SESSION bought 2x boost: 2x mastery, same TP: PASS | mastery 0.016667, TP 2.000000, stat points 0, amp 3/11840t, x2.000000
+V4810 SESSION in the tier-2 meditation room: 1.5x mastery: PASS | mastery 0.012500, TP 2.000000, stat points 0, amp 1/49t, x1.500000
+V4810 SESSION bought 2x in the meditation room: 2x, never 3x: PASS | mastery 0.016667, TP 2.000000, stat points 0, amp 3/11840t, x2.000000
+V4810 BREAKTHROUGH no boost (baseline): PASS | mastery 0.768333, TP 2.000000, stat points 1, no boost, expected 0.768333
+V4810 BREAKTHROUGH bought 2x boost: its form mastery doubles, TP is the same: PASS | mastery 1.536667, TP 2.000000, stat points 1, amp 3/11840t, expected 1.536667

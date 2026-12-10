@@ -310,8 +310,11 @@ public final class SparGuiApi {
                 lines.add(UltraStyle.LABEL + "You get " + UltraStyle.VALUE
                         + String.format(java.util.Locale.ROOT, "%.1f", sharePct) + "%" + UltraStyle.LABEL
                         + " of each apprentice's spar TP.");
-                lines.add(UltraStyle.LABEL + "Dojo peers spar " + UltraStyle.GREEN + "+"
-                        + Math.round(SparCombat.DOJO_PEER_SPAR_BONUS_PCT * 100) + "% TP");
+                if (!hasMentor) {
+                    // 4.8.11: with a mentor the Spar mentor line below says the peer bonus too
+                    lines.add(UltraStyle.LABEL + "Dojo peers spar " + UltraStyle.GREEN + "+"
+                            + Math.round(SparCombat.DOJO_PEER_SPAR_BONUS_PCT * 100) + "% TP");
+                }
             }
             if (hasMentor) {
                 lines.add(UltraStyle.LABEL + "Spar mentor " + UltraStyle.GREEN + "+"
@@ -329,10 +332,7 @@ public final class SparGuiApi {
                     + Math.round(SparCombat.DOJO_PEER_SPAR_BONUS_PCT * 100) + "% TP");
             lines.add(SparringSystem.bondStatus(player));
         }
-        int pending = SparringSystem.pendingMentorInviteCount(player);
-        if (pending > 0) {
-            lines.add(UltraStyle.YELLOW + "Pending invites " + UltraStyle.VALUE + pending + " " + UltraStyle.DIM + "- open Bond invites (" + UltraStyle.VALUE + "1h" + UltraStyle.DIM + ")");
-        }
+        // 4.8.11: pending invites show on Masters & Disciples itself, each with its Accept and Decline.
         return lines;
     }
 

@@ -229,8 +229,7 @@ public final class DojoFounding {
         }
         spec.line(UltraStyle.VALUE + "Design your banner here: any base colour and up to " + BannerDesign.MAX_LAYERS
                         + " pattern layers. No banner item needed.")
-                .line(UltraStyle.LABEL + "Or fly your style's default for now and choose your own later on Dojo Home"
-                        + " (free).");
+                .line(UltraStyle.LABEL + "Or fly your style's default and pick one later (free).");
         if (!found.isEmpty()) {
             spec.line(UltraStyle.LABEL + "You can also copy a banner you carry. It stays yours.");
         }
@@ -325,8 +324,9 @@ public final class DojoFounding {
                 return;
             }
         } else {
-            spec.line(UltraStyle.labelValue("Now", "default (" + describeColour(DojoService.bannerColour(d)) + ")"))
-                    .line(UltraStyle.LABEL + "Your first banner is free.");
+            // 4.8.11: one line (the page carries the Dojo tab row and stays in 300 px)
+            spec.line(UltraStyle.labelValue("Now", "default (" + describeColour(DojoService.bannerColour(d)) + ")")
+                    + UltraStyle.LABEL + " - your first banner is free.");
         }
         // 4.8.6 (B): a new banner rebuilds the whole plot; warn when the master's builds stand in it
         String risk = UltraDojoScreens.buildWarning(p, d, com.dbzlegacy.adaptivedifficulty.dojo.DojoBuildRisk.BANNER_KEY,
@@ -384,8 +384,9 @@ public final class DojoFounding {
      */
     private static void bannerPicker(UltraScreenSpec spec, ServerPlayer p, String actionPrefix, String verb) {
         List<Banner> found = banners(p);
-        spec.line(UltraStyle.VALUE + "Design your banner here: any base colour and up to " + BannerDesign.MAX_LAYERS
-                + " pattern layers. No banner item needed.");
+        // 4.8.11: one line (the page carries the Dojo tab row now and stays in 300 px)
+        spec.line(UltraStyle.VALUE + "Design one here: any base colour, up to " + BannerDesign.MAX_LAYERS
+                + " layers, no item needed.");
         if (!found.isEmpty()) {
             spec.line(UltraStyle.LABEL + "You can also copy a banner you carry. It stays yours.");
         }

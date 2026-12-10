@@ -457,9 +457,8 @@ public final class DojoService {
         if (disciples(d).size() >= disciplesAllowed(d.masterUuid)) {
             return "dojo full";
         }
-        if (!masterOnline) {
-            return "master offline";
-        }
+        // 4.8.11 (C): the master no longer has to be online; an offline master's request waits for them
+        // (DojoJoinRequests). masterOnline only decides which way the request goes.
         return null;
     }
 
@@ -1425,7 +1424,9 @@ public final class DojoService {
         for (String u : members) {
             releaseDisciple(d.masterUuid, u);
         }
+        int styles = DojoStyles.forgetDojo(d);              // 4.8.11 (Addendum 5): its styles and their progress
         store().dojos.remove(d.masterUuid);
+        DukBridge.dojoChanged(d.masterUuid);                // 4.8.11 (Addendum 6, B3): DUK hides the dojo's kits
         VIEWED.values().removeIf(m -> m.equals(d.masterUuid));
         int ladder = com.dbzlegacy.adaptivedifficulty.sparring.DojoRankings.forgetDojo(d.masterUuid);
         store().markDirty();
@@ -1441,7 +1442,8 @@ public final class DojoService {
         }
         return StaffResult.done("Disbanded " + d.name + ": " + members.size() + (members.size() == 1 ? " disciple"
                 : " disciples") + " released, " + wars + (wars == 1 ? " war" : " wars") + " called off, "
-                + ladder + (ladder == 1 ? " ladder record" : " ladder records") + " removed. " + (d.plot < 0
+                + ladder + (ladder == 1 ? " ladder record" : " ladder records") + " removed" + (styles > 0 ? ", "
+                + styles + (styles == 1 ? " dojo style" : " dojo styles") + " deleted" : "") + ". " + (d.plot < 0
                 ? "It had no plot." : cleared ? "Its hall on plot " + d.plot + " is being cleared to empty void."
                 : "The dojo world isn't loaded, so its hall on plot " + d.plot + " was left standing (no dojo owns it)."));
     }

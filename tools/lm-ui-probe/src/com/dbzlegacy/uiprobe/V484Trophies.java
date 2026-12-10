@@ -85,8 +85,8 @@ public final class V484Trophies {
             // ---- Dojo Home before: the Trophies button with the count; its page lists every trophy locked with its
             // condition (4.8.4: the list moved off Home so Home fits 300 px)
             String homePage = withButtons(last(open(tm, "home")));
-            note.accept("V484 TROPHY Dojo Home has Trophies - 0 of 6, one tap to the list: "
-                    + pf(homePage.contains("Trophies - 0 of 6") && homePage.contains("page:dojo_trophies")
+            note.accept("V484 TROPHY Dojo Home has Trophies (4.8.11: a Home section), one tap to the list: "
+                    + pf(homePage.contains("page:dojo_trophies")
                     && !homePage.contains("First Blood")) + " | " + snip(homePage, "Trophies"));
             String home = text(last(open(tm, "dojo_trophies")));
             note.accept("V484 TROPHY the Trophies page lists all six locked with the condition: " + pf(home.contains("Trophies")
@@ -174,8 +174,9 @@ public final class V484Trophies {
             for (Trophy t : Trophy.values()) {
                 allEarned &= home.contains(t.label + " - earned " + day);
             }
+            // 4.8.11: Trophies is a Home section; the count is on its page
             note.accept("V484 TROPHY the Trophies page shows all six earned with the day: " + pf(allEarned
-                    && withButtons(last(open(tm, "home"))).contains("Trophies - 6 of 6")) + " | "
+                    && withButtons(last(open(tm, "home"))).contains("page:dojo_trophies")) + " | "
                     + snip(home, "Trophies"));
 
             // ---- rebuild and a tier change: re-placed from the record, never doubled

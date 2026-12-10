@@ -28,8 +28,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * LM 4.8.4 (Part A): the six dojo trophies. Display only: a trophy changes no stat, TP, points, clout or prestige,
- * ever. Each is earned once, the first time its condition is met, and kept on the dojo record ({@link Dojo#trophies}:
+ * LM 4.8.4 (Part A): the six dojo trophies. 4.8.11 (addendum 3): each one the dojo holds gives every member +2% TP
+ * gain and +2% mastery gain ({@link TrophyBonus}); a trophy changes no stat, points, clout or prestige. Each is earned once, the first time its condition is met, and kept on the dojo record ({@link Dojo#trophies}:
  * which, when, which dojo), so a closed and reopened dojo keeps them and a disbanded dojo loses them with its record.
  *
  * <p>In the trophy hall each earned trophy stands on its own plinth (the layout's {@link DojoLayout#trophyPlinths},
@@ -248,12 +248,16 @@ public final class DojoTrophies {
      */
     public static List<String> homeLines(Dojo d) {
         List<String> out = new ArrayList<>();
+        // 4.8.11 (addendum 3): what the trophies give, the dojo's total, and +2% on each one held.
+        double total = TrophyBonus.forDojo(d);
         out.add(UltraStyle.header("Trophies") + UltraStyle.LABEL + " - " + count(d) + " of " + Trophy.values().length
-                + " earned (display only)");
+                + " earned, " + TrophyBonus.percent(total) + " TP and mastery for every member ("
+                + TrophyBonus.percent(TrophyBonus.PER_TROPHY) + " each)");
         for (Trophy t : Trophy.values()) {
             DojoStore.Trophy r = earned(d, t);
             out.add(r != null
-                    ? UltraStyle.VALUE + t.label + UltraStyle.LABEL + " - earned " + date(r.at)
+                    ? UltraStyle.VALUE + t.label + UltraStyle.LABEL + " - earned " + date(r.at) + UltraStyle.GREEN + ", "
+                            + TrophyBonus.percent(TrophyBonus.PER_TROPHY)
                     : UltraStyle.dim(t.label + " - locked: " + progress(d, t)));
         }
         if (count(d) > 0 && DojoService.tier(d, DojoCatalog.TROPHY) <= 0) {

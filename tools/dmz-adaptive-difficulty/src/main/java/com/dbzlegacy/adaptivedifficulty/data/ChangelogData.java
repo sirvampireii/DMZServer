@@ -91,6 +91,80 @@ public final class ChangelogData {
         return l;
     }
 
+    /**
+     * 4.8.11 (Addendum 5, C2): the staff Add entry form. Builds one entry (today's date, a new {@code staff-} id), checks
+     * it with the same rules an override file gets, writes it to {@link #overridesDir()} as its own file and reloads.
+     * Returns the saved entry's id, or null with the reason in {@code why[0]} (nothing written).
+     */
+    public static String addStaffEntry(String version, String category, String title, List<String> points,
+            String[] why) {
+        Path dir = overridesDir();
+        if (dir == null) {
+            why[0] = "The changelog folder isn't available on this server.";
+            return null;
+        }
+        String v = version == null || version.isBlank() ? AdaptiveDifficultyMod.VERSION : version.trim();
+        String cat = category(category);
+        String t = title == null ? "" : title.trim();
+        List<String> pts = new ArrayList<>();
+        if (points != null) {
+            for (String p : points) {
+                if (p != null && !p.isBlank()) {
+                    pts.add(p.trim());
+                }
+            }
+        }
+        if (t.isEmpty()) {
+            why[0] = "Type a title for the entry.";
+            return null;
+        }
+        if (pts.isEmpty()) {
+            why[0] = "Type at least one point under the title.";
+            return null;
+        }
+        for (char ch : (t + String.join("", pts)).toCharArray()) {
+            if (ch > 0x7F || ch == '§') {
+                why[0] = "Use plain letters and punctuation only (no accents, curly quotes or colour codes).";
+                return null;
+            }
+        }
+        String id = "staff-" + v.replace('.', '-') + "-" + Long.toString(System.currentTimeMillis(), 36);
+        JsonObject o = new JsonObject();
+        o.addProperty("id", id);
+        o.addProperty("version", v);
+        o.addProperty("date", java.time.LocalDate.now().toString());
+        o.addProperty("title", t);
+        o.addProperty("category", cat == null ? String.valueOf(category) : cat);
+        o.addProperty("clientUpdate", false);
+        o.addProperty("order", 90);
+        JsonArray arr = new JsonArray();
+        for (String p : pts) {
+            arr.add(p);
+        }
+        o.add("points", arr);
+        List<String> errors = new ArrayList<>();
+        List<Entry> ok = parse(o.toString(), "the new entry", errors);
+        if (ok.isEmpty()) {
+            String e = errors.isEmpty() ? "it couldn't be read back" : errors.get(0);
+            why[0] = "That entry can't be saved: " + e.replace("the new entry entry " + id + ": ", "")
+                    .replace("; skipped.", ".");
+            return null;
+        }
+        try {
+            java.nio.file.Files.createDirectories(dir);
+            java.nio.file.Files.writeString(dir.resolve(id + ".json"),
+                    new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(o),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            why[0] = "The entry couldn't be written to the changelog folder (" + firstLine(e.getMessage()) + ").";
+            return null;
+        }
+        reload();
+        AdaptiveDifficultyMod.LOGGER.info("[{}] changelog: staff added entry {} ({} {})", AdaptiveDifficultyMod.MOD_ID,
+                id, v, t);
+        return id;
+    }
+
     public static Path overridesDir() {
         try {
             return ConfigPaths.dataDir().resolve("changelog").resolve("entries");
@@ -500,7 +574,13 @@ public final class ChangelogData {
                         + com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog.RANKED_GATE + " counted"},
                 {"485-ff-heals", "up to " + com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.FF_SAVES + " saves"},
                 {"485-war-ring-timeout", com.dbzlegacy.adaptivedifficulty.dojo.DojoWar.RING_WAIT_MS / 1000L
-                        + " seconds after sign-up"}};
+                        + " seconds after sign-up"},
+                // 4.8.11 (Addendum 5): the dojo style teaching numbers
+                {"4811-dojo-styles", Math.round(com.dbzlegacy.adaptivedifficulty.dojo.DojoStyles.LEARN_CHANCE * 100)
+                        + "% chance"},
+                {"4811-dojo-styles", "up to " + com.dbzlegacy.adaptivedifficulty.dojo.DojoStyles.PER_DAY + " a day"},
+                {"4811-dojo-styles", com.dbzlegacy.adaptivedifficulty.dojo.DojoStyles.COOLDOWN_MS / 60000L
+                        + " minutes apart"}};
         for (String[] pin : pins) {
             boolean found = false;
             for (Release r : l.releases()) {

@@ -26,6 +26,8 @@ public abstract class LivingWorldMeditationMasteryMixin {
     @ModifyVariable(method = "gainActiveFormMastery", at = @At("HEAD"), argsOnly = true, ordinal = 0,
             require = 0, remap = false)
     private static double lm$masteryBoost(double amount, ServerPlayer player) {
-        return amount * Momentum.effectMultiplier(player);
+        // 4.8.11 (addendum 3): the dojo trophy bonus is one more share beside the mastery effect
+        return amount * (Momentum.effectMultiplier(player)
+                + com.dbzlegacy.adaptivedifficulty.dojo.TrophyBonus.bonus(player));
     }
 }
