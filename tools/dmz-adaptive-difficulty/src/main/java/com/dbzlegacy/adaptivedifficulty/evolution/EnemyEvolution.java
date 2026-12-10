@@ -374,9 +374,7 @@ public final class EnemyEvolution {
         long slamEvery = kitCd(mob, power >= DifficultyTier.IMPOSSIBLE.ordinalPower() ? 30
                 : power >= DifficultyTier.DIVINE.ordinalPower() ? 42 : 58);
         boolean close = dist < 3.8;
-        DifficultyTier duelTier = DifficultyTier.parse(
-                DifficultyConfig.get().adaptiveAiKitFighterTier, DifficultyTier.MYTHIC);
-        if (power >= duelTier.ordinalPower()) {
+        if (routeDuel(tag, tier)) {
             duelKit(mob, target, tier, tag, age, dist);
         } else if (close && power >= DifficultyTier.ADVANCED.ordinalPower()
                 && age - tag.m_128454_("dmz_ad_slam") > slamEvery) {
@@ -426,6 +424,80 @@ public final class EnemyEvolution {
     private static final String[] DUEL_CLOSE = {"combo", "slam", "dodge", "retreat"};
     private static final String[] DUEL_MID = {"blast", "dash", "dodge"};
     private static final String[] DUEL_FAR = {"laser", "wave", "leap"};
+    // 4.8.12: endermen keep their identity - the dodge is a blink (teleport-combo movement), Solar Flare is a
+    // mid/far beat (its 14-block reach still gates it), never every beat.
+    private static final String[] ENDER_DUEL_CLOSE = {"combo", "slam", "blink"};
+    private static final String[] ENDER_DUEL_MID = {"blast", "flare", "blink"};
+    private static final String[] ENDER_DUEL_FAR = {"laser", "wave", "flare"};
+    // 4.8.12: skeletons (and every ranged-style kit) keep range - close: step back and blast; mid: laser or
+    // barrage; far: the charged-beam finisher. Ki beats share the skeleton ki-shot gap; between shots the
+    // beat repositions (step back + sidestep).
+    private static final String[] RANGED_DUEL_CLOSE = {"stepblast", "reposition"};
+    private static final String[] RANGED_DUEL_MID = {"laser", "barrage", "reposition"};
+    private static final String[] RANGED_DUEL_FAR = {"charged", "wave", "laser"};
+
+    /** NBT flag: this mob is fighting as a duel kit-fighter (read by telemetry and the pack call). */
+    public static final String TAG_DUEL = "dmz_ad_duel";
+
+    /** The kit-fighter tier from config ({@code adaptiveAiKitFighterTier}, default Mythic). */
+    public static DifficultyTier duelTier() {
+        return DifficultyTier.parse(DifficultyConfig.get().adaptiveAiKitFighterTier, DifficultyTier.MYTHIC);
+    }
+
+    /** True when a mob at this ability tier fights as a duel kit-fighter. */
+    public static boolean isDuelTier(DifficultyTier tier) {
+        return tier != null && tier.ordinalPower() >= duelTier().ordinalPower();
+    }
+
+    /**
+     * The duel routing branch for melee, enderman and ranged kits: stamps (or clears) {@link #TAG_DUEL} and says
+     * whether this tick runs the duel kit. Writes only when the flag changes.
+     */
+    private static boolean routeDuel(CompoundTag tag, DifficultyTier tier) {
+        boolean duel = isDuelTier(tier);
+        if (tag.m_128471_(TAG_DUEL) != duel) {
+            if (duel) {
+                tag.m_128379_(TAG_DUEL, true);
+            } else {
+                tag.m_128473_(TAG_DUEL);
+            }
+        }
+        return duel;
+    }
+
+    /** True when this mob's kit routes through the duel kit (melee, enderman, ranged); other kits never duel. */
+    public static boolean hasDuelKit(LivingEntity entity) {
+        if (!(entity instanceof Mob mob)) {
+            return false;
+        }
+        return !(mob instanceof Creeper || mob instanceof ZombifiedPiglin || mob instanceof Warden
+                || mob instanceof Blaze || mob instanceof Ghast || mob instanceof Hoglin
+                || mob instanceof AbstractPiglin);
+    }
+
+    /**
+     * True when this mob fights (or would fight, once it has a target) as a duel kit-fighter: the duel flag is
+     * set, or it has a duel kit and its ability tier is at or above the kit-fighter tier. Duel mobs stay solo:
+     * they never trigger or answer a pack call.
+     */
+    public static boolean isDuelMob(LivingEntity entity) {
+        if (entity == null) {
+            return false;
+        }
+        if (PersistentDataAccess.get(entity).m_128471_(TAG_DUEL)) {
+            return true;
+        }
+        DifficultyConfig cfg = DifficultyConfig.get();
+        if (!cfg.enableEnemyEvolution || !hasDuelKit(entity)) {
+            return false;
+        }
+        long difficulty = MobScaling.difficultyOf(entity);
+        boolean elite = EliteSystem.isElite(entity);
+        if (difficulty <= 0 && !elite) {
+            return false;
+        }
+        return isDuelTier(resolveAbilityTier(entity, difficulty, elite));
+    }
 
     /**
      * Saga-style duel: instead of winning by numbers, the mob commits to ONE action per beat and
@@ -434,6 +506,22 @@ public final class EnemyEvolution {
      * action keeps its own cooldown; all cadence follows kitCooldownScale via {@link #kitCd}.
      */
     static void duelKit(Mob mob, LivingEntity target, DifficultyTier tier, CompoundTag tag, long age, double dist) {
+        duelKit(mob, target, tier, tag, age, dist, DUEL_CLOSE, DUEL_MID, DUEL_FAR, 3.8, 10.0, 24.0);
+    }
+
+    /** Enderman duel: same beat and cycling; blink dodge, flare as a mid/far beat. */
+    static void enderDuelKit(Mob mob, LivingEntity target, DifficultyTier tier, CompoundTag tag, long age, double dist) {
+        duelKit(mob, target, tier, tag, age, dist, ENDER_DUEL_CLOSE, ENDER_DUEL_MID, ENDER_DUEL_FAR, 3.8, 10.0, 24.0);
+    }
+
+    /** Ranged duel: same beat and cycling at skeleton ranges (close under 6, mid under 16, far under 26). */
+    static void rangedDuelKit(Mob mob, LivingEntity target, DifficultyTier tier, CompoundTag tag, long age, double dist) {
+        duelKit(mob, target, tier, tag, age, dist, RANGED_DUEL_CLOSE, RANGED_DUEL_MID, RANGED_DUEL_FAR, 6.0, 16.0, 26.0);
+    }
+
+    private static void duelKit(Mob mob, LivingEntity target, DifficultyTier tier, CompoundTag tag, long age,
+            double dist, String[] closeBand, String[] midBand, String[] farBand,
+            double closeUnder, double midUnder, double farUnder) {
         int power = tier.ordinalPower();
         long beat = kitCd(mob, power >= DifficultyTier.OMEGA.ordinalPower() ? 14 : 18);
         if (age - tag.m_128454_("dmz_ad_kit_act") < beat) {
@@ -449,14 +537,14 @@ public final class EnemyEvolution {
         }
         String[] band;
         String key;
-        if (dist < 3.8) {
-            band = DUEL_CLOSE;
+        if (dist < closeUnder) {
+            band = closeBand;
             key = "dmz_ad_duel_close";
-        } else if (dist < 10.0) {
-            band = DUEL_MID;
+        } else if (dist < midUnder) {
+            band = midBand;
             key = "dmz_ad_duel_mid";
-        } else if (dist < 24.0) {
-            band = DUEL_FAR;
+        } else if (dist < farUnder) {
+            band = farBand;
             key = "dmz_ad_duel_far";
         } else {
             return;
@@ -464,7 +552,7 @@ public final class EnemyEvolution {
         int step = Math.floorMod(tag.m_128451_(key), band.length);
         for (int i = 0; i < band.length; i++) {
             int idx = (step + i) % band.length;
-            if (duelAction(mob, target, tier, band[idx], tag, age)) {
+            if (duelAction(mob, target, tier, band[idx], tag, age, dist)) {
                 tag.m_128405_(key, (idx + 1) % band.length);
                 markKitAct(tag, age);
                 return;
@@ -473,7 +561,7 @@ public final class EnemyEvolution {
     }
 
     private static boolean duelAction(
-            Mob mob, LivingEntity target, DifficultyTier tier, String act, CompoundTag tag, long age) {
+            Mob mob, LivingEntity target, DifficultyTier tier, String act, CompoundTag tag, long age, double dist) {
         int power = tier.ordinalPower();
         String cdKey = "dmz_ad_duel_cd_" + act;
         long cd = kitCd(mob, switch (act) {
@@ -485,13 +573,58 @@ public final class EnemyEvolution {
             case "dash" -> 24;
             case "laser" -> 50;
             case "wave" -> 90;
+            case "blink" -> 30;
+            case "flare" -> 90;
+            case "stepblast" -> 30;
+            case "reposition" -> 30;
+            case "barrage" -> 140;
+            case "charged" -> 120;
             default -> 30; // leap
         });
         if (age - tag.m_128454_(cdKey) < cd) {
             return false;
         }
+        // Ranged duelists keep the shared skeleton ki-shot gap, so the beat never out-paces it (no stunlock).
+        boolean ranged = isRangedDuelist(mob);
+        boolean kiAct = switch (act) {
+            case "blast", "laser", "wave", "stepblast", "barrage", "charged" -> true;
+            default -> false;
+        };
+        if (ranged && kiAct && !skeletonKiReady(mob, tag, age, tier)) {
+            return false;
+        }
         boolean done;
         switch (act) {
+            case "blink" -> {
+                // Teleport-combo movement in place of a sidestep.
+                teleportNear(mob, target, dist < 10.0 ? 3.5 : 2.5);
+                done = true;
+            }
+            case "flare" -> {
+                if (dist >= 14.0 || !(mob.m_9236_() instanceof ServerLevel level)) {
+                    done = false;
+                } else {
+                    solarFlare(level, mob, 10.0);
+                    done = true;
+                }
+            }
+            case "stepblast" -> {
+                done = KiAttackHelper.fireKiBlast(mob, target, tier, power >= DifficultyTier.GOD.ordinalPower());
+                if (done) {
+                    pushAway(mob, target, 0.72);
+                }
+            }
+            case "reposition" -> {
+                pushAway(mob, target, 0.6);
+                sidestep(mob, target, 0.6);
+                done = true;
+            }
+            case "barrage" -> {
+                int shots = 2 + Math.min(3, Math.max(0, power - DifficultyTier.IMPOSSIBLE.ordinalPower()) / 2);
+                done = KiAttackHelper.fireKiBarrage(mob, target, tier, shots,
+                        power >= DifficultyTier.OMEGA.ordinalPower()) > 0;
+            }
+            case "charged" -> done = KiAttackHelper.fireKiBeam(mob, target, tier, true);
             case "combo" -> {
                 double ratio = power >= DifficultyTier.OMEGA.ordinalPower() ? 0.72 : 0.60;
                 paintedMeleeHit(mob, target, (float) ratio);
@@ -527,8 +660,19 @@ public final class EnemyEvolution {
         }
         if (done) {
             tag.m_128356_(cdKey, age);
+            if (ranged && kiAct) {
+                markSkeletonKiShot(tag, age, null);
+            }
         }
         return done;
+    }
+
+    /** Mirrors {@link #tick}'s dispatch: the mobs that run {@link #skeletonTick} (zombies and endermen come first). */
+    private static boolean isRangedDuelist(Mob mob) {
+        if (mob instanceof Zombie || mob instanceof EnderMan) {
+            return false;
+        }
+        return mob instanceof AbstractSkeleton || isRangedStyle(mob);
     }
 
     /** Quick lateral step, alternating sides, so the duel mob is not a straight-line target. */
@@ -577,6 +721,12 @@ public final class EnemyEvolution {
         CompoundTag tag = PersistentDataAccess.get(mob);
         long age = mob.f_19797_;
         int power = tier.ordinalPower();
+
+        // 4.8.12: at the kit-fighter tier, one duel action per beat (ki beats still share the ki-shot gap).
+        if (routeDuel(tag, tier)) {
+            rangedDuelKit(mob, target, tier, tag, age, dist);
+            return;
+        }
 
         // Global gap between ANY skeleton ki shot (tick kits + arrow-replace share this).
         // High tiers stay threatening without stunlocking players in place.
@@ -756,7 +906,10 @@ public final class EnemyEvolution {
         // One action: flare up close, otherwise a blink. Chase speed still runs.
         long tpCd = kitCd(ender, tier.ordinalPower() >= DifficultyTier.MASTER.ordinalPower() ? 35
                 : tier.ordinalPower() >= DifficultyTier.ELITE.ordinalPower() ? 55 : 80);
-        if (tier.ordinalPower() >= DifficultyTier.ENHANCED.ordinalPower()
+        if (routeDuel(tag, tier)) {
+            // 4.8.12: at the kit-fighter tier, one duel action per beat (blink dodge, flare as a mid/far beat).
+            enderDuelKit(ender, player, tier, tag, age, dist);
+        } else if (tier.ordinalPower() >= DifficultyTier.ENHANCED.ordinalPower()
                 && age - tag.m_128454_("dmz_ad_flare") >= kitCd(ender, 90)
                 && dist < 14.0f) {
             tag.m_128356_("dmz_ad_flare", age);
@@ -1272,6 +1425,11 @@ public final class EnemyEvolution {
             long age = shooter.f_19797_;
             if (!skeletonKiReady(shooter, tag, age, tier)) {
                 // Eat the arrow — do not fall back to unlimited vanilla/ki hybrid spam.
+                return true;
+            }
+            if (isDuelTier(tier) && tag.m_128471_(TAG_DUEL) && DifficultyConfig.get().enableEnemyEvolution) {
+                // 4.8.12: a duel skeleton fires only on its beat - the arrow is eaten, no extra ki shot.
+                // (Only while its duel kit runs: the flag is set by the duel routing branch.)
                 return true;
             }
             boolean burning = tier.ordinalPower() >= DifficultyTier.GOD.ordinalPower();

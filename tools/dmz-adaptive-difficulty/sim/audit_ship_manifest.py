@@ -6847,7 +6847,7 @@ def main() -> int:
     check("pack calls shrink with tier and stop at the off tier; frenzy follows the same cap",
           "return 0;" in kd_pack and "Math.min(Math.max(0, cfg.adaptiveAiPackCallMaxAllies), basePackSize(tier))" in kd_pack
           and "if (pack > 0) {" in kd_ai and "frenzyAllies(mob, level, Math.min(10.0, scan), packSize(tier));" in kd_ai
-          and "if (maxAllies <= 0) {" in kd_ai)
+          and "if (maxAllies <= 0 || EnemyEvolution.isDuelMob(mob)) {" in kd_ai)
     check("duel kit: one action per beat, cycled by range, kitCooldownScale cadence",
           "duelKit(mob, target, tier, tag, age, dist);" in kd_evo
           and 'DUEL_CLOSE = {"combo", "slam", "dodge", "retreat"}' in kd_evo
@@ -6911,6 +6911,92 @@ def main() -> int:
     check("sim: low-tier or unscaled hits, counter off, or Iron's absent: nothing stripped",
           _strip(True, "ADVANCED") == () and _strip(False, "ZENITH") == ()
           and _strip(True, "ZENITH", enabled=False) == () and _strip(True, "ZENITH", irons=False) == ())
+
+    print("\n--- § lm 4.8.12: duel endermen + skeletons, kit telemetry ---")
+    d12_evo = kd_evo
+    d12_ender = _after(d12_evo, "private static void endermanTick(").split("\n    }\n", 1)[0]
+    d12_skel = _after(d12_evo, "private static void skeletonTick(").split("\n    }\n", 1)[0]
+    d12_zomb = _after(d12_evo, "private static void zombieTick(").split("\n    }\n", 1)[0]
+    d12_act = _after(d12_evo, "private static boolean duelAction(").split("\n    }\n", 1)[0]
+    d12_kit = _after(d12_evo, "    private static void duelKit(Mob mob, LivingEntity target, DifficultyTier tier, CompoundTag tag, long age,").split("\n    }\n", 1)[0]
+    d12_repl = _after(d12_evo, "public static boolean tryReplaceProjectile(").split("\n    }\n", 1)[0]
+    d12_route = _after(d12_evo, "private static boolean routeDuel(").split("\n    }\n", 1)[0]
+    d12_tel = read(SRC / "telemetry/BalanceTelemetry.java")
+    d12_line = _after(d12_tel, "public static String hitLine(").split("\n    }\n", 1)[0]
+    d12_log = _after(d12_tel, "public static void logIncomingHit(").split("\n    }\n", 1)[0]
+    d12_coord = _after(kd_ai, "private static void coordinate(").split("\n    }\n", 1)[0]
+    d12_frenzy = _after(kd_ai, "private static void frenzyAllies(").split("\n    }\n", 1)[0]
+    d12_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4812Duel.java")
+    d12_ui = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("manifest lm-4812-duel-ender-skeleton-telemetry row (4.8.12)",
+          "| lm-4812-duel-ender-skeleton-telemetry | 4.8.12." in manifest)
+    check("4.8.12 A1: enderman, skeleton and zombie kits route to the duel kit through routeDuel (kit-fighter tier,"
+          " no new config key)",
+          "if (routeDuel(tag, tier)) {" in d12_ender and "enderDuelKit(ender, player, tier, tag, age, dist);" in d12_ender
+          and "if (routeDuel(tag, tier)) {" in d12_skel and "rangedDuelKit(mob, target, tier, tag, age, dist);" in d12_skel
+          and d12_skel.index("if (routeDuel(tag, tier)) {") < d12_skel.index("if (!skeletonKiReady(mob, tag, age, tier)) {")
+          and "if (routeDuel(tag, tier)) {" in d12_zomb and "duelKit(mob, target, tier, tag, age, dist);" in d12_zomb
+          and has(d12_evo, "return DifficultyTier.parse(DifficultyConfig.get().adaptiveAiKitFighterTier, DifficultyTier.MYTHIC);")
+          and "isDuelTier(tier)" in d12_route and "TAG_DUEL" in d12_route)
+    check("4.8.12 A1: enderman bands keep its identity (blink dodge, flare as a mid/far beat) and ranged bands keep range"
+          " (stepblast, laser/barrage, charged finisher)",
+          'ENDER_DUEL_CLOSE = {"combo", "slam", "blink"}' in d12_evo
+          and 'ENDER_DUEL_MID = {"blast", "flare", "blink"}' in d12_evo
+          and 'ENDER_DUEL_FAR = {"laser", "wave", "flare"}' in d12_evo
+          and 'RANGED_DUEL_CLOSE = {"stepblast", "reposition"}' in d12_evo
+          and 'RANGED_DUEL_MID = {"laser", "barrage", "reposition"}' in d12_evo
+          and 'RANGED_DUEL_FAR = {"charged", "wave", "laser"}' in d12_evo
+          and "teleportNear(mob, target, dist < 10.0 ? 3.5 : 2.5);" in d12_act
+          and "if (dist >= 14.0 ||" in d12_act and "solarFlare(level, mob, 10.0);" in d12_act
+          and "KiAttackHelper.fireKiBeam(mob, target, tier, true)" in d12_act)
+    check("4.8.12 A1: one action per beat (18, 14 from Omega), every cooldown through kitCd, new actions included",
+          'age - tag.m_128454_("dmz_ad_kit_act") < beat' in d12_kit
+          and "long beat = kitCd(mob, power >= DifficultyTier.OMEGA.ordinalPower() ? 14 : 18);" in d12_kit
+          and "long cd = kitCd(mob, switch (act) {" in d12_act
+          and all(f'case "{a}" -> ' in d12_act for a in ("blink", "flare", "stepblast", "reposition", "barrage", "charged")))
+    check("4.8.12 A1: ranged ki beats share the skeleton ki-shot gap and mark it; a duel skeleton's arrow is always eaten",
+          "if (ranged && kiAct && !skeletonKiReady(mob, tag, age, tier)) {" in d12_act
+          and "markSkeletonKiShot(tag, age, null);" in d12_act
+          and d12_repl.index("if (!skeletonKiReady(shooter, tag, age, tier)) {")
+          < d12_repl.index("if (isDuelTier(tier) && tag.m_128471_(TAG_DUEL) && DifficultyConfig.get().enableEnemyEvolution) {")
+          and has(_after(d12_repl, "DifficultyConfig.get().enableEnemyEvolution) {").split("}", 1)[0], "return true;"))
+    check("4.8.12 A2: below the kit-fighter tier the enderman and skeleton kits are the 4.8.11 code (flare/TP branch,"
+          " skeleton gap + close/mid/far ladders)",
+          has(d12_ender, '} else if (tier.ordinalPower() >= DifficultyTier.ENHANCED.ordinalPower()',
+              'age - tag.m_128454_("dmz_ad_flare") >= kitCd(ender, 90)', "solarFlare(level, ender, 10.0);",
+              "teleportNear(ender, player, dist < 10.0f ? 3.5 : 2.5);")
+          and "if (!skeletonKiReady(mob, tag, age, tier)) {" in d12_skel
+          and 'markSkeletonKiShot(tag, age, "dmz_ad_ki_charged");' in d12_skel
+          and 'markSkeletonKiShot(tag, age, "dmz_ad_ki_barrage");' in d12_skel)
+    check("4.8.12 A3: duel mobs stay solo: never call, answer or get frenzy-buffed by a pack",
+          "int pack = EnemyEvolution.isDuelMob(mob) ? 0 : packSize(tier);" in kd_ai
+          and "if (EnemyEvolution.isDuelMob(ally)) {" in d12_coord
+          and "EnemyEvolution.isDuelMob(ally)" in d12_frenzy
+          and "public static boolean isDuelMob(LivingEntity entity) {" in d12_evo)
+    check("4.8.12 A5: kit cosmetics stay stripped (markEvolved still strips; no nameplate or glow set by the duel code)",
+          "stripKitCosmeticIfPresent(mob);" in d12_evo and "m_20340_(true)" not in d12_evo
+          and "m_6593_(Component" not in d12_act)
+    check("4.8.12 B1: the hit line gains abilityTier, duel, evolved after adPainted (additive), built by hitLine",
+          has(d12_line, '.append(",\\"adPainted\\":").append(MobScaling.isAdPainted(mob))', ".append(kitFields(mob))")
+          and d12_line.index(".append(kitFields(mob))") > d12_line.index('"adPainted')
+          and '",\\"abilityTier\\":\\""' in d12_tel and '",\\"duel\\":"' in d12_tel and '",\\"evolved\\":"' in d12_tel
+          and "tag.m_128471_(EnemyEvolution.TAG_DUEL)" in d12_tel and "tag.m_128471_(EnemyEvolution.TAG_EVOLVED)" in d12_tel
+          and "return DifficultyTier.NONE.name();" in d12_tel)
+    check("4.8.12 B2: logging path and rate cap unchanged (logIncomingHit -> hitLine -> writeLine; only DifficultyEvents calls"
+          " it; MobScaling has no telemetry)",
+          "if (!allowRate(player)) {" in d12_log and "writeLine(hitLine(player, mob, profile, preAmount, wasCancelled, postAmount));" in d12_log
+          and "cfg.balanceTelemetryMaxPerSecond" in d12_tel
+          and "BalanceTelemetry" not in read(SRC / "scaling/MobScaling.java")
+          and sum(read(f).count("BalanceTelemetry.logIncomingHit(") for f in SRC.rglob("*.java")) == 1)
+    check("4.8.12: changelog 4.8.12 carries 4812-duel-endermen-skeletons",
+          "4812-duel-endermen-skeletons" in a87_ids.get("4.8.12", set()))
+    check("4.8.12: probe V4812Duel (set v4812, also in the full run) checks routing, beats, solo and the hit line",
+          '"v4812".equals(set)' in d12_ui and "V4812Duel.run(" in d12_ui
+          and all(k in d12_probe for k in ('"ROUTE"', '"BEAT"', '"SOLO"', '"TEL"')))
+    _ender = ["combo", "slam", "blink"]
+    _ranged_mid = ["laser", "barrage", "reposition"]
+    check("sim: enderman close duel cycles combo, slam, blink; a ranged mid beat with laser on cooldown fires barrage",
+          _rotation(_ender, 3) == _ender and _rotation(_ranged_mid, 1, cds={"laser"}) == ["barrage"])
 
     print("\n--- § vipers call ---")
     vc_mix = read(SRC / "mixin/simplymore/VipersCallUnendingVenomMixin.java")

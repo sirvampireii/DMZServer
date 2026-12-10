@@ -2,6 +2,20 @@
   "_comment": "LM in-game changelog (4.8.7+; 4.7.0 to 4.8.4 backfilled from git history in 4.8.11). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
   "entries": [
     {
+      "id": "4812-duel-endermen-skeletons",
+      "version": "4.8.12",
+      "date": "2026-12-10",
+      "title": "Mythic endermen and skeletons fight you one on one",
+      "category": "Difficulty",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "From Mythic tier up, endermen and skeletons duel you one move at a time, like high-tier zombies.",
+        "Endermen blink and slam up close and use Solar Flare. Skeletons step back to blast and end with a charged beam.",
+        "Duel mobs fight alone and never call for help."
+      ]
+    },
+    {
       "id": "4811-board-tp-preview",
       "version": "4.8.11",
       "date": "2026-12-09",

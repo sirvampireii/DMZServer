@@ -1,0 +1,20 @@
+staff=true
+V4812 DUEL SETUP enemy evolution on, kit-fighter tier: PASS | enableEnemyEvolution=true kitFighter=MYTHIC
+V4812 DUEL ROUTE a Mythic enderman fights as a duel kit-fighter (flag set, tier Mythic): PASS | duel=true tier=Mythic
+V4812 DUEL BEAT enderman close band: combo, slam, blink (a teleport), one action per 18-tick beat: PASS | beats combo, (5 ticks later) '', slam, blink
+V4812 DUEL BEAT enderman mid band: ki blast, Solar Flare and blink cycle; flare is a beat, never every beat: PASS | blast, flare, blink, blast, blink, blast
+V4812 DUEL BEAT enderman far band: ki laser and ki wave; flare is out of reach at 18 blocks: PASS | laser, wave, , laser
+V4812 DUEL ROUTE an Eternal enderman keeps its 4.8.11 kit (Solar Flare at 7 blocks, no duel flag or duel keys): PASS | duel=false flare=1000 duelKeys=[]
+V4812 DUEL ROUTE the duel flag clears when the mob's tier falls below the kit-fighter tier: PASS | after an Eternal tick
+V4812 DUEL ROUTE a Mythic skeleton fights as a duel kit-fighter: PASS | duel=true
+V4812 DUEL BEAT skeleton close band: step back + ki blast, then reposition while the ki gap (32 at Mythic) runs: PASS | stepblast, reposition, stepblast, reposition | ki shots at [1000, 1036]
+V4812 DUEL BEAT skeleton mid band: ki laser or barrage, reposition between shots: PASS | laser, reposition, barrage
+V4812 DUEL BEAT skeleton far band opens with the charged-beam finisher: PASS | charged
+V4812 DUEL BEAT a duel skeleton's arrow is eaten with no extra ki shot (and inside the ki gap too): PASS | eaten=true noExtraShot=true inGap=true
+V4812 DUEL ROUTE an Eternal skeleton keeps its 4.8.11 kit (no duel flag or duel keys): PASS | duel=false duelKeys=[]
+V4812 DUEL SOLO duel mobs are solo: Mythic enderman and skeleton, and an idle Mythic skeleton not yet ticked: PASS | ender=true skel=true idle=true
+V4812 DUEL SOLO not duel mobs: an Eternal enderman and skeleton, a Mythic blaze (no duel kit), a plain zombie: PASS | enderLow=false skelLow=false blaze=false zombie=false
+V4812 DUEL TEL a Mythic duel mob's hit line: abilityTier MYTHIC, duel true, evolved true: PASS | abilityTier=MYTHIC duel=true evolved=true mob=entity.minecraft.enderman
+V4812 DUEL TEL a sub-Mythic mob's hit line: its band tier (ETERNAL), duel false: PASS | abilityTier=ETERNAL duel=false evolved=true mob=entity.minecraft.enderman
+V4812 DUEL TEL an unpainted mob's hit line: abilityTier NONE, duel false, evolved false: PASS | abilityTier=NONE duel=false evolved=false mob=entity.minecraft.zombie
+V4812 DUEL TEL the line is valid JSON with the 4.8.11 fields first, in order, then the three new ones: PASS | keys=[ts, player, uuid, race, class, android, tier, dmzLevel, paintEase, formBoost, formBand, kp, inf, pu, liveHp, flatMit, paintedAtk, cancelThr, cancelRatio, wouldCancel, preDmg, cancelled, postDmg, landing, hitFracPre, hitFracPost, mob, unlock, adPainted, abilityTier, duel, evolved]

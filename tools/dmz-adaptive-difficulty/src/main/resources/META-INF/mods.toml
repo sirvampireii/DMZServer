@@ -4,7 +4,7 @@ license = "MIT"
 
 [[mods]]
 modId = "legacymechanics"
-version = "4.8.11"
+version = "4.8.12"
 displayName = "LegacyMechanics"
 authors = "DBZ Legacy Reborn"
 displayTest = "MATCH_VERSION"
