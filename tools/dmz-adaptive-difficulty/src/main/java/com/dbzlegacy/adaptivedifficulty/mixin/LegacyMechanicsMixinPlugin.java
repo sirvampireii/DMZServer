@@ -52,6 +52,10 @@ public final class LegacyMechanicsMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName != null && mixinClassName.endsWith("MeleeStatsResetPlayerBlockMixin")) {
             return meleeResetCommandsPresent();
         }
+        // 4.8.13: the saga-skip resetSaga guard finds the owner through the melee fix's PersonalSagaGuard.
+        if (mixinClassName != null && mixinClassName.endsWith("SagaSkipResetSagaGuardMixin")) {
+            return dmzRevampClassPresent("com/dbzlegacy/mohistmelee/PersonalSagaGuard.class");
+        }
         if (mixinClassName != null && mixinClassName.endsWith("VipersCallUnendingVenomMixin")) {
             return vipersCallPresent();
         }

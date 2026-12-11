@@ -7112,6 +7112,32 @@ def main() -> int:
     check("D: probe V4812Tap (sets v4812, v4812tap, and the full run)",
           '"v4812tap".equals(set)' in d12d_ui and d12d_ui.count("V4812Tap.run(player, this::note);") >= 3)
 
+    print("\n--- § lm 4.8.13: a bought saga survives DMZ's resetSaga ---")
+    e13_mix = read(SRC / "mixin/SagaSkipResetSagaGuardMixin.java")
+    e13_plugin = read(SRC / "mixin/LegacyMechanicsMixinPlugin.java")
+    e13_json = read(MOD / "src/main/resources/legacymechanics.mixins.json")
+    e13_melee = read(ROOT / "tools/dmz-mohist-melee-fix/src/main/java/com/dbzlegacy/mohistmelee/mixin/PlayerQuestDataResetMixin.java")
+    e13_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4813ResetSaga.java")
+    e13_ui = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("manifest lm-4813-reset-saga-guard row (4.8.13)", "| lm-4813-reset-saga-guard | 4.8.13 (audit C-5" in manifest)
+    check("E1: LM mixin on PlayerQuestData.resetSaga RETURN re-applies purchases for the owner (re-apply, not a HEAD cancel)",
+          "@Mixin(value = PlayerQuestData.class, priority = 1100, remap = false)" in e13_mix
+          and '@Inject(method = "resetSaga", at = @At("RETURN"), remap = false)' in e13_mix
+          and "PersonalSagaGuard.findOwner((PlayerQuestData) (Object) this)" in e13_mix
+          and "SagaSkipService.reapply(player);" in e13_mix and "cancellable" not in e13_mix
+          and '"SagaSkipResetSagaGuardMixin"' in e13_json
+          and 'endsWith("SagaSkipResetSagaGuardMixin")' in e13_plugin
+          and "com/dbzlegacy/mohistmelee/PersonalSagaGuard.class" in e13_plugin)
+    check("E2: ordering: the melee earn-clear stays at default priority, the LM re-apply runs after it (priority 1100)",
+          "priority" not in e13_melee and "PersonalSagaGuard.clearSaga(player, sagaId);" in e13_melee
+          and "adaptivedifficulty" not in e13_melee)
+    check("E: changelog 4.8.13 carries 4813-bought-saga-stays-done",
+          "4813-bought-saga-stays-done" in a87_ids.get("4.8.13", set()))
+    check("E: probe V4813ResetSaga (resetSaga on a bought saga, earn marks kept, unbought to 0, menu still refuses;"
+          " set v4813 and the full run)",
+          all(k in e13_probe for k in ('"RESET"', '"ORDER"', '"UNBOUGHT"', '"MENU"'))
+          and '"v4813".equals(set)' in e13_ui and e13_ui.count("V4813ResetSaga.run(player, this::note);") >= 2)
+
     print("\n--- § vipers call ---")
     vc_mix = read(SRC / "mixin/simplymore/VipersCallUnendingVenomMixin.java")
     vc_cap = read(SRC / "progression/combat/VipersCallCloudCap.java")

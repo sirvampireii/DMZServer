@@ -310,6 +310,9 @@ public final class UiProbe {
             V4812Tap.run(player, this::note);
         } else if ("v4812saga".equals(set)) {
             V4812Saga.run(player, this::note, true);
+        } else if ("v4813".equals(set)) {
+            // 4.8.13: a bought saga survives DMZ's own resetSaga (/dmzquest resetSaga); needs the melee fix on the rig.
+            V4813ResetSaga.run(player, this::note);
         } else if ("v4810".equals(set)) {
             // 4.8.10: mastery boosts on Living World meditation (needs dmzlivingworldrenewed and DMZ Revamp on the rig).
             V4810Meditation.run(player, this::note);
@@ -837,6 +840,8 @@ public final class UiProbe {
         V4812Saga.run(player, this::note, false);
         // 4.8.12 D: dropped taps and the page-open slide (also -Duiprobe.only=v4812tap).
         V4812Tap.run(player, this::note);
+        // 4.8.13: a bought saga survives DMZ's resetSaga (also -Duiprobe.only=v4813).
+        V4813ResetSaga.run(player, this::note);
         // 4.8.8 A: practice spars (also -Duiprobe.only=v488practice or v488); after the V487 bouts.
         pendingV488Practice = () -> V488Practice.run(player, this::note, this::keepAll);
         // 4.8.9: the shadow can't die and only fights its player (also -Duiprobe.only=v489practice or v489).

@@ -2,6 +2,18 @@
   "_comment": "LM in-game changelog (4.8.7+; 4.7.0 to 4.8.4 backfilled from git history in 4.8.11). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
   "entries": [
     {
+      "id": "4813-bought-saga-stays-done",
+      "version": "4.8.13",
+      "date": "2026-12-10",
+      "title": "A saga you bought stays finished",
+      "category": "Prestige",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "A saga you bought with favor stays finished even if a staff command outside the Legacy Mechanics menu resets it. You no longer have to log out and back in to get it back."
+      ]
+    },
+    {
       "id": "4812-saga-skip-keeps-rewards",
       "version": "4.8.12",
       "date": "2026-12-10",
