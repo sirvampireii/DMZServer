@@ -1,3 +1,4 @@
 {
-  "legacymechanics.claim_overlap_gp": "This chunk overlaps a GriefPrevention claim. Abandon or resize the GP claim first."
+  "legacymechanics.claim_overlap_gp": "This chunk overlaps a GriefPrevention claim. Abandon or resize the GP claim first.",
+  "legacymechanics.popo_waves.rules": "Ends at 5%% health or when you stop."
 }

@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 /**
  * LegacyMechanics is server-primary. Client copies apply no mixins except, from 4.7.61, the two
  * native model mixins in {@code legacymechanics.client.mixins.json} (4.8.2: they also draw the world
- * body-parts sync). The KaiPath LM-consumer bootstrap fix ({@code KaiPathLmConsumerBootstrapMixin}) is
+ * body-parts sync), and from 4.8.13 Mr. Popo's wave menu limits. The KaiPath LM-consumer bootstrap fix ({@code KaiPathLmConsumerBootstrapMixin}) is
  * gone with the KaiPath bridge in 4.8.2. {@code dmzRevampClassPresent} is a plain class-file lookup and
  * is reused for those targets.
  */
@@ -34,6 +34,11 @@ public final class LegacyMechanicsMixinPlugin implements IMixinConfigPlugin {
             return !dedicatedServer()
                     && dmzRevampClassPresent("com/dragonminez/client/util/BoneVisibilityHandler.class");
         }
+        // 4.8.13: Mr. Popo's wave menu stops at the server's limits. The lookup is on the packet that menu draws
+        // from, shipped in the same jar: this class must not name an Ultra client class (packaging check).
+        if (mixinClassName != null && mixinClassName.endsWith(".client.mixin.GodChamberScreenPopoCapMixin")) {
+            return !dedicatedServer() && dmzRevampClassPresent("com/dmzultra/net/GodChamberStateS2CPacket.class");
+        }
         if (!dedicatedServer()) {
             return false;
         }
@@ -51,6 +56,10 @@ public final class LegacyMechanicsMixinPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName != null && mixinClassName.endsWith("MeleeStatsResetPlayerBlockMixin")) {
             return meleeResetCommandsPresent();
+        }
+        // 4.8.13: the saga-skip resetSaga guard finds the owner through the melee fix's PersonalSagaGuard.
+        if (mixinClassName != null && mixinClassName.endsWith("SagaSkipResetSagaGuardMixin")) {
+            return dmzRevampClassPresent("com/dbzlegacy/mohistmelee/PersonalSagaGuard.class");
         }
         if (mixinClassName != null && mixinClassName.endsWith("VipersCallUnendingVenomMixin")) {
             return vipersCallPresent();

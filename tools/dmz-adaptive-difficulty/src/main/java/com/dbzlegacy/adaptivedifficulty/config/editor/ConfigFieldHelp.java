@@ -175,6 +175,8 @@ enablePotential=Master switch for the Potential progression module.
 enableGlobalTpBoost=Master switch for the global training-points boost.
 enableGlobalMasteryBoost=Master switch for the global form-mastery boost.
 chamberWaveTpMultiplier=Share of the normal TP that each foe in Popo's Time Chamber training waves and Whis's God Trial pays (0.0 to 1.0; 0.025 = 2.5%). The trial still grants God Ki when completed.
+chamberKillTpMultiplier=Share of Dragon Mine Z's kill TP that each chamber foe pays (0.0 to 1.0; 0.005 = 0.5%, 0 = none). Covers every chamber wave, the God Trial, demands, drills, lessons and the Angel audience. Party and fusion shares shrink with it.
+popoWaveMaxPowerPct=Highest enemy power in Mr. Popo's Time Chamber waves (25 to 400 percent; default 200). His menu stops there. Whis's chamber is not limited.
 chamberWaveCooldownSeconds=Seconds a player waits after a wave run ends before starting another (0 = off). Training and the God Trial have separate timers; Angel Drills, sanctuary Demands and ops are not limited. Survives restarts.
 enableBioAndroid=Master switch for Bio-Android progression.
 enableRaceLock=Master switch for race-lock rules.

@@ -42,7 +42,9 @@
     "FusionUnfuseBonusClearMixin",
     "FormModeHandlerGodKiGateMixin",
     "StackFormModeHandlerGodKiGateMixin",
-    "BioAndroidDrainTpMixin"
+    "BioAndroidDrainTpMixin",
+    "SagaSkipResetSagaGuardMixin",
+    "ChamberKillTpMixin"
   ],
   "injectors": {
     "defaultRequire": 1

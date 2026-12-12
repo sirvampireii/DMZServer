@@ -1,6 +1,9 @@
 package com.dbzlegacy.adaptivedifficulty.progression;
 
+import com.dbzlegacy.adaptivedifficulty.config.DifficultyConfig;
 import com.dmzultra.divine.GodChamberWaves;
+import com.dmzultra.divine.TimeChamber;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,6 +21,10 @@ import net.minecraft.server.level.ServerPlayer;
  * exactly as Ultra built them. When a cap applied and a training run really started, the player is told
  * once on the action bar. Endless runs (0 waves) are still refused by
  * {@link ChamberWaveCooldown#refuseEndless}.
+ *
+ * <p>4.8.13: Mr. Popo's runs (a start inside the Time Chamber) also stop at {@code popoWaveMaxPowerPct} enemy power,
+ * default 200%. Whis's training, the God Trial, Demands, drills and lessons keep Ultra's full range. Popo's menu gets
+ * the same limit through {@link #popoPreview}.
  */
 public final class ChamberWaveCap {
     /** Most waves a training run may have (Ultra allows 30). */
@@ -31,15 +38,47 @@ public final class ChamberWaveCap {
 
     /** The config with the caps applied (not drills); the same object when nothing changes. */
     public static GodChamberWaves.Config cap(GodChamberWaves.Config config) {
+        return cap(config, false);
+    }
+
+    /** {@link #cap(GodChamberWaves.Config)}, plus the enemy power limit for a run at Mr. Popo. */
+    public static GodChamberWaves.Config cap(GodChamberWaves.Config config, boolean popo) {
         if (config == null || config.drill() > 0) {
             return config;
         }
         int waves = Math.min(MAX_WAVES, config.waves());
         int perWave = Math.min(MAX_PER_WAVE, config.perWave());
-        if (waves == config.waves() && perWave == config.perWave()) {
+        int power = popo ? Math.min(popoMaxPower(), config.powerPct()) : config.powerPct();
+        if (waves == config.waves() && perWave == config.perWave() && power == config.powerPct()) {
             return config;
         }
-        return new GodChamberWaves.Config(config.trial(), perWave, waves, config.enemy(), config.powerPct(), config.drill());
+        return new GodChamberWaves.Config(config.trial(), perWave, waves, config.enemy(), power, config.drill());
+    }
+
+    /** How many of Ultra's power steps (rising) Popo offers; the lowest is always there. */
+    static int popoPowerSteps() {
+        int max = DifficultyConfig.get().popoWaveMaxPowerPct;
+        int steps = 1;
+        while (steps < GodChamberWaves.POWER_STEPS.length && GodChamberWaves.POWER_STEPS[steps] <= max) {
+            steps++;
+        }
+        return steps;
+    }
+
+    /** Popo's highest power as a real step: Ultra rounds a start to the nearest step, which could be above the limit. */
+    public static int popoMaxPower() {
+        return GodChamberWaves.POWER_STEPS[popoPowerSteps() - 1];
+    }
+
+    /**
+     * Popo's menu preview (TP per foe at each power step) without the steps above the limit. The list length is how the
+     * LM client knows which steps to offer ({@code client.PopoMenuCap}).
+     */
+    public static long[] popoPreview(long[] perStep) {
+        if (perStep == null || perStep.length <= popoPowerSteps()) {
+            return perStep;
+        }
+        return Arrays.copyOf(perStep, popoPowerSteps());
     }
 
     /** Plain words for what {@link #cap} changed, or {@code null} when nothing was capped. */
@@ -54,12 +93,15 @@ public final class ChamberWaveCap {
         if (after.perWave() != before.perWave()) {
             text.append(text.length() > 0 ? " " : "").append("Enemies per wave capped at ").append(MAX_PER_WAVE).append('.');
         }
+        if (after.powerPct() != before.powerPct()) {
+            text.append(text.length() > 0 ? " " : "").append("Enemy power capped at ").append(after.powerPct()).append("%.");
+        }
         return text.length() == 0 ? null : text.toString();
     }
 
     /** {@code GodChamberWaves.start} HEAD: cap the config and remember the notice for {@link #afterStart}. */
     public static GodChamberWaves.Config onStart(ServerPlayer player, GodChamberWaves.Config config) {
-        GodChamberWaves.Config capped = cap(config);
+        GodChamberWaves.Config capped = cap(config, player != null && TimeChamber.isIn(player));
         if (player == null) {
             return capped;
         }

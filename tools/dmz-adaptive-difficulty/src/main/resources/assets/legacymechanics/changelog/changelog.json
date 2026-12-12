@@ -2,6 +2,44 @@
   "_comment": "LM in-game changelog (4.8.7+; 4.7.0 to 4.8.4 backfilled from git history in 4.8.11). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
   "entries": [
     {
+      "id": "4813-chamber-kill-tp",
+      "version": "4.8.13",
+      "date": "2026-12-12",
+      "title": "Chamber enemies give far less TP per kill",
+      "category": "Progression",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "Beating a Time Chamber wave enemy now gives a small fraction of the TP it used to. Your party's and fusion partner's share shrinks with it.",
+        "The same goes for Whis's chamber, the God Trial, demands, drills, lessons and the Angel audience. Enemies everywhere else pay the same as before."
+      ]
+    },
+    {
+      "id": "4813-popo-waves-200",
+      "version": "4.8.13",
+      "date": "2026-12-12",
+      "title": "Mr. Popo's waves stop at 200% enemy power",
+      "category": "Progression",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "Mr. Popo's wave menu now offers enemy power up to 200%, up to 10 waves and up to 5 enemies per wave.",
+        "Whis still trains you at up to 400%."
+      ]
+    },
+    {
+      "id": "4813-bought-saga-stays-done",
+      "version": "4.8.13",
+      "date": "2026-12-10",
+      "title": "A saga you bought stays finished",
+      "category": "Prestige",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "A saga you bought with favor stays finished even if a staff command outside the Legacy Mechanics menu resets it. You no longer have to log out and back in to get it back."
+      ]
+    },
+    {
       "id": "4812-saga-skip-keeps-rewards",
       "version": "4.8.12",
       "date": "2026-12-10",
