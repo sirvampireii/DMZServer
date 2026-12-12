@@ -183,6 +183,7 @@ public final class ConfigRegistry {
             case "enableProgression", "enablePotential", "enableLivingWorldMeditation",
                     "meditationDetectionRadius", "meditationLevelSeconds", "enableGlobalTpBoost",
                     "enableGlobalMasteryBoost", "chamberWaveTpMultiplier", "chamberWaveCooldownSeconds",
+                    "chamberKillTpMultiplier", "popoWaveMaxPowerPct",
                     "enableBioAndroid", "enableRaceLock", "enableYardrat", "enableSpiritualistKi",
                     "enableAndroidConversion", "enableKiWeapons", "enablePiercingBonus",
                     "enableDotExtraDamage", "enableApothicElemental", "enableEndDimensionStrength",

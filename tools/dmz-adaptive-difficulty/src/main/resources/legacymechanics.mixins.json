@@ -43,7 +43,8 @@
     "FormModeHandlerGodKiGateMixin",
     "StackFormModeHandlerGodKiGateMixin",
     "BioAndroidDrainTpMixin",
-    "SagaSkipResetSagaGuardMixin"
+    "SagaSkipResetSagaGuardMixin",
+    "ChamberKillTpMixin"
   ],
   "injectors": {
     "defaultRequire": 1

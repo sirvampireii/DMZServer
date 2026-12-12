@@ -85,6 +85,11 @@ public final class UiProbe {
             e.setCanceled(true);
             V487Changelog.clientReport(e.getRawText(), this::note);
             write("uiprobe-script.txt", scriptLog.toString(), false);
+        } else if (e.getRawText().startsWith("uichamberrec")) {
+            // 4.8.13 B: the probe client tapped through Popo's or Whis's wave menu.
+            e.setCanceled(true);
+            V4813Chamber.clientReport(e.getRawText());
+            write("uiprobe-script.txt", scriptLog.toString(), false);
         } else if (e.getRawText().startsWith("uihudrec")) {
             e.setCanceled(true);
             hudReport(e.getRawText());
@@ -313,6 +318,9 @@ public final class UiProbe {
         } else if ("v4813".equals(set)) {
             // 4.8.13: a bought saga survives DMZ's own resetSaga (/dmzquest resetSaga); needs the melee fix on the rig.
             V4813ResetSaga.run(player, this::note);
+        } else if ("v4813chamber".equals(set)) {
+            // 4.8.13 B: chamber kill TP (earner, party, fusion), Popo's 200% limit, his real menu on the client.
+            V4813Chamber.run(player, this::note);
         } else if ("v4810".equals(set)) {
             // 4.8.10: mastery boosts on Living World meditation (needs dmzlivingworldrenewed and DMZ Revamp on the rig).
             V4810Meditation.run(player, this::note);
@@ -842,6 +850,8 @@ public final class UiProbe {
         V4812Tap.run(player, this::note);
         // 4.8.13: a bought saga survives DMZ's resetSaga (also -Duiprobe.only=v4813).
         V4813ResetSaga.run(player, this::note);
+        // 4.8.13 B: chamber kill TP and Popo's limits (also -Duiprobe.only=v4813chamber).
+        V4813Chamber.run(player, this::note);
         // 4.8.8 A: practice spars (also -Duiprobe.only=v488practice or v488); after the V487 bouts.
         pendingV488Practice = () -> V488Practice.run(player, this::note, this::keepAll);
         // 4.8.9: the shadow can't die and only fights its player (also -Duiprobe.only=v489practice or v489).
@@ -5023,6 +5033,10 @@ public final class UiProbe {
         }
         // 4.8.7 A: wait for the probe client's changelog key report (uikeyrec) before quitting or taking shots.
         if (V487Changelog.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.13 B: wait for the probe client's two chamber menu reports (uichamberrec).
+        if (V4813Chamber.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         if (System.getProperty("uiprobe.norender") != null) {

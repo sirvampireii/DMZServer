@@ -6,6 +6,7 @@ Writes sim/out/ship-manifest-audit.md
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -7137,6 +7138,57 @@ def main() -> int:
           " set v4813 and the full run)",
           all(k in e13_probe for k in ('"RESET"', '"ORDER"', '"UNBOUGHT"', '"MENU"'))
           and '"v4813".equals(set)' in e13_ui and e13_ui.count("V4813ResetSaga.run(player, this::note);") >= 2)
+
+    print("\n--- § lm 4.8.13 B: chamber kill TP, Popo's 200% limit ---")
+    f13_kill = read(SRC / "progression/ChamberKillTp.java")
+    f13_kmix = read(SRC / "mixin/ChamberKillTpMixin.java")
+    f13_cap = read(SRC / "progression/ChamberWaveCap.java")
+    f13_prev = read(SRC / "mixin/dmzultra/DmzultraTimeChamberTpPreviewMixin.java")
+    f13_whis = read(SRC / "mixin/dmzultra/DmzultraGodChamberTpPreviewMixin.java")
+    f13_menu = read(SRC / "client/PopoMenuCap.java")
+    f13_cmix = read(SRC / "client/mixin/GodChamberScreenPopoCapMixin.java")
+    f13_cfg = read(SRC / "config/DifficultyConfig.java")
+    f13_reg = read(SRC / "config/ConfigRegistry.java")
+    f13_help = read(SRC / "config/editor/ConfigFieldHelp.java")
+    f13_res = MOD / "src/main/resources"
+    f13_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4813Chamber.java")
+    f13_ui = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("manifest lm-4813-chamber-kill-tp row (4.8.13 Part B)", "| lm-4813-chamber-kill-tp | 4.8.13 (Part B)" in manifest)
+    check("F1: the deposit call in DMZ's kill lambda is redirected; 0 deposits nothing, no event is cancelled",
+          'method = "lambda$onEntityDeath$5(' in f13_kmix and "Resources;addBoostedTrainingPoints(D)V" in f13_kmix
+          and "ChamberKillTp.deposit(event.getEntity(), finalTp)" in f13_kmix
+          and "if (deposit > 0.0 || deposit == finalTp) {" in f13_kmix and "setCanceled" not in f13_kmix
+          and '"ChamberKillTpMixin"' in read(f13_res / "legacymechanics.mixins.json"))
+    check("F2: only the two Ultra tags scale, by floor; a multiplier of 1 or more is vanilla",
+          'WAVE_FOE = "dmzultra_chamber_enemy"' in f13_kill and 'AUDIENCE_FOE = "dmzultra_audience_foe"' in f13_kill
+          and "if (mult >= 1.0 || finalTp <= 0.0 || !chamberFoe(victim)) {" in f13_kill
+          and "Math.floor(finalTp * mult + EPSILON)" in f13_kill)
+    check("F3: config chamberKillTpMultiplier 0.005 (0-1) and popoWaveMaxPowerPct 200 (25-400), registered, explained",
+          "public double chamberKillTpMultiplier = 0.005;" in f13_cfg and "public int popoWaveMaxPowerPct = 200;" in f13_cfg
+          and "Math.max(0.0, Math.min(1.0, cfg.chamberKillTpMultiplier)) : 0.005;" in f13_cfg
+          and "Math.max(25, Math.min(400, cfg.popoWaveMaxPowerPct));" in f13_cfg
+          and all('"%s"' % k in f13_reg and k + "=" in f13_help for k in ("chamberKillTpMultiplier", "popoWaveMaxPowerPct")))
+    check("F4: a Time Chamber start is clamped to a real power step; no other chamber is",
+          "cap(config, player != null && TimeChamber.isIn(player))" in f13_cap
+          and "popo ? Math.min(popoMaxPower(), config.powerPct()) : config.powerPct()" in f13_cap
+          and "GodChamberWaves.POWER_STEPS[popoPowerSteps() - 1]" in f13_cap)
+    check("F5: the server sends Popo's menu only the allowed steps; Whis's preview is not trimmed",
+          "ChamberWaveCap.popoPreview(ChamberWaveTp.scalePreview(shown))" in f13_prev and "popoPreview" not in f13_whis)
+    check("F6: the LM client keeps Popo's picks inside the limits before every draw, Popo's place only",
+          '@Inject(method = "m_7856_", at = @At("HEAD")' in f13_cmix
+          and "view.place() != GodChamberStateS2CPacket.PLACE_TIME_CHAMBER" in f13_cmix
+          and "ChamberWaveCap.MAX_WAVES" in f13_menu and "ChamberWaveCap.MAX_PER_WAVE" in f13_menu
+          and "import net.minecraft" not in f13_menu
+          and "@Constant(stringValue = PopoMenuCap.ULTRA_RULES)" in f13_cmix
+          and "endless" not in json.loads(read(f13_res / "assets/legacymechanics/lang/en_us.json"))[
+              "legacymechanics.popo_waves.rules"]
+          and '"GodChamberScreenPopoCapMixin"' in read(f13_res / "legacymechanics.client.mixins.json")
+          and 'endsWith(".client.mixin.GodChamberScreenPopoCapMixin")' in read(SRC / "mixin/LegacyMechanicsMixinPlugin.java"))
+    check("F: changelog 4.8.13 carries 4813-chamber-kill-tp and 4813-popo-waves-200",
+          {"4813-chamber-kill-tp", "4813-popo-waves-200"} <= a87_ids.get("4.8.13", set()))
+    check("F: probe V4813Chamber (kills, reload, starts, the real menus; set v4813chamber and the full run)",
+          all(k in f13_probe for k in ('"KILL"', '"RELOAD"', '"POPO"', '"WHIS"', '"MENU"'))
+          and '"v4813chamber".equals(set)' in f13_ui and f13_ui.count("V4813Chamber.run(player, this::note);") >= 2)
 
     print("\n--- § vipers call ---")
     vc_mix = read(SRC / "mixin/simplymore/VipersCallUnendingVenomMixin.java")

@@ -718,3 +718,9 @@ first-hit grace). The other 24 are unchanged.
 
 `ConfigFieldHelp` re-baselined again from the merged 4.8.7 build (Part A's four help lines plus Part B's
 `sparFirstHitGraceMs` line). The other 24 are unchanged.
+
+## Re-baseline (2026-12-12, 4.8.13 Part B: chamber kill TP, Popo power limit)
+
+`ConfigRegistry` and `ConfigFieldHelp` re-baselined: two new config keys (`chamberKillTpMultiplier`,
+`popoWaveMaxPowerPct`) and their help lines. No price, wallet, favor or purchase logic changed. The other 23 are
+unchanged.

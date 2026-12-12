@@ -816,7 +816,8 @@ python3 "$HERE/sim/audit_jar_inner_classes.py" "$JAR"
 # 4.7.61: the client preview mixin config ships, lists both mixins, and both classes are in the jar.
 for need in legacymechanics.client.mixins.json \
     com/dbzlegacy/adaptivedifficulty/client/mixin/FormPartsPreviewMixin.class \
-    com/dbzlegacy/adaptivedifficulty/client/mixin/RaceTailSuppressMixin.class; do
+    com/dbzlegacy/adaptivedifficulty/client/mixin/RaceTailSuppressMixin.class \
+    com/dbzlegacy/adaptivedifficulty/client/mixin/GodChamberScreenPopoCapMixin.class; do
   if ! unzip -l "$JAR" "$need" > /dev/null 2>&1; then
     echo "ERROR: $need missing from $JAR" >&2
     exit 1
@@ -828,7 +829,7 @@ if ! unzip -p "$JAR" META-INF/MANIFEST.MF | tr -d '\r' | awk '{ if (sub(/^ /, ""
   echo "ERROR: MANIFEST MixinConfigs does not name legacymechanics.client.mixins.json" >&2
   exit 1
 fi
-echo "PASS client preview mixins packaged (FormPartsPreviewMixin, RaceTailSuppressMixin)"
+echo "PASS client preview mixins packaged (FormPartsPreviewMixin, RaceTailSuppressMixin, GodChamberScreenPopoCapMixin)"
 python3 "$ROOT/scripts/audit_jar_manifest.py" "$JAR" "$VERSION"
 python3 - "$JAR" << 'PY'
 import sys, zipfile

@@ -57,6 +57,11 @@ final class UiClient {
             e.setCanceled(true);
             keyCue = s.substring(11).trim();
             keyStep = 0;
+        } else if (s.startsWith("uichamber ")) {
+            // 4.8.13 B: tap every + and - on Ultra's chamber wave menu, report the limits, take a shot.
+            e.setCanceled(true);
+            chamberCue = s.substring(10).trim();
+            chamberWait = 0;
         } else if (s.startsWith("uiclick ")) {
             e.setCanceled(true);
             pendingClick = s.substring(8).trim();
@@ -220,6 +225,90 @@ final class UiClient {
         net.minecraft.client.KeyMapping.m_90854_();
         keyReport(mc, keyInfo + " | lm=" + lmScreen(sc) + " | screen=" + title + " | notes=" + layout.contains("Notes: ")
                 + " | unboundAfter=" + km.m_90862_());
+    }
+
+    /** 4.8.13 B: the chamber menu to report ("popo" or "whis"), and the ticks it has been waited for. */
+    private String chamberCue;
+    private int chamberWait;
+    private String chamberReport;
+
+    /** Waits for Ultra's chamber screen, taps its steppers to both ends, shows the top end for a shot, reports. */
+    private void chamberTick(Minecraft mc) {
+        Screen sc = mc.f_91080_;
+        if (sc == null || !sc.getClass().getName().equals("com.dmzultra.client.GodChamberScreen")) {
+            if (++chamberWait > 20 * 25) {
+                chamberDone(mc, "no chamber screen, screen=" + (sc == null ? "none" : sc.getClass().getSimpleName()));
+            }
+            return;
+        }
+        try {
+            if (chamberReport == null) {
+                Class<?> c = sc.getClass();
+                c.getMethod("showTab", int.class).invoke(null, 1);
+                java.lang.reflect.Field view = c.getDeclaredField("view");
+                view.setAccessible(true);
+                Object v = view.get(sc);
+                int steps = ((long[]) v.getClass().getMethod("tpPerFoe").invoke(v)).length;
+                tapAll(sc, "-");
+                String min = chamberPicks(c);
+                tapAll(sc, "+");
+                chamberReport = "place=" + v.getClass().getMethod("place").invoke(v) + " steps=" + steps + " max="
+                        + chamberPicks(c) + " min=" + min + " end";
+                apply(mc, CONFIGS[0]);
+                chamberWait = 30;   // let the menu draw at its top picks
+                return;
+            }
+            if (chamberWait-- > 0) {
+                return;
+            }
+            Screenshot.m_92295_(mc.f_91069_, "ui-rec-v4813-" + chamberCue + ".png", mc.m_91385_(), msg -> { });
+            chamberDone(mc, chamberReport);
+        } catch (Throwable t) {
+            chamberDone(mc, "error " + t);
+        }
+    }
+
+    /** Press each of the screen's + (or -) buttons 40 times; a press rebuilds the buttons, so find them again. */
+    private static void tapAll(Screen sc, String label) {
+        for (int row = 0; row < 4; row++) {
+            for (int n = 0; n < 40; n++) {
+                List<net.minecraft.client.gui.components.AbstractButton> found = new java.util.ArrayList<>();
+                for (GuiEventListener l : sc.m_6702_()) {
+                    if (l instanceof net.minecraft.client.gui.components.AbstractButton b
+                            && label.equals(b.m_6035_().getString())) {
+                        found.add(b);
+                    }
+                }
+                if (row == 2 || row >= found.size()) {
+                    break;   // row 2 is the enemy kind, which wraps around
+                }
+                found.get(row).m_5691_();
+            }
+        }
+    }
+
+    /** waves/foes/power as the menu now has them. */
+    private static String chamberPicks(Class<?> c) throws Exception {
+        int[] v = new int[3];
+        String[] names = {"waves", "perWave", "powerIndex"};
+        for (int i = 0; i < 3; i++) {
+            java.lang.reflect.Field f = c.getDeclaredField(names[i]);
+            f.setAccessible(true);
+            v[i] = f.getInt(null);
+        }
+        int[] steps = (int[]) Class.forName("com.dmzultra.divine.GodChamberWaves").getField("POWER_STEPS").get(null);
+        return v[0] + "/" + v[1] + "/" + steps[v[2]];
+    }
+
+    private void chamberDone(Minecraft mc, String text) {
+        UiProbe.write("uiprobe-client.txt", "CHAMBER " + chamberCue + " " + text + "\n", true);
+        String msg = "uichamberrec " + chamberCue + " " + text;
+        chamberCue = null;
+        chamberReport = null;
+        mc.m_91152_(null);
+        if (mc.f_91074_ != null && mc.f_91074_.f_108617_ != null) {
+            mc.f_91074_.f_108617_.m_246175_(msg.length() > 250 ? msg.substring(0, 250) : msg);
+        }
     }
 
     private void keyReport(Minecraft mc, String text) {
@@ -446,6 +535,10 @@ final class UiClient {
             String f = pendingShot;
             pendingShot = null;
             Screenshot.m_92295_(mc.f_91069_, f, mc.m_91385_(), msg -> { });
+        }
+        if (chamberCue != null && mc.f_91074_ != null) {
+            chamberTick(mc);
+            return;
         }
         if (keyCue != null && mc.f_91074_ != null) {
             keyTick(mc);

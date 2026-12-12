@@ -247,6 +247,18 @@ public final class DifficultyConfig {
      */
     public double chamberWaveTpMultiplier = 0.025;
     /**
+     * Share of Dragon Mine Z's own kill TP that chamber foes pay (0.0-1.0, default 0.005; 4.8.13): every foe of
+     * Ultra's chamber waves, trial, demands, drills and lessons, and the Angel audience's echo. Applied to the final
+     * amount, so party and fusion shares shrink with it. 0 = no kill TP, 1 = Dragon Mine Z's full amount. Separate
+     * from {@link #chamberWaveTpMultiplier}, which scales Ultra's own payout.
+     */
+    public double chamberKillTpMultiplier = 0.005;
+    /**
+     * Highest enemy power (percent) for Mr. Popo's Time Chamber waves (default 200; 4.8.13). His menu offers the steps
+     * up to it and a start above it runs at the highest of them. Whis's chamber keeps every step.
+     */
+    public int popoWaveMaxPowerPct = 200;
+    /**
      * Seconds a player waits after a chamber wave run ends before starting another of the same kind
      * (training or God Trial; separate timers). 0 = off. Angel Drills, sanctuary Demands and ops are
      * exempt. Persisted in {@code chamber-wave-cooldown.json}, so a restart keeps it (4.7.28).
@@ -1774,6 +1786,9 @@ public final class DifficultyConfig {
         cfg.chamberWaveCooldownSeconds = Math.max(0, cfg.chamberWaveCooldownSeconds);
         cfg.chamberWaveTpMultiplier = Double.isFinite(cfg.chamberWaveTpMultiplier)
                 ? Math.max(0.0, Math.min(1.0, cfg.chamberWaveTpMultiplier)) : 0.025;
+        cfg.chamberKillTpMultiplier = Double.isFinite(cfg.chamberKillTpMultiplier)
+                ? Math.max(0.0, Math.min(1.0, cfg.chamberKillTpMultiplier)) : 0.005;
+        cfg.popoWaveMaxPowerPct = Math.max(25, Math.min(400, cfg.popoWaveMaxPowerPct));
         cfg.lmTipNewPlayerIntervalSeconds = Math.max(45, Math.min(3600, cfg.lmTipNewPlayerIntervalSeconds));
         cfg.lmTipLoginDelaySeconds = Math.max(15, Math.min(600, cfg.lmTipLoginDelaySeconds));
         cfg.lmTipNewPlayerMaxLevel = Math.max(1, Math.min(150_000, cfg.lmTipNewPlayerMaxLevel));
