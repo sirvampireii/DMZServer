@@ -258,6 +258,14 @@ public final class UiProbe {
             if (System.getProperty("uiprobe.norender") == null) {
                 finalSteps = V485Fights.FINAL;
             }
+        } else if ("dojolook".equals(set)) {
+            // 2026-12-13 dojo look rework: the shipped dojo at the approved renders' angles, its checks and a walk; with a
+            // real client (no -Duiprobe.norender) the shots, else the checks and the walk alone.
+            if (System.getProperty("uiprobe.norender") == null) {
+                finalSteps = DojoLook.FINAL;
+            } else {
+                DojoLook.run(player, this::note);
+            }
         } else if ("v485design".equals(set)) {
             // 4.8.5 D alone: the dojo room design, read back from the placed blocks; with a real client (no
             // -Duiprobe.norender) the in-game shots and the re-rendered upgrade pages after.
@@ -2820,6 +2828,10 @@ public final class UiProbe {
             }
             case "hall" -> {
                 V484Hall.step(player, st[1], this::note);
+                write("uiprobe-script.txt", scriptLog.toString(), false);
+            }
+            case "look" -> {
+                DojoLook.step(player, st[1], this::note);
                 write("uiprobe-script.txt", scriptLog.toString(), false);
             }
             case "design" -> {

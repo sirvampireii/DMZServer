@@ -2550,11 +2550,17 @@ def main() -> int:
     h485 = [_j485.loads(read(MOD / ("tools/dojo/hall_t%d.json" % t))) for t in (1, 2, 3)]
     check("D7: the hall shape is version 3, so every dojo rebuilds once, whole, on first load under 4.8.5",
           i485.get("hallVersion") >= 3 and "static final int HALL_VERSION = " in kit485)   # 4.8.11: 4 (re-dressed)
-    check("D7: each hall tier has its own shell shape (basic: low roof, short straight eaves; masterwork: steeper roof, hip porch with a ring eave)",
-          h485[0]["parts"][1]["pitch"] < h485[1]["parts"][1]["pitch"] < h485[2]["parts"][1]["pitch"]
-          and h485[0]["parts"][1]["eaves"] < h485[1]["parts"][1]["eaves"] and h485[0]["parts"][1]["flare"] is False
-          and h485[2]["parts"][3]["roof"] == "hip" and h485[2]["parts"][3].get("skirts") is True
-          and h485[1]["parts"][3]["roof"] == "gable")
+    # lm-dojo-look (owner-approved pagoda look, 2026-12): the one-roof shells of 4.8.5 became tiered pagoda roofs; the
+    # old shells stay as legacy recipes so a dojo built before the change loses its old roof on the rebuild.
+    check("D7: each hall tier is a pagoda: three stacked hip roofs on every tier (wider eaves from refined), the porch "
+          "goes from a gable to a skirted hip at masterwork, and the old one-roof shells stay as legacy clearing recipes",
+          all([p.get("roof") for p in h485[t]["parts"][1:4]] == ["hip", "hip", "hip"] for t in (0, 1, 2))
+          and [p.get("tier") for p in h485[0]["parts"][2:4]] == [1, 2]
+          and h485[0]["parts"][1]["eaves"] < h485[1]["parts"][1]["eaves"] <= h485[2]["parts"][1]["eaves"]
+          and h485[0]["parts"][5]["roof"] == "gable" and h485[1]["parts"][5]["roof"] == "gable"
+          and h485[2]["parts"][5]["roof"] == "hip" and h485[2]["parts"][5].get("skirts") is True
+          and all((MOD / ("tools/dojo/legacy/hall_v%d_t%d.json" % (v, t))).exists() for v in (2, 4) for t in (1, 2, 3))
+          and "static Structure[] LEGACY" in kit485)
     check("D7: every tier sits in one frame (foundation and index positions unchanged; only the plot grows taller), the sky over the roof is air so a tier change leaves no old roof",
           "static void frame(Structure[] halls, int margin)" in kit485 and "frame(halls, L.margin);" in kit485
           and i485["foundation"][:2] == [15, 15] and i485["floorY"] == 3 and i485["ceilY"] == 18
