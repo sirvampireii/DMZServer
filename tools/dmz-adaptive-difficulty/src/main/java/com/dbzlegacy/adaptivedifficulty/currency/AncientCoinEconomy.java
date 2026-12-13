@@ -792,17 +792,15 @@ public final class AncientCoinEconomy {
             if (stack == null || stack.m_41619_()) {
                 break;
             }
-            ItemStack copy = stack.m_41777_();
-            int before = copy.m_41613_();
-            boolean fully = player.m_150109_().m_36054_(copy);
-            // Inventory.add may insert a partial stack and return false — credit that amount
-            // or migrateWalletToItems will restore too much NBT and dupe coins on relog.
-            int placed = Math.max(0, before - copy.m_41613_());
+            int want = stack.m_41613_();
+            // Inventory.add may insert a partial stack — credit only what went in, or
+            // migrateWalletToItems will restore too much NBT and dupe coins on relog.
+            int placed = insertExact(player, stack);
             if (placed > 0) {
                 given += placed;
                 left -= placed;
             }
-            if (!fully) {
+            if (placed < want) {
                 break;
             }
         }
@@ -1241,18 +1239,66 @@ public final class AncientCoinEconomy {
         }
     }
 
+    /**
+     * 4.8.15: exact accounting. Whatever fits goes into the inventory and only the coins that did not fit are
+     * dropped at the player's feet, so inventory + drop always equals the stack. (Before, a partial insert
+     * left the placed coins in the inventory and still dropped the whole original stack.)
+     */
     private static void dropOrAdd(ServerPlayer player, ItemStack stack) {
-        if (stack == null || stack.m_41619_()) {
+        if (player == null || stack == null || stack.m_41619_()) {
             return;
         }
-        ItemStack copy = stack.m_41777_();
-        if (player.m_150109_().m_36054_(copy)) {
+        ItemStack rest = stack.m_41777_();
+        insertExact(player, rest);
+        if (rest.m_41619_()) {
             return;
         }
-        ItemEntity dropped = player.m_36176_(stack, false);
+        ItemEntity dropped = player.m_36176_(rest, false);
         if (dropped != null) {
             dropped.m_32060_();
         }
+    }
+
+    /**
+     * 4.8.15: put as much of {@code stack} as there is room for into the player's main inventory, shrink
+     * {@code stack} by exactly that many, and return the count placed. Room is counted first and only that
+     * much is handed to {@code Inventory.add}, so its partial-insert and creative-mode paths (the latter
+     * deletes a remainder it cannot place) never decide how many coins exist.
+     */
+    private static int insertExact(ServerPlayer player, ItemStack stack) {
+        if (player == null || stack == null || stack.m_41619_()) {
+            return 0;
+        }
+        Inventory inv = player.m_150109_();
+        int want = Math.min(roomFor(inv, stack), stack.m_41613_());
+        if (want <= 0) {
+            return 0;
+        }
+        ItemStack part = stack.m_41620_(want);
+        int before = part.m_41613_();
+        inv.m_36054_(part);
+        int placed = Math.max(0, before - part.m_41613_());
+        if (!part.m_41619_()) {
+            stack.m_41769_(part.m_41613_());
+        }
+        return placed;
+    }
+
+    /** Free space for {@code stack} in the 36 main slots (matching partial stacks plus empty slots). */
+    private static int roomFor(Inventory inv, ItemStack stack) {
+        int max = Math.min(stack.m_41741_(), inv.m_6893_());
+        if (max <= 0) {
+            return 0;
+        }
+        long room = 0L;
+        for (ItemStack slot : inv.f_35974_) {
+            if (slot == null || slot.m_41619_()) {
+                room += max;
+            } else if (stack.m_41753_() && ItemStack.m_150942_(slot, stack) && slot.m_41613_() < max) {
+                room += max - slot.m_41613_();
+            }
+        }
+        return (int) Math.min(Integer.MAX_VALUE, room);
     }
 
     private static CoinKind kindOf(ItemStack stack) {
