@@ -118,7 +118,28 @@ public final class V4815Perf {
         boolean forcedWas = !end.m_8602_(0, 0, true);   // true = this call forced it
         EnderDragon dragon = null;
         EnderDragon dragon2 = null;
+        EnderDragon hidden = null;
         try {
+            // Parity with the old full scan: a dragon joined into a loaded chunk that is not tracked yet is not
+            // reported (getAllEntities() did not list it either), and its removal leaves no stale entry behind.
+            end.m_6325_(62, 62);   // load chunk (62, 62) with no ticket: entities there are not tracked
+            hidden = summonAt(end, 1000.5, 1000.5);
+            boolean hiddenSeen = EndDimensionStrength.hasAliveSummonedDragon(player);
+            boolean made = hidden != null;
+            boolean lookupSees = made && end.m_8791_(hidden.m_20148_()) == hidden;
+            if (hidden != null) {
+                hidden.m_146870_();
+            }
+            boolean hiddenGone = EndDragonIndex.trackedCount() == tracked0;
+            hidden = null;
+            line("HIDDEN", "a dragon in a freshly loaded, unticketed chunk is reported exactly when the level's own entity"
+                    + " lookup lists it (as the old full scan), and leaves no stale entry when removed",
+                    made && hiddenSeen == lookupSees && hiddenGone && EndDragonIndex.fullScans == s1,
+                    "spawned " + made + ", scans " + EndDragonIndex.fullScans + ", reported " + hiddenSeen + ", level lookup " + lookupSees + ", tracked " + EndDragonIndex.trackedCount());
+
+            boolean ticking = makeEntityTicking(end);
+            line("CHUNK", "the probe's End chunk becomes entity-ticking (the dragons below are real, tracked ones)",
+                    ticking, "");
             dragon = summon(end);
             long s2 = EndDragonIndex.fullScans;
             boolean mine = EndDimensionStrength.hasAliveSummonedDragon(player);
@@ -161,6 +182,9 @@ public final class V4815Perf {
             if (dragon2 != null) {
                 dragon2.m_146870_();
             }
+            if (hidden != null) {
+                hidden.m_146870_();
+            }
             if (!forcedWas) {
                 end.m_8602_(0, 0, false);
             }
@@ -172,12 +196,30 @@ public final class V4815Perf {
     /** A player dragon, stamped the way the Difficulty GUI summon stamps it, joined with the summon flag on. */
     @SuppressWarnings("unchecked")
     private static EnderDragon summon(ServerLevel end) throws Exception {
+        return summonAt(end, 8.5, 8.5);
+    }
+
+    /** Force-loaded chunk (0, 0) gets entity-ticking on the chunk system's main-thread tasks; pump them here. */
+    private static boolean makeEntityTicking(ServerLevel end) {
+        net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(8, 120, 8);
+        end.m_6325_(0, 0);
+        long until = System.currentTimeMillis() + 10_000L;
+        while (!end.m_143340_(pos) && System.currentTimeMillis() < until) {
+            if (!end.m_7726_().m_8466_()) {
+                java.util.concurrent.locks.LockSupport.parkNanos(1_000_000L);
+            }
+        }
+        return end.m_143340_(pos);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static EnderDragon summonAt(ServerLevel end, double x, double z) throws Exception {
         EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation("minecraft", "ender_dragon"));
         Entity e = type.m_20615_(end);
         if (!(e instanceof EnderDragon dragon)) {
             return null;
         }
-        dragon.m_7678_(8.5, 120, 8.5, 0f, 0f);
+        dragon.m_7678_(x, 120, z, 0f, 0f);
         CompoundTag tag = PersistentDataAccess.get(dragon);
         tag.m_128379_("end_dragon_player_summon", true);
         tag.m_128359_("end_dragon_summoner", player.m_20148_().toString());
