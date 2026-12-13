@@ -86,7 +86,7 @@ public final class DojoLook {
             f.add(new String[] {"say", "uiworldrecord look-" + c[0]});
             f.add(new String[] {"wait", "20"});
         }
-        f.add(new String[] {"say", "uifov 70"});
+        f.add(new String[] {"say", "uifov off"});
         f.add(new String[] {"look", "cleanup"});
         f.add(new String[] {"say", "uihidegui off"});
         f.add(new String[] {"wait", "40"});

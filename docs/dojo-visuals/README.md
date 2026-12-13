@@ -6,6 +6,8 @@ current.
 
 ## The current look (2026-12-13): pagoda halls, the STYLE_SPEC interiors
 
+In-game proof on the test rig, with each shot beside its render and a verdict per pair: [INGAME_PROOF.md](INGAME_PROOF.md).
+
 The design is [STYLE_SPEC.md](STYLE_SPEC.md); the owner approved it from the Phase 1 mockups, which stay here as the
 target the shipped dojo is held to: `pagoda_<view>_ki_t<n>.jpg` (the outside), `pagoda_int_<room>_ki_t<n>.jpg` (the
 rooms), `pagoda_int_compare_ki.jpg` (before and after).
