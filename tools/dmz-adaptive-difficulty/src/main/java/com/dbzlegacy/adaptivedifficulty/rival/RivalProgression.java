@@ -2,13 +2,13 @@ package com.dbzlegacy.adaptivedifficulty.rival;
 
 import com.dbzlegacy.adaptivedifficulty.AdaptiveDifficultyMod;
 import com.dbzlegacy.adaptivedifficulty.config.ConfigPaths;
+import com.dbzlegacy.adaptivedifficulty.data.StoreFiles;
 import com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraStyle;
 import com.dbzlegacy.adaptivedifficulty.util.DmzRewards;
 import com.dbzlegacy.adaptivedifficulty.util.LmChat;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -32,6 +32,7 @@ public final class RivalProgression {
 
     private Persist data = fresh();
     private final AtomicBoolean dirty = new AtomicBoolean(false);
+    private final StoreFiles.Guard guard = new StoreFiles.Guard("Rival progression (progression-v4.json)");
     private long lastSaveAt;
 
     public static RivalProgression get() {
@@ -44,37 +45,51 @@ public final class RivalProgression {
         return ConfigPaths.progressionPath();
     }
 
-    public synchronized void load() {
+    /**
+     * 4.8.15: parse first and swap in only on success; an unreadable progression file is moved aside with a
+     * timestamp (never overwritten) and the data in memory is kept. Returns whether the file was read.
+     */
+    public synchronized boolean load() {
         Path file = path();
-        try {
-            if (!Files.isRegularFile(file)) {
-                data = fresh();
-                dirty.set(false);
-                return;
-            }
-            try (Reader reader = Files.newBufferedReader(file)) {
-                Persist loaded = GSON.fromJson(reader, Persist.class);
-                data = loaded == null ? fresh() : normalize(loaded);
-                dirty.set(false);
-                AdaptiveDifficultyMod.LOGGER.info(
-                        "[{}] RivalProgression loaded from {}", AdaptiveDifficultyMod.MOD_ID, file);
-            }
-        } catch (Throwable t) {
-            AdaptiveDifficultyMod.LOGGER.warn(
-                    "[{}] RivalProgression load failed: {}", AdaptiveDifficultyMod.MOD_ID, t.toString());
+        if (!Files.isRegularFile(file)) {
             data = fresh();
+            guard.loaded();
+            dirty.set(false);
+            return true;
         }
+        Persist loaded;
+        try (Reader reader = Files.newBufferedReader(file)) {
+            loaded = normalize(StoreFiles.requireParsed(GSON.fromJson(reader, Persist.class), file));
+        } catch (Throwable t) {
+            AdaptiveDifficultyMod.LOGGER.error(
+                    "[{}] RivalProgression load failed: {}", AdaptiveDifficultyMod.MOD_ID, t.toString());
+            dirty.set(guard.failed(file, t));
+            return false;
+        }
+        data = loaded;
+        guard.loaded();
+        dirty.set(false);
+        AdaptiveDifficultyMod.LOGGER.info(
+                "[{}] RivalProgression loaded from {}", AdaptiveDifficultyMod.MOD_ID, file);
+        return true;
+    }
+
+    /** 4.8.15: the last load could not read the progression file. */
+    public boolean lastLoadFailed() {
+        return guard.lastLoadFailed();
     }
 
     public synchronized void save() {
+        if (!guard.maySave(dirty.get())) {
+            return;
+        }
         try {
             Path file = path();
-            Files.createDirectories(file.getParent());
             data.updatedAt = System.currentTimeMillis();
-            try (Writer w = Files.newBufferedWriter(file)) {
-                GSON.toJson(data, w);
-            }
+            Persist snapshot = data;
+            StoreFiles.writeAtomic(file, w -> GSON.toJson(snapshot, w));
             dirty.set(false);
+            guard.saved();
             lastSaveAt = System.currentTimeMillis();
         } catch (Throwable t) {
             AdaptiveDifficultyMod.LOGGER.warn(

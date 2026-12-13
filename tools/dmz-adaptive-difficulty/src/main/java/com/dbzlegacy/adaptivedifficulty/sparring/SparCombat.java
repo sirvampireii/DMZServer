@@ -663,13 +663,13 @@ public final class SparCombat {
         if (award <= 0) {
             return 0;
         }
-        if (!DmzRewards.awardTp(player, award, null, false, null)) {
-            return 0;
-        }
+        // 4.8.15: ranked spar TP is held for the bout (sessionTp) and paid at settle only if the bout counts
+        // (BoardSpar.settle). A forfeit, disconnect, short or one-sided bout keeps nothing; same for the mentor share.
         rt.sessionTp += award;
+        rt.pendingAwards.add(award);
         logBattlePowerAward(player, partner, a.bp, battlePowerMultiplier(earnerBattlePower(a)), award);
         queueTpMessage(player, rt, award, hitKind, a, b);
-        SparringSystem.shareTpWithMentor(player, award);
+        SparringSystem.accrueMentorShare(player, rt, award);
         return award;
     }
 
@@ -852,7 +852,8 @@ public final class SparCombat {
         // Players: clean +TP (label). Staff: short mom/combo + m/k/c + session.
         String line;
         if (!StaffAccess.isStaff(player)) {
-            line = "+" + DmzRewards.formatWhole(pending) + " TP (" + label + ")";
+            // 4.8.15: held until the bout ends, paid only if it counts.
+            line = "+" + DmzRewards.formatWhole(pending) + " TP pending (" + label + ")";
         } else {
             TrainingValues a = liveValues(player);
             TrainingValues b = null;
@@ -879,7 +880,7 @@ public final class SparCombat {
             TrainingValues b
     ) {
         StringBuilder sb = new StringBuilder();
-        sb.append('+').append(DmzRewards.formatWhole(pending)).append(" TP (").append(label).append(')');
+        sb.append('+').append(DmzRewards.formatWhole(pending)).append(" TP pending (").append(label).append(')');
         if (rt != null && rt.combo > 1) {
             sb.append(" c").append(rt.combo);
         }

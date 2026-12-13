@@ -1218,8 +1218,9 @@ public final class ProgressionGuiApi {
             return "";
         }
         if ("confirm_now".equals(act) || "confirm_gui".equals(act)) {
-            // Ultra confirm subpage already showed warnings - purchase without chat double-click.
-            return PrestigeSystem.confirmFromGui(player);
+            // Ultra confirm subpage already showed warnings - purchase without chat double-click. 4.8.15: the button
+            // carries the page's one-shot token (do:confirm_now:<token>); a missing or used token runs nothing.
+            return PrestigeSystem.confirmFromGui(player, arg);
         }
         if ("confirm".equals(act) || "buy".equals(act) || "purchase".equals(act)) {
             return PrestigeSystem.confirmOrPrompt(player);

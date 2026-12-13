@@ -310,6 +310,11 @@ public final class DojoCatalog {
     }
 
     public static final int CLOUT_WAR_WIN = 50;
+    /**
+     * 4.8.15: counted war wins per dojo per day (UTC epoch day, {@code DojoService.dayKey}). Wins past it still finish
+     * and announce, but add no war-win record, points, clout or trophies.
+     */
+    public static final int WAR_WINS_DAILY_CAP = 3;
     public static final int CLOUT_WAR_BOUT = 5;
     public static final int CLOUT_HOST = 2;
     public static final int CLOUT_HOST_DAILY = 20;

@@ -2,10 +2,10 @@ package com.dbzlegacy.adaptivedifficulty.sparring;
 
 import com.dbzlegacy.adaptivedifficulty.AdaptiveDifficultyMod;
 import com.dbzlegacy.adaptivedifficulty.config.ConfigPaths;
+import com.dbzlegacy.adaptivedifficulty.data.StoreFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -45,6 +45,7 @@ public final class SparStore {
     /** Past season champions — newest first. */
     public final List<DojoSeasonRecord> dojoHallOfFame = new ArrayList<>();
     private final AtomicBoolean dirty = new AtomicBoolean(false);
+    private final StoreFiles.Guard guard = new StoreFiles.Guard("Spar data (sparring.json)");
     private long lastSaveAt;
 
     public static SparStore get() {
@@ -61,7 +62,11 @@ public final class SparStore {
         dirty.set(true);
     }
 
-    public synchronized void load() {
+    /**
+     * 4.8.15: parse first and swap in only on success; an unreadable sparring.json is moved aside with a
+     * timestamp (never overwritten) and the data in memory is kept. Returns whether the file was read.
+     */
+    public synchronized boolean load() {
         Path file = path();
         try {
             if (!Files.isRegularFile(file)) {
@@ -75,11 +80,18 @@ public final class SparStore {
                 dojoChallenges.clear();
                 dojoProfiles.clear();
                 dojoHallOfFame.clear();
+                guard.loaded();
                 dirty.set(false);
-                return;
+                return true;
             }
+            Persist blob;
             try (Reader reader = Files.newBufferedReader(file)) {
-                Persist blob = GSON.fromJson(reader, Persist.class);
+                blob = StoreFiles.requireParsed(GSON.fromJson(reader, Persist.class), file);
+            } catch (Throwable parse) {
+                dirty.set(guard.failed(file, parse));
+                return false;
+            }
+            {
                 bondsByPlayer.clear();
                 leaderboard.clear();
                 invites.clear();
@@ -131,21 +143,27 @@ public final class SparStore {
                         dojoHallOfFame.addAll(blob.dojoHallOfFame);
                     }
                 }
+                guard.loaded();
                 dirty.set(false);
                 AdaptiveDifficultyMod.LOGGER.info(
                         "[{}] SparStore loaded {} bonds from {}",
                         AdaptiveDifficultyMod.MOD_ID, bondsByPlayer.size(), file);
+                return true;
             }
         } catch (Throwable t) {
-            AdaptiveDifficultyMod.LOGGER.warn(
+            AdaptiveDifficultyMod.LOGGER.error(
                     "[{}] SparStore load failed: {}", AdaptiveDifficultyMod.MOD_ID, t.toString());
+            dirty.set(guard.failed(file, t));
+            return false;
         }
     }
 
     public synchronized void save() {
+        if (!guard.maySave(dirty.get())) {
+            return;
+        }
         try {
             Path file = path();
-            Files.createDirectories(file.getParent());
             Persist blob = new Persist();
             blob.bondsByPlayer = new ConcurrentHashMap<>(bondsByPlayer);
             blob.leaderboard = new ConcurrentHashMap<>(leaderboard);
@@ -160,10 +178,9 @@ public final class SparStore {
             blob.dojoChallenges = new ConcurrentHashMap<>(dojoChallenges);
             blob.dojoProfiles = new ConcurrentHashMap<>(dojoProfiles);
             blob.dojoHallOfFame = new ArrayList<>(dojoHallOfFame);
-            try (Writer writer = Files.newBufferedWriter(file)) {
-                GSON.toJson(blob, writer);
-            }
+            StoreFiles.writeAtomic(file, writer -> GSON.toJson(blob, writer));
             dirty.set(false);
+            guard.saved();
             lastSaveAt = System.currentTimeMillis();
         } catch (Throwable t) {
             AdaptiveDifficultyMod.LOGGER.warn(

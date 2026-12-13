@@ -737,6 +737,34 @@ public final class DojoService {
         return grant;
     }
 
+    /** 4.8.15: the {@link Dojo#daily} key that counts a dojo's counted war wins on the day of {@code now}. */
+    static String warWinsKey(long now) {
+        return dayKey("warwins", now);
+    }
+
+    /** 4.8.15: counted war wins today (0 to {@link DojoCatalog#WAR_WINS_DAILY_CAP}). */
+    public static int warWinsToday(Dojo d, long now) {
+        return d == null ? 0 : Math.max(0, d.daily.getOrDefault(warWinsKey(now), 0));
+    }
+
+    /**
+     * 4.8.15: claim one counted war win for {@code d} today. Below the daily cap the count goes up by one and this
+     * returns true (grant the win credit); at the cap it changes nothing and returns false.
+     */
+    public static boolean claimWarWin(Dojo d, long now) {
+        if (d == null) {
+            return false;
+        }
+        int today = warWinsToday(d, now);
+        if (today >= DojoCatalog.WAR_WINS_DAILY_CAP) {
+            return false;
+        }
+        d.daily.put(warWinsKey(now), today + 1);
+        pruneDaily(d, now);
+        store().markDirty();
+        return true;
+    }
+
     static void pruneDaily(Dojo d, long now) {
         long today = now / DAY_MS;
         d.daily.keySet().removeIf(k -> {
@@ -1492,7 +1520,16 @@ public final class DojoService {
         if (!DojoWar.RUNS.isEmpty() || !BoardSpar.bouts().isEmpty()) {
             return StaffResult.no("A dojo war or board spar is running. Reload once the fights end.");
         }
-        store().load();
+        if (!store().load()) {
+            // 4.8.15: a failed read is a failure, never "0 dojos". The dojo data already loaded stays in use.
+            java.nio.file.Path kept = store().quarantinedFile();
+            return StaffResult.no("Could not read the dojo file, so nothing was reloaded and the dojos already"
+                    + " loaded stay in use (" + store().dojos.size() + " dojos). "
+                    + (kept != null
+                            ? "The damaged file was kept as " + kept.getFileName() + " in the LM data folder."
+                            : "The damaged file was left untouched and will not be saved over.")
+                    + " Problem: " + store().loadProblem());
+        }
         migrate();
         DojoWar.prune();
         return StaffResult.done("Reloaded dojo data from disk: " + store().dojos.size() + " dojos.");
@@ -1500,6 +1537,19 @@ public final class DojoService {
 
     public static List<String> selfTest() {
         List<String> bad = new ArrayList<>(DojoCatalog.selfTest());
+        // 4.8.15: three counted war wins a day per dojo; the next UTC day counts again; dojos cap apart.
+        Dojo cap = fresh("00000000-0000-0000-0000-000000000003", "CapTest", 0L);
+        Dojo other = fresh("00000000-0000-0000-0000-000000000004", "CapOther", 0L);
+        long capDay = 20_000L * DAY_MS + 1000L;
+        boolean w1 = claimWarWin(cap, capDay), w2 = claimWarWin(cap, capDay), w3 = claimWarWin(cap, capDay);
+        boolean w4 = claimWarWin(cap, capDay + 1000L);
+        if (!w1 || !w2 || !w3 || w4 || warWinsToday(cap, capDay) != DojoCatalog.WAR_WINS_DAILY_CAP) {
+            bad.add("a dojo counts three war wins a day and no more");
+        }
+        if (!claimWarWin(cap, capDay + DAY_MS) || warWinsToday(cap, capDay + DAY_MS) != 1
+                || !claimWarWin(other, capDay) || warWinsToday(other, capDay) != 1) {
+            bad.add("war wins count again the next day, and each dojo has its own count");
+        }
         Dojo d = fresh("00000000-0000-0000-0000-000000000001", "Test", 0L);
         if (arenas(d) != 1 || tier(d, DojoCatalog.TRAINING) != 0 || !d.open) {
             bad.add("a new dojo starts open with one arena and no rooms");

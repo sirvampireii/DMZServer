@@ -2,10 +2,10 @@ package com.dbzlegacy.adaptivedifficulty.character;
 
 import com.dbzlegacy.adaptivedifficulty.AdaptiveDifficultyMod;
 import com.dbzlegacy.adaptivedifficulty.config.ConfigPaths;
+import com.dbzlegacy.adaptivedifficulty.data.StoreFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -24,6 +24,7 @@ public final class CharacterServicesStore {
 
     private final Map<String, PlayerRecord> records = new ConcurrentHashMap<>();
     private final AtomicBoolean dirty = new AtomicBoolean(false);
+    private final StoreFiles.Guard guard = new StoreFiles.Guard("Character services data (character-services-players.json)");
     private volatile long lastSaveAt;
 
     private CharacterServicesStore() {}
@@ -36,28 +37,41 @@ public final class CharacterServicesStore {
         return ConfigPaths.dataDir().resolve("character-services-players.json");
     }
 
+    /**
+     * 4.8.15: parse first and swap in only on success; an unreadable file is moved aside with a timestamp
+     * (never overwritten) and the data in memory is kept ({@link #lastLoadFailed()} tells).
+     */
     public synchronized void load() {
-        records.clear();
-        try {
-            Path file = path();
-            if (!Files.isRegularFile(file)) {
-                return;
-            }
-            try (Reader reader = Files.newBufferedReader(file)) {
-                Persist blob = GSON.fromJson(reader, Persist.class);
-                if (blob != null && blob.records != null) {
-                    records.putAll(blob.records);
-                }
-            }
+        Path file = path();
+        if (!Files.isRegularFile(file)) {
+            records.clear();
+            guard.loaded();
+            dirty.set(false);
+            return;
+        }
+        Persist blob;
+        try (Reader reader = Files.newBufferedReader(file)) {
+            blob = StoreFiles.requireParsed(GSON.fromJson(reader, Persist.class), file);
         } catch (Throwable t) {
-            AdaptiveDifficultyMod.LOGGER.warn(
+            AdaptiveDifficultyMod.LOGGER.error(
                     "[{}] character-services player store load failed: {}",
                     AdaptiveDifficultyMod.MOD_ID,
                     t.toString());
+            dirty.set(guard.failed(file, t));
+            return;
         }
+        records.clear();
+        if (blob.records != null) {
+            records.putAll(blob.records);
+        }
+        guard.loaded();
         dirty.set(false);
     }
 
+    /**
+     * 4.8.15: called from the server tick (once a minute) and at shutdown, so race, class and reskin cooldowns
+     * survive a restart even when nothing else saved the file.
+     */
     public synchronized void saveIfNeeded(long now) {
         if (dirty.get() && now - lastSaveAt >= 60_000L) {
             save();
@@ -65,15 +79,16 @@ public final class CharacterServicesStore {
     }
 
     public synchronized void save() {
+        if (!guard.maySave(dirty.get())) {
+            return;
+        }
         try {
             Path file = path();
-            Files.createDirectories(file.getParent());
             Persist blob = new Persist();
             blob.records = new ConcurrentHashMap<>(records);
-            try (Writer writer = Files.newBufferedWriter(file)) {
-                GSON.toJson(blob, writer);
-            }
+            StoreFiles.writeAtomic(file, writer -> GSON.toJson(blob, writer));
             dirty.set(false);
+            guard.saved();
             lastSaveAt = System.currentTimeMillis();
         } catch (Throwable t) {
             AdaptiveDifficultyMod.LOGGER.warn(
@@ -81,6 +96,11 @@ public final class CharacterServicesStore {
                     AdaptiveDifficultyMod.MOD_ID,
                     t.toString());
         }
+    }
+
+    /** 4.8.15: the last load could not read the file. */
+    public boolean lastLoadFailed() {
+        return guard.lastLoadFailed();
     }
 
     public void markDirty() {

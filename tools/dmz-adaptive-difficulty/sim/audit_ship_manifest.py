@@ -987,7 +987,8 @@ def main() -> int:
              "int amplifier = (int) Math.round(((multiplier - 1.0) / 0.25) - 1.0);",
              "double keptMult = extending ? Math.max(prevMult, multiplier) : multiplier;",
              "long newEnd = extending ? Math.max(now, currentEnd) + durationMs : now + durationMs;",
-             "if (DeathTpPenalty.active(player)) {", "player.m_21195_(effect);",
+             "if (DeathTpPenalty.active(player)) {", "GlobalBoostEffects.apply(player, MainEffects.",
+             "GlobalBoostEffects.remove(player, MainEffects.",
              "(int) Math.ceil(remainingMs / 50.0) + EFFECT_REFRESH_BUFFER_TICKS",
              "sig.equals(TRIGGER_SIGNATURE.get())"]
     check("same window, debounce, encoding, stacking, and death-penalty guard as the TP boost",
@@ -1354,7 +1355,6 @@ def main() -> int:
     p22_racial = read(SRC / "character/RacialBonusWipeHelper.java")
     p22_energy = read(SRC / "mixin/ResourcesEnergyDrainGuardMixin.java")
     p22_tp = read(SRC / "mixin/ResourcesDeathTpPenaltyMixin.java")
-    p22_nemesis = read(SRC / "mixin/dmzultra/DmzultraNemesisSpawnGateMixin.java")
     p22_end = read(SRC / "progression/end/EndDimensionStrength.java")
     p22_create = read(SRC / "mixin/CreateCharacterC2SMixin.java")
     p22_build = read(MOD / "build.sh")
@@ -1390,10 +1390,9 @@ def main() -> int:
           and "racial.setZenkaiPermanentUses(0);" in p22_racial
           and "racial.getAssimilations().clear();" in p22_racial
           and "racial.getAbsorptions().clear();" in p22_racial)
-    check("full-overload pins: removeEnergy(FZ)V, addTrainingPoints(DZZ)V, champion(ServerPlayer, int)",
+    check("full-overload pins: removeEnergy(FZ)V, addTrainingPoints(DZZ)V (4.8.15: the champion pin left with the nemesis gate)",
           'method = "removeEnergy(FZ)V"' in p22_energy and "float amount, boolean drainsSurge, CallbackInfo ci" in p22_energy
           and 'method = "addTrainingPoints(DZZ)V"' in p22_tp and "double lm$leaveTrainingPoints(double amount)" in p22_tp
-          and 'method = "champion(Lnet/minecraft/server/level/ServerPlayer;I)Lnet/minecraft/network/chat/Component;"' in p22_nemesis
           and 'method = "lambda$handle$1(Lcom/dragonminez/common/network/C2S/CreateCharacterC2S;' in p22_create)
     check("ki beam passes the 2.2 size argument; End TP fallback uses exact accessors",
           "DRAGON_DMZ_KI_COLOR_OUTLINE,\n                            DRAGON_DMZ_KI_BEAM_SIZE);" in p22_end
@@ -1548,9 +1547,10 @@ def main() -> int:
           and "Long created = null;" in pc_ultra and "created = s.created();\n                break;" in pc_ultra)
     check("character files flushed on save and unloaded on logout",
           "PrestigeCharacter.flush(player);" in pc_ev and "PrestigeCharacter.unload(player);" in pc_ev)
-    check("build: clear error when the nemesis mixin's dmzultra jar lacks com.dmzultra.journal.Rival",
-          "com/dmzultra/journal/Rival.class" in pc_build
-          and "DMZULTRA_JAR=<dmzultra-0.2.9.jar>  DMZULTRA_SLOTS_JAR=<dmzultra-0.4.x.jar>" in pc_build)
+    # 4.8.15: the nemesis gate mixin is gone, so the build no longer needs (or checks for) a 0.2.9 jar.
+    check("build: no longer requires dmzultra 0.2.9 (journal.Rival) to compile",
+          "com/dmzultra/journal/Rival.class" not in pc_build
+          and "slots/api/CharacterEvent\\$Born.class" in pc_build)
     check("self-test covers migration totals, fresh start, purchase clearing, and the birth guard",
           "PrestigeCharacter.selfTest(broken);" in pc_test)
 
@@ -6354,7 +6354,7 @@ def main() -> int:
     check("durable: LM-owned JSON written on every end (temp + atomic move), loaded lazily",
           'resolve("chamber-wave-cooldown.json")' in read(SRC / "config/ConfigPaths.java")
           and "ConfigPaths.chamberWaveCooldownPath()" in wc and "save(map);" in wc
-          and "StandardCopyOption.ATOMIC_MOVE" in wc and "Files.newBufferedReader(file)" in wc)
+          and "StoreFiles.writeAtomic(file" in wc and "Files.newBufferedReader(file)" in wc)
     check("mixin listed and gated on the Ultra chamber classes",
           '"dmzultra.DmzultraChamberWaveCooldownMixin"' in wc_json
           and 'endsWith("DmzultraChamberWaveCooldownMixin")' in wc_plugin)
@@ -7211,6 +7211,202 @@ def main() -> int:
           all(k in g14_probe for k in ('"KILL"', '"KEYS"', '"BOTH"', '"RELOAD"'))
           and '"v4814".equals(set)' in g14_ui and g14_ui.count("V4814Proving.run(player, this::note);") >= 2)
 
+    print("\n--- § lm 4.8.15: audit fixes and the war win cap ---")
+    coin = read(SRC / "currency/AncientCoinEconomy.java")
+    bridge = read(SRC / "command/MohistCommandBridge.java")
+    staff_acc = read(SRC / "util/StaffAccess.java")
+    _drop = _after(coin, "private static void dropOrAdd(").split("\n    }\n", 1)[0]
+    check("manifest lm-4815-coin-exact-grant row", "lm-4815-coin-exact-grant" in manifest)
+    check("coin grant drops only the unplaced remainder (never the original stack)",
+          has(_drop, "ItemStack rest = stack.m_41777_();", "insertExact(player, rest);",
+              "if (rest.m_41619_()) {", "player.m_36176_(rest, false);")
+          and "player.m_36176_(stack, false)" not in _drop)
+    _ins = _after(coin, "private static int insertExact(").split("\n    }\n", 1)[0]
+    check("insertExact counts room first and hands Inventory.add only what fits",
+          has(_ins, "Math.min(roomFor(inv, stack), stack.m_41613_())", "ItemStack part = stack.m_41620_(want);",
+              "inv.m_36054_(part);"))
+    _only = _after(coin, "private static long giveStacksInventoryOnly(").split("\n    }\n", 1)[0]
+    check("inventory-only refund path uses the same exact insert",
+          "insertExact(player, stack)" in _only and "m_36054_(" not in _only)
+    check("manifest lm-4815-bridge-permission row", "lm-4815-bridge-permission" in manifest)
+    _fp = _after(bridge, "public static CommandSourceStack forPlayer(").split("\n    }\n", 1)[0]
+    check("bridged player source carries the player's own permission level",
+          has(_fp, ".m_81329_(sp).m_81325_(playerPermissionLevel(sp))"))
+    _cs = _after(bridge, "public static CommandSourceStack commandSource(").split("\n    }\n", 1)[0]
+    check("unresolvable Bukkit senders fail closed (no console fallback)",
+          "return refuse(sender);" in _cs and _cs.count("server.m_129893_()") == 1 and "isBukkitConsole(sender)" in _cs)
+    _iss = _after(staff_acc, "public static boolean isStaffSource(").split("\n    }\n", 1)[0]
+    check("isStaffSource checks the player, level shortcut only for the real console",
+          "return isStaff(player);" in _iss and "return isConsoleSource(src);" in _iss and "m_6761_(2)" not in _iss)
+    check("console = no entity and level 4 (command blocks / functions / run-as-entity fail)",
+          has(staff_acc, "return src.m_81373_() == null && src.m_6761_(4);"))
+    _adm = _after(staff_acc, "public static boolean isAdminSource(").split("\n    }\n", 1)[0]
+    check("admin = staff AND (console OR creative)",
+          has(_adm, "if (player == null) {", "return isConsoleSource(src);", "return ASSUME_CREATIVE.get() || player.m_7500_();"))
+    end_idx = read(SRC / "progression/end/EndDragonIndex.java")
+    end_str15 = read(SRC / "progression/end/EndDimensionStrength.java")
+    mob15 = read(SRC / "scaling/MobScaling.java")
+    shadow15 = read(SRC / "progression/dummy/ShadowDummyLimiter.java")
+    check("manifest lm-4815-end-dragon-index and lm-4815-dummy-lookup rows",
+          "lm-4815-end-dragon-index" in manifest and "lm-4815-dummy-lookup" in manifest)
+    check("4.8.15 fix 12: dragon index kept by join/leave events, cleared on End unload, counted scans",
+          has(end_idx, "EntityJoinLevelEvent.class, EndDragonIndex::onJoin",
+              "EntityLeaveLevelEvent.class, EndDragonIndex::onLeave",
+              "LevelEvent.Unload.class, EndDragonIndex::onLevelUnload",
+              "public static volatile long fullScans;", "RECONCILE_MS = 60_000L"))
+    _find = _after(end_str15, "private static List<EnderDragon> findDragons(ServerLevel end) {").split("\n    }\n", 1)[0]
+    check("4.8.15 fix 12: findDragons reads the index, no End entity walk",
+          "EndDragonIndex.living(end)" in _find and "m_8583_" not in _find)
+    _alive = _after(end_str15, "public static boolean hasAliveSummonedDragon(ServerPlayer owner) {").split("\n    }\n", 1)[0]
+    _tick = _after(end_str15, "static void tickDragonExtraAttacks(ServerLevel end, long now) {").split("\n    }\n", 1)[0]
+    check("4.8.15 fix 12/13: hasAliveSummonedDragon and the dragon pulse return early with no tracked dragon",
+          "EndDragonIndex.isEmpty(end)" in _alive and "EndDragonIndex.isEmpty(end)" in _tick)
+    _rt = _after(mob15, "public static void retargetToPlayer(LivingEntity entity, ServerPlayer player) {")
+    check("4.8.15 fix 12: retarget checks the dragon after the tier gate and before the claim",
+          _rt.index("activeTier <= 0") < _rt.index("hasAliveSummonedDragon(player)") < _rt.index("ScaledMobTracker.tryClaim"))
+    check("4.8.15 fix 13: dummy found by id, accepted check before lookup, no dimension walk",
+          "m_8583_" not in shadow15 and "level.m_8791_(dummyId)" in shadow15
+          and _after(shadow15, "public static void pulse(ServerPlayer player) {").index("dummyId.equals(last)")
+          < _after(shadow15, "public static void pulse(ServerPlayer player) {").index("findDummy(player, dummyId)"))
+    gbe = read(SRC / "progression/tp/GlobalBoostEffects.java")
+    gt15 = read(SRC / "progression/tp/GlobalTpBoost.java")
+    gm15 = read(SRC / "progression/tp/GlobalMasteryBoost.java")
+    ps15 = read(SRC / "progression/shop/PrestigeSystem.java")
+    check("manifest lm-4815-global-boost-no-downgrade row", "lm-4815-global-boost-no-downgrade" in manifest)
+    check("global boosts apply/remove only through the provenance helper (no blind remove-and-replace)",
+          "player.m_21195_(effect);" not in gt15 and "player.m_21195_(effect);" not in gm15
+          and has(gt15, "GlobalBoostEffects.apply(player, MainEffects.TP_GAIN.get(), GlobalBoostEffects.TP_KEY,")
+          and has(gt15, "GlobalBoostEffects.remove(player, MainEffects.TP_GAIN.get(), GlobalBoostEffects.TP_KEY);")
+          and has(gm15, "GlobalBoostEffects.apply(player, MainEffects.MASTERY_GAIN.get(), GlobalBoostEffects.MASTERY_KEY,")
+          and has(gm15, "GlobalBoostEffects.remove(player, MainEffects.MASTERY_GAIN.get(), GlobalBoostEffects.MASTERY_KEY);")
+          and gt15.count("if (DeathTpPenalty.active(player)) {") == 2 and gm15.count("if (DeathTpPenalty.active(player)) {") == 2)
+    check("provenance: equal/stronger effect not granted is left alone; weaker raised; only own removed",
+          has(gbe, "return curAmp < amp ? Step.REPLACE : Step.LEAVE_THEIRS;")
+          and has(gbe, "return curAmp != null && markedAmp != null && curAmp.intValue() == markedAmp.intValue();")
+          and has(gbe, "case LEAVE_THEIRS -> unmark(player, key);")
+          and "GlobalBoostEffects.selfTest()" in read(SRC / "net/gui/LmGuiNetwork.java"))
+    check("manifest lm-4815-prestige-transactional row", "lm-4815-prestige-transactional" in manifest)
+    _pp = _after(ps15, "private static String purchase(").split("\n    }\n", 1)[0]
+    check("prestige: reset verified before held/lifetime are granted; failure grants nothing",
+          _pp.index("resetStatsOrRollBack(player, data, required)") < _pp.index("setHeld(player, newHeld);")
+          and has(_pp, "return replyResetFailed(player);")
+          and has(ps15, "before.copyFrom(data);", "data.copyFrom(before);", "data.getSkills().copyFrom(skillsBefore);", "if (meetsRequirement(after, required)) {")
+          and "nothing was taken or changed" in ps15)
+    check("prestige: re-entry guarded (in-flight set + one-shot GUI token consumed first)",
+          has(_pp, "if (!IN_FLIGHT.add(id)) {") and has(_pp, "IN_FLIGHT.remove(id);")
+          and has(ps15, "if (!consumeGuiToken(player, token)) {")
+          and has(read(SRC / "gui/ultra/UltraPrestigeScreens.java"), '"do:confirm_now:" + PrestigeSystem.armGuiConfirm(player)')
+          and has(read(SRC / "gui/ProgressionGuiApi.java"), "return PrestigeSystem.confirmFromGui(player, arg);"))
+    check("prestige test hook is reachable only from the rig (no command or menu names it)",
+          not any("testFailNextReset" in p.read_text(encoding="utf-8", errors="ignore")
+                  for p in SRC.rglob("*.java") if p.name != "PrestigeSystem.java"))
+    k15_ki = read(SRC / "progression/combat/KiWeapons.java")
+    k15_combat = read(SRC / "sparring/SparCombat.java")
+    k15_sys = read(SRC / "sparring/SparringSystem.java")
+    k15_rt = read(SRC / "sparring/SparPlayerRuntime.java")
+    k15_board = read(SRC / "dojo/BoardSpar.java")
+    k15_store = read(SRC / "dojo/DojoStore.java")
+    check("manifest lm-4815 spar rows", "lm-4815-kiweapons-bout-gate" in manifest
+          and "lm-4815-ranked-tp-deferred" in manifest and "lm-4815-wager-durable" in manifest)
+    check("4.8.15 fix 3: Ki weapon TP gated on formal bouts (dealt and taken)",
+          "public static boolean inFormalBout(" in k15_ki
+          and has(k15_ki, "!inFormalBout(attacker) && !inFormalBout(target)")
+          and has(k15_ki, "if (inFormalBout(victim) || inFormalBout(")
+          and "BoardSpar.inBout(id)" in k15_ki and "PracticeSpar.active(id)" in k15_ki)
+    _award = _after(k15_combat, "public static int awardCombatTp(").split("\n    }\n", 1)[0]
+    check("4.8.15 fix 4: a ranked hit holds TP and the mentor share, pays nothing",
+          "DmzRewards.awardTp" not in _award and "rt.sessionTp += award;" in _award
+          and "SparringSystem.accrueMentorShare(player, rt, award);" in _award
+          and "shareTpWithMentor" not in k15_sys and "pendingMentorShare.clear();" in k15_rt)
+    _pay = _after(k15_board, "static void payRankedTp(").split("\n    }\n", 1)[0]
+    check("4.8.15 fix 4: settle pays held ranked TP only when counted, else drops it",
+          "payRankedTp(b, counted, ra, rb);" in k15_board and "payRankedTp(b, false, ra, rb);" in k15_board
+          and has(_pay, "if (counted && p != null") and "SparringSystem.payMentorShares(p, rt);" in _pay
+          and "rt.sessionTp = 0;" in _pay)
+    # Rig r4815 found one summed deposit paid more than the same hits did one by one (DragonMineZ rounds every grant):
+    # settle replays each held hit as its own grant, and the mentor's shares the same way.
+    check("4.8.15 fix 4: settle deposits each held hit as its own grant (same total as 4.8.14 per hit)",
+          "rt.pendingAwards.add(award);" in _award
+          and has(_pay, "for (Integer award : new ArrayList<>(rt.pendingAwards)) {",
+                  "DmzRewards.awardTp(p, award, null, false, null, false);")
+          and has(k15_sys, "for (Integer share : new ArrayList<>(e.getValue())) {",
+                  "DmzRewards.awardTp(mentor, share, reason, false, \"Mentor\", false);")
+          and "rt.paidTp = " in _pay)
+    check("4.8.15 fix 7: dojo store synchronous save", "public boolean saveNow()" in k15_store)
+    _esc = _after(k15_board, "static boolean escrow(Post post, ServerPlayer poster, ServerPlayer acceptor)").split("\n    }\n", 1)[0]
+    check("4.8.15 fix 7: escrow record saved before any coin is charged",
+          _esc.find("store.saveNow()") != -1
+          and _esc.find("store.saveNow()") < _esc.find("AncientCoinEconomy.charge(poster, amt)"))
+    check("4.8.15 fix 7: settle saves before paying coins; owed payout saves before giving; stale refund saves",
+          "static void durableThenPay(DojoStore store, List<Runnable> coins)" in k15_board
+          and has(k15_board, "if (!DojoStore.get().saveNow()) {", "giveCoins(p, x.amount);")
+          and has(k15_board, "if (DojoStore.get().isDirtyNow()) {", "DojoStore.get().saveNow();"))
+    insp = read(SRC / "gui/AdminInspectSessions.java")
+    ev15 = read(SRC / "event/DifficultyEvents.java")
+    sf = read(SRC / "data/StoreFiles.java")
+    check("manifest lm-4815 rows (inspect, stores, cooldowns)",
+          all(r in manifest for r in ("lm-4815-inspect-session-guard", "lm-4815-store-quarantine",
+                                      "lm-4815-character-cooldowns-persist")))
+    _res = _after(insp, "public static ServerPlayer resolveSubject(ServerPlayer viewer, long nowMs) {").split("\n    }\n", 1)[0]
+    check("inspect: staff re-checked, 30 min TTL, offline subject, all drop to the viewer",
+          has(_res, "if (!StaffAccess.isStaff(viewer)) {", "drop(viewer, session,")
+          and "nowMs - session.startedAt() >= TTL_MS" in _res
+          and has(insp, "public static final long TTL_MS = 30L * 60L * 1000L;"))
+    check("inspect: logout of viewer or subject clears it",
+          "AdminInspectSessions.clearAllInvolving(player.m_20148_());" in _after(ev15, "public void onLogout(")
+          and "e.getValue().subject()" in insp)
+    check("store files: quarantine never replaces, atomic temp + rename",
+          "Files.move(file, target); // no REPLACE_EXISTING" in sf and "StandardCopyOption.ATOMIC_MOVE" in sf
+          and ".corrupt-" in sf and "public boolean maySave(" not in sf and "public synchronized boolean maySave(boolean dirty)" in sf)
+    for rel in ("dojo/DojoStore.java", "sparring/SparStore.java", "rival/RivalStore.java",
+                "rival/RivalProgression.java", "character/CharacterServicesStore.java",
+                "progression/ChamberWaveCooldown.java"):
+        src = read(SRC / rel)
+        check(f"store {rel}: quarantine on failed load, guarded atomic save, no truncate-rewrite",
+              ("guard.failed(file," in src or "GUARD.failed(file," in src)
+              and ("guard.maySave(" in src or "GUARD.maySave(" in src)
+              and "writeAtomic(file," in src and "Files.newBufferedWriter(file)" not in src)
+    check("staff dojo reload reports a failed read, never '0 dojos'",
+          has(read(SRC / "dojo/DojoService.java"), "if (!store().load()) {", "Could not read the dojo file"))
+    _cs = read(SRC / "character/CharacterServicesSystem.java")
+    check("character cooldowns saved when set, each minute, and at shutdown",
+          _cs.count("CharacterServicesStore.get().save();") >= 3
+          and "CharacterServicesStore.get().saveIfNeeded(System.currentTimeMillis())" in ev15
+          and "character services save at stop" in ev15)
+    _living = _after(read(SRC / "progression/end/EndDragonIndex.java"), "static List<EnderDragon> living(ServerLevel end) {").split("\n    }\n", 1)[0]
+    _leave = _after(read(SRC / "progression/end/EndDragonIndex.java"), "private static void onLeave(EntityLeaveLevelEvent event) {").split("\n    }\n", 1)[0]
+    check("4.8.15 fix 12: index reports only dragons the level lookup lists; leave drops only real removals",
+          "end.m_8791_(d.m_20148_()) == d" in _living and "dragon.m_213877_()" in _leave)
+    h15_war = read(SRC / "dojo/DojoWar.java")
+    h15_cat = read(SRC / "dojo/DojoCatalog.java")
+    h15_svc = read(SRC / "dojo/DojoService.java")
+    h15_wars = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    h15_ui = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("manifest lm-4815-war-win-cap and lm-4815-nemesis-gate-removed rows",
+          "| lm-4815-war-win-cap |" in manifest and "| lm-4815-nemesis-gate-removed |" in manifest)
+    _end = _after(h15_war, "static void endWar(MinecraftServer server, Run r, UUID champion) {").split("\n    }\n", 1)[0]
+    check("war win cap: claimed before any win credit; trophies, points, clout and warWins only when counted",
+          "public static final int WAR_WINS_DAILY_CAP = 3;" in h15_cat
+          and has(_end, "boolean counted = win != null && DojoService.claimWarWin(win, w.endedAt);", "if (counted) {",
+                  "win.warWins++;", "DojoTrophies.onWarWon(", "lose.warLosses++;",
+                  "announce(server, r, warWonText(w, win == null || counted));")
+          and _end.index("if (counted) {") < _end.index("DojoTrophies.onWarWon(")
+          and _end.index("lose.warLosses++;") > _end.index("DojoService.clout(win, \"warwin\"")
+          and has(h15_svc, 'return dayKey("warwins", now);', "if (today >= DojoCatalog.WAR_WINS_DAILY_CAP) {")
+          and "Daily war win cap reached, so this win doesn't count toward the record, points" in h15_war)
+    check("war win cap: Wars tab Record line shows wins today x/3 on the same line",
+          'UltraStyle.labelValue("Record", warRecordValue(d, System.currentTimeMillis()))' in h15_wars
+          and '" lost - wins today " + DojoService.warWinsToday(d, now) + "/"' in h15_wars)
+    check("changelog 4.8.15 carries every fix entry and the war win cap",
+          {"4815-coin-payouts-exact", "4815-staff-commands", "4815-bout-tp", "4815-war-win-cap",
+           "4815-cooldowns-restart", "4815-boosts", "4815-prestige-safe", "4815-wagers-safe",
+           "4815-saved-data-safe", "4815-inspect-ends"} <= a87_ids.get("4.8.15", set()))
+    check("probes V4815* wired (sets and the full run)",
+          all(f'"{k}".equals(set)' in h15_ui for k in ("v4815coinperms", "v4815spar", "v4815stores", "v4815boost",
+                                                       "v4815perf", "v4815warcap"))
+          and all(h15_ui.count(c) >= 2 for c in ("V4815CoinPerms.run(", "V4815Spar.run(", "V4815Stores.run(",
+                                                  "V4815BoostPrestige.run(", "V4815Perf.run(", "V4815WarCap.run(")))
+
     print("\n--- § vipers call ---")
     vc_mix = read(SRC / "mixin/simplymore/VipersCallUnendingVenomMixin.java")
     vc_cap = read(SRC / "progression/combat/VipersCallCloudCap.java")
@@ -7664,31 +7860,19 @@ def main() -> int:
     ultra_char = read(SRC / "gui/ultra/UltraCharacterScreens.java")
     nemesis_mix = read(SRC / "mixin/dmzultra/DmzultraNemesisSpawnGateMixin.java")
     mixins_json = read(MOD / "src/main/resources/legacymechanics.mixins.json")
-    check("rival nemesis toggle three states",
-          "AUTO" in nemesis_mode and "MANUAL" in nemesis_mode and "OFF" in nemesis_mode)
-    # 4.6.236: the menu toggle is gone (stored modes still gate spawns - see the checks below).
+    # 4.8.15: Ultra 0.5.7 has no com.dmzultra.journal.Rival, so the nemesis spawn gate never applied and
+    # the stored nemesis mode did nothing. Both are removed; no menu ever showed the setting after 4.6.236.
     check("manifest nemesis-mode-no-menu-toggle row", "nemesis-mode-no-menu-toggle" in manifest)
     check("character services has no nemesis toggle action or button",
           '"nemesis_spawn_toggle"' not in char_api
           and '"do:nemesis_spawn_toggle"' not in ultra_char
           and "NemesisSpawnMode" not in ultra_char)
-    check("stored nemesis mode still read by the spawn gate",
-          "NemesisSpawnMode" in nemesis_mix and "public static int mode(" in nemesis_mode)
     check("nemesis toggle absent from rival screens",
           '"nemesis_spawn_toggle"' not in rival_api
           and '"do:nemesis_spawn_toggle"' not in ultra_rival)
-    check("nemesis OFF keeps manual menu spawn",
-          '"appear".equalsIgnoreCase(trigger)' in nemesis_mix
-          and 'method = "champion(Lnet/minecraft/server/level/ServerPlayer;I)' in nemesis_mix
-          and "lm$FLOW_APPEAR" in nemesis_mix)
-    check("nemesis mode descriptions match behavior",
-          "you can still summon yours from the nemesis menu" in nemesis_mode
-          and "description(" in nemesis_mode)
-    check("rival nemesis mixin registered",
-          "DmzultraNemesisSpawnGateMixin" in nemesis_mix
-          and '"dmzultra.DmzultraNemesisSpawnGateMixin"' in mixins_json)
-    check("rival nemesis mixin gates meet and spawn",
-          'method = "meet"' in nemesis_mix and 'method = "spawn"' in nemesis_mix)
+    check("4.8.15: dead nemesis gate and its setting are removed",
+          nemesis_mix == "" and nemesis_mode == ""
+          and "DmzultraNemesisSpawnGateMixin" not in mixins_json)
     spar_chest = read(BUKKIT / "SparChestGui.java")
     cnpc_spar = read(SRC / "gui/cnpc/CnpcLmSparGui.java")
     check("spar chest TP toggle label", '"&aTP ON"' in spar_chest and "TP Msg ON" not in spar_chest)

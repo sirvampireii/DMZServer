@@ -399,8 +399,16 @@ public final class RivalCommands {
         if (StaffAccess.denyUnlessStaff(source) == 0) {
             return 0;
         }
-        RivalStore.get().load();
-        RivalProgression.get().load();
+        boolean rivalsOk = RivalStore.get().load();
+        boolean progressOk = RivalProgression.get().load();
+        if (!rivalsOk || !progressOk) {
+            // 4.8.15: say so when a file could not be read (the data already loaded stays in use).
+            source.m_288197_(() -> Component.m_237113_(
+                    com.dbzlegacy.adaptivedifficulty.gui.ultra.UltraStyle.RED
+                            + "Could not read the rival data file, so it was not reloaded. The damaged file was"
+                            + " kept aside in the LM data folder; see the server log."), true);
+            return 0;
+        }
         source.m_288197_(() -> Component.m_237113_("§aReloaded rival data from disk."), true);
         return 1;
     }

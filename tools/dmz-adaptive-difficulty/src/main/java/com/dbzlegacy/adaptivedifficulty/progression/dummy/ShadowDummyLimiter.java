@@ -81,16 +81,17 @@ public final class ShadowDummyLimiter {
             return;
         }
 
+        // 4.8.15: the accepted dummy is the steady state - check it before any entity lookup.
+        UUID last = LAST_ACCEPTED.get(player.m_20148_());
+        if (dummyId.equals(last)) {
+            return;
+        }
+
         Entity found = findDummy(player, dummyId);
         if (found == null) {
             return;
         }
         if (!isPlayerShadow(found)) {
-            return;
-        }
-
-        UUID last = LAST_ACCEPTED.get(player.m_20148_());
-        if (dummyId.equals(last)) {
             return;
         }
 
@@ -240,16 +241,20 @@ public final class ShadowDummyLimiter {
         }
     }
 
+    /** Dummy lookups since start (probe: the accepted steady state does none). */
+    public static volatile long dummyLookups;
+
+    /** 4.8.15: O(1) lookup by UUID in the player's level (was a walk of every entity in the dimension). */
     private static Entity findDummy(ServerPlayer player, UUID dummyId) {
         if (!(player.m_9236_() instanceof ServerLevel level)) {
             return null;
         }
-        for (Entity e : level.m_8583_()) {
-            if (e != null && dummyId.equals(e.m_20148_())) {
-                return e;
-            }
+        dummyLookups++;
+        try {
+            return level.m_8791_(dummyId);
+        } catch (Throwable t) {
+            return null;
         }
-        return null;
     }
 
     private static void grantSpawnProtection(Entity dummy, long untilMs) {

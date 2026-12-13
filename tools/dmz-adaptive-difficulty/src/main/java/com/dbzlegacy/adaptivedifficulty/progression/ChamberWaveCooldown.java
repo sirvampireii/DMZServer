@@ -8,11 +8,9 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import java.io.Reader;
-import java.io.Writer;
 import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -124,41 +122,45 @@ public final class ChamberWaveCooldown {
         return (total / 60L) + ":" + (s < 10L ? "0" : "") + s;
     }
 
+    /** 4.8.15: an unreadable file is moved aside with a timestamp, never overwritten. */
+    private static final com.dbzlegacy.adaptivedifficulty.data.StoreFiles.Guard GUARD =
+            new com.dbzlegacy.adaptivedifficulty.data.StoreFiles.Guard("Chamber wave cooldowns (chamber-wave-cooldown.json)");
+
     private static Map<String, Ends> loaded() {
         if (ends != null) {
             return ends;
         }
         ends = new HashMap<>();
         Path file = ConfigPaths.chamberWaveCooldownPath();
-        try {
-            if (Files.isRegularFile(file)) {
-                try (Reader reader = Files.newBufferedReader(file)) {
-                    Map<String, Ends> read = GSON.fromJson(reader, STORE_TYPE);
-                    if (read != null) {
-                        read.values().removeIf(v -> v == null);
-                        ends.putAll(read);
-                    }
-                }
-            }
+        if (!Files.isRegularFile(file)) {
+            GUARD.loaded();
+            return ends;
+        }
+        try (Reader reader = Files.newBufferedReader(file)) {
+            Map<String, Ends> read = com.dbzlegacy.adaptivedifficulty.data.StoreFiles.requireParsed(
+                    GSON.fromJson(reader, STORE_TYPE), file);
+            read.values().removeIf(v -> v == null);
+            ends.putAll(read);
+            GUARD.loaded();
         } catch (Throwable t) {
-            AdaptiveDifficultyMod.LOGGER.warn(
+            AdaptiveDifficultyMod.LOGGER.error(
                     "[{}] chamber wave cooldown load failed: {}", AdaptiveDifficultyMod.MOD_ID, t.toString());
+            GUARD.failed(file, t);
         }
         return ends;
     }
 
-    /** Drops timers that already ran out, then writes the file through a temp + move. */
+    /** Drops timers that already ran out, then writes the file through a temp + move (only real changes get here). */
     private static void save(Map<String, Ends> map) {
+        if (!GUARD.maySave(true)) {
+            return;
+        }
         long cutoff = System.currentTimeMillis() - cooldownMillis();
         map.values().removeIf(e -> e.training <= cutoff && e.trial <= cutoff);
         Path file = ConfigPaths.chamberWaveCooldownPath();
         try {
-            Files.createDirectories(file.getParent());
-            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-            try (Writer writer = Files.newBufferedWriter(tmp)) {
-                GSON.toJson(map, STORE_TYPE, writer);
-            }
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            com.dbzlegacy.adaptivedifficulty.data.StoreFiles.writeAtomic(file, writer -> GSON.toJson(map, STORE_TYPE, writer));
+            GUARD.saved();
         } catch (Throwable t) {
             AdaptiveDifficultyMod.LOGGER.warn(
                     "[{}] chamber wave cooldown save failed: {}", AdaptiveDifficultyMod.MOD_ID, t.toString());

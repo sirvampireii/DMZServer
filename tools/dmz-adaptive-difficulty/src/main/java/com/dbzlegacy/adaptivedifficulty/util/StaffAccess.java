@@ -25,14 +25,29 @@ public final class StaffAccess {
         if (src == null) {
             return false;
         }
-        try {
-            if (src.m_6761_(2)) {
-                return true;
-            }
-        } catch (Throwable ignored) {
-        }
+        // 4.8.15: a source with a player behind it is staff only if that player is staff; the source's own
+        // permission level never counts (the Mohist bridge used to hand every player the console's level 4).
         ServerPlayer player = src.m_230896_();
-        return player != null && isStaff(player);
+        if (player != null) {
+            return isStaff(player);
+        }
+        return isConsoleSource(src);
+    }
+
+    /**
+     * 4.8.15: the real server console (or RCON): no entity at all and the full level 4. Command blocks and
+     * datapack functions run at level 2 and a command run "as" a non-player entity has an entity, so neither
+     * passes.
+     */
+    public static boolean isConsoleSource(CommandSourceStack src) {
+        if (src == null) {
+            return false;
+        }
+        try {
+            return src.m_81373_() == null && src.m_6761_(4);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** Set only while {@code AdminGate} re-parses a refused line to tell "needs creative" from "unknown". */
@@ -40,7 +55,7 @@ public final class StaffAccess {
 
     /**
      * 4.7.88: staff admin commands ({@code /lm admin ...}, every staff-only leaf) need creative mode.
-     * Staff AND (no player behind the source, e.g. console, OR that player is in creative). Console keeps
+     * Staff AND (the real console, OR that player is in creative). Console keeps
      * exactly the access it had. Used in {@code .requires()}, so tab-complete hides admin nodes from staff
      * who are not in creative.
      */
@@ -50,7 +65,7 @@ public final class StaffAccess {
         }
         ServerPlayer player = src.m_230896_();
         if (player == null) {
-            return true;
+            return isConsoleSource(src);
         }
         return ASSUME_CREATIVE.get() || player.m_7500_();
     }

@@ -29,7 +29,6 @@
     "ResourcesEnergyDrainGuardMixin",
     "ResourcesDeathTpPenaltyMixin",
     "DojoWarSenseMixin",
-    "dmzultra.DmzultraNemesisSpawnGateMixin",
     "dmzultra.DmzultraChamberWaveTpMixin",
     "dmzultra.DmzultraChamberWaveCooldownMixin",
     "dmzultra.DmzultraTimeChamberTpPreviewMixin",
