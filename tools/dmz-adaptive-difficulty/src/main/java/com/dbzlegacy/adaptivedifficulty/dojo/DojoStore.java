@@ -89,6 +89,11 @@ public final class DojoStore {
         /** Upgrade tiers the plot was last built at, so a change rebuilds it. */
         public String builtSignature = "";
         /**
+         * 4.8.16: the hall shape ({@link DojoLayout#hallVersion}) the master confirmed on the new-look page; a dojo built
+         * as an older shape keeps it until then ({@link DojoLook}). 0 = never confirmed.
+         */
+        public int lookHall;
+        /**
          * 4.7.78: the dojo's banner, copied from a banner the master picked (any crafted banner; the item is never
          * taken): the base colour id ({@code red}, {@code light_blue}, ...) and the patterns as {@code code:colour id},
          * in order. Blank base: no banner picked yet; 4.7.84 shows the style's default banner until one is picked.
