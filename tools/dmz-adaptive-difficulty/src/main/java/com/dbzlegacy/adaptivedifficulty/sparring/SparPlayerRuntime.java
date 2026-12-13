@@ -114,7 +114,15 @@ public final class SparPlayerRuntime {
      * 4.8.15: mentor shares this fighter's ranked hits earned this bout, by mentor UUID. Like {@link #sessionTp} they are
      * held until the bout settles and paid only when it counts ({@code BoardSpar.settle}).
      */
-    public final java.util.Map<java.util.UUID, Integer> pendingMentorShare = new java.util.concurrent.ConcurrentHashMap<>();
+    public final java.util.Map<java.util.UUID, java.util.List<Integer>> pendingMentorShare =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    /**
+     * 4.8.15: each ranked hit's award, in order. Settle deposits them one by one: DragonMineZ rounds every TP grant
+     * on its own (and TP gain bonuses round per grant), so one summed deposit would not equal the per-hit payments.
+     */
+    public final java.util.List<Integer> pendingAwards = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    /** 4.8.15: what the settle actually added to this fighter's TP (the result screen's "TP earned"). */
+    public double paidTp;
     /** 4.8.5 (E6): the mentor-bond line the spar chip keeps for the whole session; empty when not a mentor spar. */
     public String bondLine = "";
     /** 4.8.5 (E3): counted friendly spars still needed for ranked, at bout start; 0 when ranked or not gated. */
@@ -122,6 +130,8 @@ public final class SparPlayerRuntime {
 
     public void resetSession() {
         pendingMentorShare.clear();
+        pendingAwards.clear();
+        paidTp = 0;
         bondLine = "";
         rankedGateLeft = 0;
         boardBout = "";

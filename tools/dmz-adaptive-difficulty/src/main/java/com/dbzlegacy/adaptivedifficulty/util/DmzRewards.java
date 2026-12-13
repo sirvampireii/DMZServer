@@ -27,6 +27,22 @@ public final class DmzRewards {
             boolean showMessage,
             String prefix
     ) {
+        return awardTp(player, amount, reason, showMessage, prefix, true);
+    }
+
+    /**
+     * 4.8.15: as {@link #awardTp(ServerPlayer, float, String, boolean, String)}; {@code sync} false skips the stats sync
+     * packet so a caller depositing many grants in one tick (the held ranked spar hits at settle) sends one
+     * {@link #syncTp} at the end instead. Each call still goes through DragonMineZ's own per-grant rounding.
+     */
+    public static boolean awardTp(
+            ServerPlayer player,
+            float amount,
+            String reason,
+            boolean showMessage,
+            String prefix,
+            boolean sync
+    ) {
         if (player == null || !(amount > 0.0f)) {
             return false;
         }
@@ -48,23 +64,11 @@ public final class DmzRewards {
             } catch (Throwable ignored) {
             }
             resources.addTrainingPoints(grant);
-            try {
-                NetworkHandler.sendToTrackingEntityAndSelf(new StatsSyncS2C(player), player);
-            } catch (Throwable syncErr) {
-                AdaptiveDifficultyMod.LOGGER.debug(
-                        "[{}] TP sync failed for {}: {}",
-                        AdaptiveDifficultyMod.MOD_ID,
-                        player.m_7755_().getString(),
-                        syncErr.toString()
-                );
+            if (sync) {
+                syncTp(player);
             }
             if (showMessage) {
-                // Boss bar — chat TP lines clutter the fight feed, titles cover the screen.
-                String why = reason == null || reason.isBlank() ? "" : " (" + reason + ")";
-                String system = resolveTpSystem(prefix);
-                String line = system + " +" + formatWhole(grant) + " TP" + why;
-                TpBossNotify.show(
-                        player, line, ChatFormatting.GREEN, "lm.tp.grant.subtitle", 1_500L);
+                showTpLine(player, grant, reason, prefix);
             }
             return true;
         } catch (Throwable t) {
@@ -72,6 +76,32 @@ public final class DmzRewards {
                     "[{}] awardTp failed: {}", AdaptiveDifficultyMod.MOD_ID, t.toString());
             return false;
         }
+    }
+
+    /** Send {@code player}'s stats (TP) to them and to players tracking them. */
+    public static void syncTp(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        try {
+            NetworkHandler.sendToTrackingEntityAndSelf(new StatsSyncS2C(player), player);
+        } catch (Throwable syncErr) {
+            AdaptiveDifficultyMod.LOGGER.debug(
+                    "[{}] TP sync failed for {}: {}",
+                    AdaptiveDifficultyMod.MOD_ID,
+                    player.m_7755_().getString(),
+                    syncErr.toString()
+            );
+        }
+    }
+
+    /** The boss-bar TP line ("System +N TP (reason)"). Chat TP lines clutter the fight feed, titles cover the screen. */
+    public static void showTpLine(ServerPlayer player, double amount, String reason, String prefix) {
+        String why = reason == null || reason.isBlank() ? "" : " (" + reason + ")";
+        String system = resolveTpSystem(prefix);
+        String line = system + " +" + formatWhole(amount) + " TP" + why;
+        TpBossNotify.show(
+                player, line, ChatFormatting.GREEN, "lm.tp.grant.subtitle", 1_500L);
     }
 
     public static double battlePower(ServerPlayer player) {

@@ -666,6 +666,7 @@ public final class SparCombat {
         // 4.8.15: ranked spar TP is held for the bout (sessionTp) and paid at settle only if the bout counts
         // (BoardSpar.settle). A forfeit, disconnect, short or one-sided bout keeps nothing; same for the mentor share.
         rt.sessionTp += award;
+        rt.pendingAwards.add(award);
         logBattlePowerAward(player, partner, a.bp, battlePowerMultiplier(earnerBattlePower(a)), award);
         queueTpMessage(player, rt, award, hitKind, a, b);
         SparringSystem.accrueMentorShare(player, rt, award);

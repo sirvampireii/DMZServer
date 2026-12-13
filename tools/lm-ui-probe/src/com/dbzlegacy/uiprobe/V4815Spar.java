@@ -253,7 +253,7 @@ public final class V4815Spar {
     }
 
     private static int shareSum(SparPlayerRuntime rt) {
-        return rt.pendingMentorShare.values().stream().mapToInt(Integer::intValue).sum();
+        return rt.pendingMentorShare.values().stream().flatMap(List::stream).mapToInt(Integer::intValue).sum();
     }
 
     // ------------------------------------------------------------------ run
@@ -376,6 +376,9 @@ public final class V4815Spar {
         hits(rp);
         double held = rp.sessionTp;
         int share = shareSum(rp);
+        List<Integer> heldHits = new ArrayList<>(rp.pendingAwards);
+        List<Integer> heldShares = new ArrayList<>();
+        rp.pendingMentorShare.values().forEach(heldShares::addAll);
         boolean nothingYet = tp(player) == before && tp(mentor) == mBefore;
         line("RANKED", label + ": hits pay nothing yet, the TP and mentor share are held", nothingYet && held > 0
                 && share > 0, "held " + held + ", mentor share held " + share + ", balance +" + (tp(player) - before));
@@ -391,15 +394,32 @@ public final class V4815Spar {
         String res = resultText(me);
         boolean counted = pastMinute && bothDamage && "KO".equals(how);
         if (counted) {
-            double want = held * unitMe / 100.0;
-            double mWant = share * unitMentor / 100.0;
-            line("RANKED", label + ": pays the whole held TP and the mentor share at settle",
-                    Math.abs(gained - want) < 0.5 && Math.abs(mGained - mWant) < 0.5 && res.contains("TP earned"),
-                    "player +" + gained + " (want " + want + "), mentor +" + mGained + " (want " + mWant + ") | " + res);
+            // What 4.8.14 paid for the same hits: one DmzRewards.awardTp per hit (DragonMineZ rounds each grant).
+            double want = perHit(player, before, heldHits);
+            double mWant = perHit(mentor, mBefore, heldShares);
+            String earned = "TP earned " + DmzRewards.formatWhole(gained);
+            line("RANKED", label + ": pays exactly what the same hits paid one by one in 4.8.14, mentor share too",
+                    gained == want && mGained == mWant && gained > 0 && mGained > 0,
+                    "player +" + gained + " (per hit " + want + "), mentor +" + mGained + " (per hit " + mWant + "), "
+                            + heldHits.size() + " hits, summed held " + held);
+            line("RANKED", label + ": the result's 'TP earned' is what was paid", res.contains(earned),
+                    earned + " | " + res);
         } else {
             line("RANKED", label + ": keeps no TP and pays no mentor share", gained == 0.0 && mGained == 0.0
                     && res.contains("wasn't paid"), "player +" + gained + ", mentor +" + mGained + " | " + res);
         }
+    }
+
+    /** Replays {@code grants} one awardTp each from {@code from}, returns the total added, restores the balance. */
+    private static double perHit(ServerPlayer p, double from, List<Integer> grants) {
+        double now = tp(p);
+        setTp(p, from);
+        for (Integer g : grants) {
+            DmzRewards.awardTp(p, g, null, false, null);
+        }
+        double total = tp(p) - from;
+        setTp(p, now);
+        return total;
     }
 
     /** Escrow on disk at accept; settle removes it on disk before paying; a crash after settle refunds nothing. */

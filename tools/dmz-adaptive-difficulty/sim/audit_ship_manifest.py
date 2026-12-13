@@ -7321,8 +7321,17 @@ def main() -> int:
     _pay = _after(k15_board, "static void payRankedTp(").split("\n    }\n", 1)[0]
     check("4.8.15 fix 4: settle pays held ranked TP only when counted, else drops it",
           "payRankedTp(b, counted, ra, rb);" in k15_board and "payRankedTp(b, false, ra, rb);" in k15_board
-          and has(_pay, "boolean paid = counted && p != null") and "SparringSystem.payMentorShares(p, rt);" in _pay
+          and has(_pay, "if (counted && p != null") and "SparringSystem.payMentorShares(p, rt);" in _pay
           and "rt.sessionTp = 0;" in _pay)
+    # Rig r4815 found one summed deposit paid more than the same hits did one by one (DragonMineZ rounds every grant):
+    # settle replays each held hit as its own grant, and the mentor's shares the same way.
+    check("4.8.15 fix 4: settle deposits each held hit as its own grant (same total as 4.8.14 per hit)",
+          "rt.pendingAwards.add(award);" in _award
+          and has(_pay, "for (Integer award : new ArrayList<>(rt.pendingAwards)) {",
+                  "DmzRewards.awardTp(p, award, null, false, null, false);")
+          and has(k15_sys, "for (Integer share : new ArrayList<>(e.getValue())) {",
+                  "DmzRewards.awardTp(mentor, share, reason, false, \"Mentor\", false);")
+          and "rt.paidTp = " in _pay)
     check("4.8.15 fix 7: dojo store synchronous save", "public boolean saveNow()" in k15_store)
     _esc = _after(k15_board, "static boolean escrow(Post post, ServerPlayer poster, ServerPlayer acceptor)").split("\n    }\n", 1)[0]
     check("4.8.15 fix 7: escrow record saved before any coin is charged",

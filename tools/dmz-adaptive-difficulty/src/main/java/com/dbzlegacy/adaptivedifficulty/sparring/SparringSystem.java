@@ -1695,7 +1695,8 @@ public final class SparringSystem {
                     return;
                 }
             }
-            rt.pendingMentorShare.merge(mentorId, share, Integer::sum);
+            rt.pendingMentorShare.computeIfAbsent(mentorId,
+                    k -> java.util.Collections.synchronizedList(new ArrayList<>())).add(share);
         } catch (Throwable ignored) {
         }
     }
@@ -1710,10 +1711,9 @@ public final class SparringSystem {
         }
         MinecraftServer server = apprentice.m_20194_();
         try {
-            for (Map.Entry<UUID, Integer> e : new ArrayList<>(rt.pendingMentorShare.entrySet())) {
+            for (Map.Entry<UUID, List<Integer>> e : new ArrayList<>(rt.pendingMentorShare.entrySet())) {
                 ServerPlayer mentor = server == null ? null : server.m_6846_().m_11259_(e.getKey());
-                int share = e.getValue() == null ? 0 : e.getValue();
-                if (mentor == null || share <= 0) {
+                if (mentor == null || e.getValue() == null) {
                     continue;
                 }
                 SparStore.MentorBond mentorBond = SparStore.get().bond(e.getKey());
@@ -1723,8 +1723,22 @@ public final class SparringSystem {
                         ? ("Mentor share from " + apprentice.m_7755_().getString()
                         + (roster > 1 ? " " + UltraStyle.DIM + "(dojo " + roster + ")" : ""))
                         : "apprentice";
-                DmzRewards.awardTp(mentor, share, reason,
-                        SparStore.get().mentorTpMessagesOn(mentor.m_20148_()), "Mentor");
+                // One grant per held hit, exactly as 4.8.14 paid them per hit (DragonMineZ rounds each grant).
+                double before = DmzProgression.stats(mentor) == null ? 0.0
+                        : DmzProgression.stats(mentor).getResources().getTrainingPointsExact();
+                boolean any = false;
+                for (Integer share : new ArrayList<>(e.getValue())) {
+                    if (share != null && share > 0) {
+                        any |= DmzRewards.awardTp(mentor, share, reason, false, "Mentor", false);
+                    }
+                }
+                if (any) {
+                    DmzRewards.syncTp(mentor);
+                    if (SparStore.get().mentorTpMessagesOn(mentor.m_20148_())) {
+                        double after = DmzProgression.stats(mentor).getResources().getTrainingPointsExact();
+                        DmzRewards.showTpLine(mentor, after - before, reason, "Mentor");
+                    }
+                }
             }
         } catch (Throwable ignored) {
         } finally {

@@ -1010,7 +1010,7 @@ public final class BoardSpar {
             lines.add(UltraStyle.labelValue("Fight time", (dur / 1000L) + "s"));
             lines.add(UltraStyle.labelValue("TP earned", !b.ranked ? "none (friendly spars pay nothing)"
                     : !counted ? "none (this spar didn't count, so its TP wasn't paid)"
-                    : String.valueOf(rt == null ? 0L : (long) rt.sessionTp)));
+                    : DmzRewards.formatWhole(rt == null ? 0.0 : rt.paidTp)));
             lines.add(UltraStyle.labelValue("Wager", wagerLine));
             lines.add(UltraStyle.labelValue("Potential Unlock", (isA ? b.potentialA : b.potentialB)
                     ? "trained this spar" : b.ranked ? "off (ranked spars never train it)" : "off (not looked for)"));
@@ -1056,10 +1056,26 @@ public final class BoardSpar {
             rt.tpPendingKi = 0;
             rt.tpPendingClash = 0;
             ServerPlayer p = server == null ? null : server.m_6846_().m_11259_(id);
-            float tp = (float) Math.floor(Math.max(0.0, rt.sessionTp));
-            boolean paid = counted && p != null && tp > 0.0f
-                    && DmzRewards.awardTp(p, tp, "ranked spar",
-                            com.dbzlegacy.adaptivedifficulty.sparring.SparStore.get().tpMessagesOn(id), "Spar");
+            boolean paid = false;
+            rt.paidTp = 0;
+            if (counted && p != null && DmzProgression.stats(p) != null) {
+                // One grant per held hit, in order, exactly as 4.8.14 paid them per hit: DragonMineZ rounds every grant
+                // (and TP gain bonuses round per grant), so one summed deposit would pay a different total.
+                double before = DmzProgression.stats(p).getResources().getTrainingPointsExact();
+                for (Integer award : new ArrayList<>(rt.pendingAwards)) {
+                    if (award != null && award > 0) {
+                        paid |= DmzRewards.awardTp(p, award, null, false, null, false);
+                    }
+                }
+                if (paid) {
+                    DmzRewards.syncTp(p);
+                    rt.paidTp = Math.max(0.0, DmzProgression.stats(p).getResources().getTrainingPointsExact() - before);
+                    if (com.dbzlegacy.adaptivedifficulty.sparring.SparStore.get().tpMessagesOn(id)) {
+                        DmzRewards.showTpLine(p, rt.paidTp, "ranked spar", "Spar");
+                    }
+                }
+            }
+            rt.pendingAwards.clear();
             if (paid) {
                 com.dbzlegacy.adaptivedifficulty.sparring.SparringSystem.payMentorShares(p, rt);
             } else {
