@@ -44,6 +44,22 @@ public final class PrestigeSystem {
     static final String KEY_CONFIRM_UNTIL = "lm_prestige_confirm_until";
 
     private static final Map<UUID, Long> CONFIRM_UNTIL = new ConcurrentHashMap<>();
+    /**
+     * 4.8.15 (fix 10): one-shot confirm tokens for the menu's Confirm button, per character. The confirm page issues one
+     * ({@link #armGuiConfirm}); {@link #confirmFromGui} consumes it before anything else, so a repeated or stale click
+     * never runs a second prestige.
+     */
+    private static final Map<UUID, GuiToken> GUI_TOKENS = new ConcurrentHashMap<>();
+    /** How long a confirm page's token stays valid. */
+    private static final long GUI_TOKEN_MS = 5 * 60_000L;
+    /** 4.8.15: characters whose prestige is running right now (no second one can start inside it). */
+    private static final java.util.Set<UUID> IN_FLIGHT = ConcurrentHashMap.newKeySet();
+    /** 4.8.15: test rig only (no command or menu calls it): the next stat reset fails as if DMZ threw. */
+    private static final java.util.concurrent.atomic.AtomicBoolean TEST_FAIL_NEXT_RESET =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final java.security.SecureRandom TOKEN_RANDOM = new java.security.SecureRandom();
+
+    private record GuiToken(String value, long until) {}
 
     private PrestigeSystem() {}
 
@@ -104,9 +120,14 @@ public final class PrestigeSystem {
      * Ultra GUI confirm subpage - run the prestige purchase when eligible.
      * Skips the chat double-click prompt (confirmation already happened in the GUI).
      */
-    public static String confirmFromGui(ServerPlayer player) {
+    public static String confirmFromGui(ServerPlayer player, String token) {
         if (!DifficultyConfig.get().enablePrestigeSystem || player == null) {
             return "§cPrestige system is disabled.";
+        }
+        // 4.8.15 (fix 10): the confirm page's one-shot token is used up first, whatever happens next.
+        if (!consumeGuiToken(player, token)) {
+            return UltraStyle.DANGER + "That confirm page has expired.\n"
+                    + UltraStyle.LABEL + "Nothing was changed. Open Prestige again and confirm from there.";
         }
         StatsData data = DmzProgression.stats(player);
         if (data == null) {
@@ -147,21 +168,24 @@ public final class PrestigeSystem {
             return replyRequirement(player, completed, completed + 1, required, level);
         }
 
+        UUID id = PrestigeCharacter.id(player);
+        if (!IN_FLIGHT.add(id)) {
+            return reply(player, UltraStyle.LABEL + "Your prestige is already going through. Wait a moment.");
+        }
         int newHeld = held + 1;
         int newCompleted = completed + 1;
-        setHeld(player, newHeld);
-        setCompleted(player, newCompleted);
-        resetPrestigeProgress(player);
-
-        // Players cannot run /dmzstats reset. Prestige wipes the same way that command does.
         try {
-            data.resetPlayerProgress(player, 0, false, false);
-        } catch (Throwable t) {
-            AdaptiveDifficultyMod.LOGGER.warn(
-                    "[{}] prestige stat reset failed for {}: {}",
-                    AdaptiveDifficultyMod.MOD_ID,
-                    player.m_7755_().getString(),
-                    t.toString());
+            // 4.8.15 (fix 10): reset first, grant after. The stat reset runs and is checked before any prestige is
+            // added; if it fails, the stats go back to the snapshot and nothing is granted, so the player is exactly
+            // where they were and the next confirm is a fresh attempt.
+            if (!resetStatsOrRollBack(player, data, required)) {
+                return replyResetFailed(player);
+            }
+            setHeld(player, newHeld);
+            setCompleted(player, newCompleted);
+            resetPrestigeProgress(player);
+        } finally {
+            IN_FLIGHT.remove(id);
         }
         // Prestige-point skill floors + Permanent Majin/Mutant must survive dmzstats reset.
         PrestigePointsSystem.scheduleReapplyAfterPrestige(player);
@@ -195,6 +219,95 @@ public final class PrestigeSystem {
                 "required", required
         ));
         return summary;
+    }
+
+    /**
+     * 4.8.15 (fix 10): the same wipe {@code /dmzstats reset} does (players cannot run it), done as a transaction. The
+     * stats are copied first; the reset must finish without an error and leave the level under the prestige
+     * requirement. Otherwise the copy is put back and synced, and false is returned.
+     */
+    private static boolean resetStatsOrRollBack(ServerPlayer player, StatsData data, int required) {
+        // A copy, not saved NBT: DMZ's NBT load and StatsData.copyFrom both rebuild the form-skill entries for the race
+        // (rig 4.8.15), so neither alone is an exact restore. Skills.copyFrom copies every skill as it is, so the
+        // skills are copied apart and put back last.
+        StatsData before;
+        com.dragonminez.common.stats.skills.Skills skillsBefore;
+        try {
+            before = new StatsData((net.minecraft.world.entity.player.Player) player);
+            before.copyFrom(data);
+            skillsBefore = new com.dragonminez.common.stats.skills.Skills();
+            skillsBefore.copyFrom(data.getSkills());
+        } catch (Throwable t) {
+            AdaptiveDifficultyMod.LOGGER.warn("[{}] prestige for {} stopped: could not save the stats first: {}",
+                    AdaptiveDifficultyMod.MOD_ID, player.m_7755_().getString(), t.toString());
+            return false;
+        }
+        try {
+            if (TEST_FAIL_NEXT_RESET.getAndSet(false)) {
+                throw new IllegalStateException("test rig: forced prestige reset failure");
+            }
+            data.resetPlayerProgress(player, 0, false, false);
+            int after = Math.max(0, data.getLevel());
+            if (meetsRequirement(after, required)) {
+                throw new IllegalStateException("level still " + after + " after the reset");
+            }
+            return true;
+        } catch (Throwable t) {
+            AdaptiveDifficultyMod.LOGGER.warn(
+                    "[{}] prestige stat reset failed for {}, stats put back, no prestige granted: {}",
+                    AdaptiveDifficultyMod.MOD_ID, player.m_7755_().getString(), t.toString());
+            try {
+                data.copyFrom(before);
+                data.getSkills().copyFrom(skillsBefore);
+                com.dragonminez.common.network.NetworkHandler.sendToTrackingEntityAndSelf(
+                        new com.dragonminez.common.network.S2C.StatsSyncS2C(player), player);
+            } catch (Throwable restore) {
+                AdaptiveDifficultyMod.LOGGER.error("[{}] prestige rollback for {} failed: {}",
+                        AdaptiveDifficultyMod.MOD_ID, player.m_7755_().getString(), restore.toString());
+            }
+            return false;
+        }
+    }
+
+    private static String replyResetFailed(ServerPlayer player) {
+        String summary = UltraStyle.DANGER + "Prestige didn't go through.\n"
+                + UltraStyle.LABEL + "Your stats couldn't be reset, so nothing was taken or changed: same level,"
+                + " same prestiges. Try again in a moment.";
+        if (!preferGuiFeedback()) {
+            send(player, "");
+            send(player, LmChat.DIVIDER);
+            send(player, UltraStyle.DANGER + "Prestige didn't go through.");
+            send(player, UltraStyle.LABEL + "Your stats couldn't be reset, so nothing was taken or changed: same"
+                    + " level, same prestiges. Try again in a moment.");
+            send(player, LmChat.DIVIDER);
+        }
+        SystemTelemetry.log("prestige", "purchase_failed", player, null, Map.of("reason", "reset"));
+        return summary;
+    }
+
+    /**
+     * 4.8.15 (fix 10): a fresh one-shot token for the menu's Confirm button (the confirm page puts it in the button's
+     * action). A new page replaces any older token.
+     */
+    public static String armGuiConfirm(ServerPlayer player) {
+        if (player == null) {
+            return "";
+        }
+        String value = Long.toHexString(TOKEN_RANDOM.nextLong() & Long.MAX_VALUE);
+        GUI_TOKENS.put(PrestigeCharacter.id(player), new GuiToken(value, System.currentTimeMillis() + GUI_TOKEN_MS));
+        return value;
+    }
+
+    /** Use up the token: true only for the current, unexpired token of this character. Always removes it. */
+    private static boolean consumeGuiToken(ServerPlayer player, String token) {
+        GuiToken held = GUI_TOKENS.remove(PrestigeCharacter.id(player));
+        return held != null && token != null && held.value().equals(token.trim())
+                && held.until() > System.currentTimeMillis();
+    }
+
+    /** 4.8.15: test rig only (no command or menu reaches it): make the next prestige's stat reset fail. */
+    public static void testFailNextReset(boolean fail) {
+        TEST_FAIL_NEXT_RESET.set(fail);
     }
 
     private static void showStatus(ServerPlayer player) {
@@ -680,6 +793,7 @@ public final class PrestigeSystem {
     public static void clearPlayer(UUID uuid) {
         if (uuid != null) {
             CONFIRM_UNTIL.remove(uuid);
+            GUI_TOKENS.remove(uuid);
         }
     }
 }

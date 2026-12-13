@@ -342,7 +342,7 @@ public final class V484Rules {
         line("TRAINING an LM TP award (DmzRewards.awardTp) doubles in own plot", near(award / baseTp, 2.0),
                 "ratio=" + award / baseTp);
         double t0 = tp();
-        SparringSystem.shareTpWithMentor(pupil, 5000);
+        mentorShare(pupil, 5000);
         double shareWith = tp() - t0;
         // ---- Momentum (owner revision): the hit scale takes the max of the effect and the bank, never both.
         Mob z = (Mob) net.minecraft.world.entity.EntityType.f_20501_.m_20615_(player.m_284548_());
@@ -447,7 +447,7 @@ public final class V484Rules {
             at(theirs, 59.5, 30, 105.5);
             clearFx();
             double t1 = tp();
-            SparringSystem.shareTpWithMentor(pupil, 5000);
+            mentorShare(pupil, 5000);
             double shareWithout = tp() - t1;
             line("TRAINING the mentor share (the one training award LM has) doubles for a mentor in their own plot",
                     shareWithout > 0 && near(share / shareWithout, 2.0), "with=" + share + " without=" + shareWithout);
@@ -526,6 +526,28 @@ public final class V484Rules {
         int paid = com.dbzlegacy.adaptivedifficulty.sparring.SparCombat.awardCombatTp(player, mate, rt, 5f, "melee");
         double got = tp() - before;
         String how = "spar payout awardCombatTp=" + paid;
+        // 4.8.15 (fix 4): a ranked hit is held, not paid; the held TP is paid at a counted settle. Check the hit paid
+        // nothing, then pay the held hits the way settle does (still in the own plot, hall effect off) and measure.
+        if (paid > 0) {
+            boolean held = got == 0.0 && rt.pendingAwards.contains(paid);
+            line("TRAINING a ranked hit is held until settle (4.8.15), nothing paid on the hit", held,
+                    "got " + got + " pending " + rt.pendingAwards);
+            try {
+                java.lang.reflect.Method pay = BoardSpar.class.getDeclaredMethod("payRankedTp", BoardSpar.Bout.class,
+                        boolean.class, com.dbzlegacy.adaptivedifficulty.sparring.SparPlayerRuntime.class,
+                        com.dbzlegacy.adaptivedifficulty.sparring.SparPlayerRuntime.class);
+                pay.setAccessible(true);
+                java.util.List<Integer> heldAwards = new java.util.ArrayList<>(rt.pendingAwards);
+                double b2 = tp();
+                pay.invoke(null, bt, true, bt.a.equals(player.m_20148_()) ? rt : null,
+                        bt.a.equals(player.m_20148_()) ? null : rt);
+                got = tp() - b2;
+                paid = heldAwards.stream().mapToInt(Integer::intValue).sum();
+                how = "settle payout of the held hits " + heldAwards;
+            } catch (Exception e) {
+                how = "settle payout could not run: " + e;
+            }
+        }
         if (paid <= 0) {
             got = gain(1000f);
             paid = 1000;
@@ -638,5 +660,13 @@ public final class V484Rules {
                 line("CLEANUP " + t, false);
             }
         });
+    }
+
+    /** 4.8.15: a ranked hit's mentor share is held and paid at a counted settle; this runs both steps at once. */
+    private static void mentorShare(ServerPlayer apprentice, int amount) {
+        com.dbzlegacy.adaptivedifficulty.sparring.SparPlayerRuntime held =
+                new com.dbzlegacy.adaptivedifficulty.sparring.SparPlayerRuntime();
+        SparringSystem.accrueMentorShare(apprentice, held, amount);
+        SparringSystem.payMentorShares(apprentice, held);
     }
 }

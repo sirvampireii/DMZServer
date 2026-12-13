@@ -20,8 +20,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraftforge.server.ServerLifecycleHooks;
 
 /**
@@ -141,7 +139,7 @@ public final class GlobalMasteryBoost {
             return;
         }
         if (!ACTIVE.get()) {
-            // Boost ended while they were offline - strip leftover DMZ MASTERY_GAIN.
+            // Boost ended while they were offline - strip the boost's own leftover DMZ MASTERY_GAIN.
             removeEffect(player);
             return;
         }
@@ -350,20 +348,10 @@ public final class GlobalMasteryBoost {
             if (DeathTpPenalty.active(player)) {
                 return;
             }
-            MobEffect effect = MainEffects.MASTERY_GAIN.get();
-            if (effect == null || player == null) {
-                return;
-            }
-            // Replace any existing MASTERY_GAIN so duration matches the global window.
-            player.m_21195_(effect);
-            player.m_7292_(new MobEffectInstance(
-                    effect,
-                    Math.max(1, durationTicks),
-                    Math.max(0, amplifier),
-                    false,
-                    true,
-                    true
-            ));
+            // 4.8.15: never lowers or replaces a stronger effect (training hall, meditation room, a potion); only a
+            // missing or weaker one gets the global level, and the boost marks the instance it granted.
+            GlobalBoostEffects.apply(player, MainEffects.MASTERY_GAIN.get(), GlobalBoostEffects.MASTERY_KEY,
+                    amplifier, durationTicks);
         } catch (Throwable ignored) {
         }
     }
@@ -373,10 +361,8 @@ public final class GlobalMasteryBoost {
             if (DeathTpPenalty.active(player)) {
                 return;
             }
-            MobEffect effect = MainEffects.MASTERY_GAIN.get();
-            if (effect != null && player != null) {
-                player.m_21195_(effect);
-            }
+            // 4.8.15: only the effect this boost granted comes off; a room, potion or other effect stays.
+            GlobalBoostEffects.remove(player, MainEffects.MASTERY_GAIN.get(), GlobalBoostEffects.MASTERY_KEY);
         } catch (Throwable ignored) {
         }
     }

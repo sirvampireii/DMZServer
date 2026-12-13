@@ -48,7 +48,7 @@ export PYTHONUTF8=1
 export DMZ_JAR="${DMZ_JAR:-$R/tools/dmz-godki-patch/out/dragonminez-2.2.1.2.jar}"
 export DMZULTRA_SLOTS_JAR="${DMZULTRA_SLOTS_JAR:-$R/mods/dmzultra-0.4.0-noscale.jar}"
 if [ $BUILD = 1 ]; then
-  : "${DMZULTRA_JAR:?set DMZULTRA_JAR (the DMZ Ultra 0.2.9 jar the build compiles against)}"
+  # 4.8.15: no 0.2.9 jar needed any more (the nemesis gate mixin is gone); build.sh finds a 0.4.x jar itself.
   log "== build $V $(date +%T)"
   if ! bash tools/dmz-adaptive-difficulty/build.sh </dev/null > "$OUT/build.log" 2>&1; then
     log "BUILD FAIL (see $OUT/build.log)"

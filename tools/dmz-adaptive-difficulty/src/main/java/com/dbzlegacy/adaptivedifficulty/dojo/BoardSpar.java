@@ -532,32 +532,20 @@ public final class BoardSpar {
         return "Accepted. " + what + " KO or the 5-minute clock decides it. Step out and you go back in the ring.";
     }
 
-    /** Hold both stakes (coins taken from both inventories, or points from both dojos). */
+    /**
+     * Hold both stakes (coins taken from both inventories, or points from both dojos).
+     *
+     * <p>4.8.15 ordering, so no crash can take stakes with no escrow record: coins - the escrow record is written and
+     * dojos.json saved before any coin moves; if either charge then fails the record is removed (saved again) and the
+     * poster is refunded. Points - the points and the record live in the same file, so they change together and are
+     * saved in one write. If the record can't be saved, nothing is taken.
+     */
     static boolean escrow(Post post, ServerPlayer poster, ServerPlayer acceptor) {
         if (post.wagerKind() == null || post.wagerKind().isBlank() || post.wager() <= 0L) {
             return true;
         }
         long amt = post.wager();
-        if ("COINS".equals(post.wagerKind())) {
-            if (!AncientCoinEconomy.charge(poster, amt)) {
-                return false;
-            }
-            if (!AncientCoinEconomy.charge(acceptor, amt)) {
-                giveCoins(poster, amt);
-                return false;
-            }
-        } else {
-            Dojo da = DojoService.dojoOf(poster);
-            Dojo db = DojoService.dojoOf(acceptor);
-            if (da == null || db == null || da.points < amt || db.points < amt) {
-                return false;
-            }
-            if (da == db && da.points < amt * 2) {
-                return false;
-            }
-            da.points -= (int) amt;
-            db.points -= (int) amt;
-        }
+        DojoStore store = DojoStore.get();
         DojoStore.Escrow e = new DojoStore.Escrow();
         e.kind = post.wagerKind();
         e.amount = amt;
@@ -566,8 +554,48 @@ public final class BoardSpar {
         e.b = acceptor.m_20148_().toString();
         e.bDojo = DojoService.dojoOf(acceptor) == null ? "" : DojoService.dojoOf(acceptor).masterUuid;
         e.at = System.currentTimeMillis();
-        DojoStore.get().escrow.put(e.a + "|" + e.b, e);
-        DojoStore.get().markDirty();
+        String key = e.a + "|" + e.b;
+        if ("COINS".equals(post.wagerKind())) {
+            if (!AncientCoinEconomy.canAfford(poster, amt) || !AncientCoinEconomy.canAfford(acceptor, amt)) {
+                return false;
+            }
+            store.escrow.put(key, e);
+            if (!store.saveNow()) {
+                store.escrow.remove(key);
+                store.markDirty();
+                return false;
+            }
+            if (!AncientCoinEconomy.charge(poster, amt)) {
+                store.escrow.remove(key);
+                store.saveNow();
+                return false;
+            }
+            if (!AncientCoinEconomy.charge(acceptor, amt)) {
+                store.escrow.remove(key);
+                store.saveNow();
+                giveCoins(poster, amt);
+                return false;
+            }
+            return true;
+        }
+        Dojo da = DojoService.dojoOf(poster);
+        Dojo db = DojoService.dojoOf(acceptor);
+        if (da == null || db == null || da.points < amt || db.points < amt) {
+            return false;
+        }
+        if (da == db && da.points < amt * 2) {
+            return false;
+        }
+        da.points -= (int) amt;
+        db.points -= (int) amt;
+        store.escrow.put(key, e);
+        if (!store.saveNow()) {
+            store.escrow.remove(key);
+            da.points += (int) amt;
+            db.points += (int) amt;
+            store.markDirty();
+            return false;
+        }
         return true;
     }
 
@@ -711,6 +739,9 @@ public final class BoardSpar {
                 rb.boardCredit = false;
             }
             wagerLine = already ? "none" : settleWager(b, null, null, null, null);
+            if (!already) {
+                payRankedTp(b, false, ra, rb);                 // 4.8.15: a cancelled bout keeps no TP
+            }
             DojoStore.get().markDirty();
             for (UUID me : new UUID[] {b.a, b.b}) {
                 boolean isA = me.equals(b.a);
@@ -963,6 +994,8 @@ public final class BoardSpar {
             }
         }
         String wagerLine = settleWager(b, winner, wagerPayee(winner, how), dojoA, dojoB);
+        // 4.8.15: the ranked TP each fighter earned this bout is paid now, and only when the bout counted.
+        payRankedTp(b, counted, ra, rb);
         store.markDirty();
         for (UUID me : new UUID[] {b.a, b.b}) {
             boolean isA = me.equals(b.a);
@@ -975,8 +1008,9 @@ public final class BoardSpar {
             lines.add(UltraStyle.labelValue("Opponent", oppName));
             lines.add(UltraStyle.labelValue("Kind", b.ranked ? "Ranked" : "Friendly"));
             lines.add(UltraStyle.labelValue("Fight time", (dur / 1000L) + "s"));
-            lines.add(UltraStyle.labelValue("TP earned", b.ranked && rt != null ? String.valueOf((long) rt.sessionTp)
-                    : "none (friendly spars pay nothing)"));
+            lines.add(UltraStyle.labelValue("TP earned", !b.ranked ? "none (friendly spars pay nothing)"
+                    : !counted ? "none (this spar didn't count, so its TP wasn't paid)"
+                    : DmzRewards.formatWhole(rt == null ? 0.0 : rt.paidTp)));
             lines.add(UltraStyle.labelValue("Wager", wagerLine));
             lines.add(UltraStyle.labelValue("Potential Unlock", (isA ? b.potentialA : b.potentialB)
                     ? "trained this spar" : b.ranked ? "off (ranked spars never train it)" : "off (not looked for)"));
@@ -1001,6 +1035,57 @@ public final class BoardSpar {
     }
 
     /**
+     * 4.8.15: settle the ranked spar TP held during the bout ({@code SparPlayerRuntime.sessionTp} and the mentor
+     * shares). A counted bout pays each online fighter the whole amount and then their mentors' shares; any other end
+     * (forfeit, disconnect, under a minute, one-sided, staff cancel) pays nothing and the held amount is dropped, so
+     * the session summary shows what was actually paid. The per-hit "pending" lines still queued are dropped too.
+     */
+    static void payRankedTp(Bout b, boolean counted, SparPlayerRuntime ra, SparPlayerRuntime rb) {
+        if (b == null || !b.ranked) {
+            return;
+        }
+        MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        for (int i = 0; i < 2; i++) {
+            UUID id = i == 0 ? b.a : b.b;
+            SparPlayerRuntime rt = i == 0 ? ra : rb;
+            if (rt == null) {
+                continue;
+            }
+            rt.tpPending = 0;
+            rt.tpPendingMelee = 0;
+            rt.tpPendingKi = 0;
+            rt.tpPendingClash = 0;
+            ServerPlayer p = server == null ? null : server.m_6846_().m_11259_(id);
+            boolean paid = false;
+            rt.paidTp = 0;
+            if (counted && p != null && DmzProgression.stats(p) != null) {
+                // One grant per held hit, in order, exactly as 4.8.14 paid them per hit: DragonMineZ rounds every grant
+                // (and TP gain bonuses round per grant), so one summed deposit would pay a different total.
+                double before = DmzProgression.stats(p).getResources().getTrainingPointsExact();
+                for (Integer award : new ArrayList<>(rt.pendingAwards)) {
+                    if (award != null && award > 0) {
+                        paid |= DmzRewards.awardTp(p, award, null, false, null, false);
+                    }
+                }
+                if (paid) {
+                    DmzRewards.syncTp(p);
+                    rt.paidTp = Math.max(0.0, DmzProgression.stats(p).getResources().getTrainingPointsExact() - before);
+                    if (com.dbzlegacy.adaptivedifficulty.sparring.SparStore.get().tpMessagesOn(id)) {
+                        DmzRewards.showTpLine(p, rt.paidTp, "ranked spar", "Spar");
+                    }
+                }
+            }
+            rt.pendingAwards.clear();
+            if (paid) {
+                com.dbzlegacy.adaptivedifficulty.sparring.SparringSystem.payMentorShares(p, rt);
+            } else {
+                rt.sessionTp = 0;
+                rt.pendingMentorShare.clear();
+            }
+        }
+    }
+
+    /**
      * 4.7.84 (P2-1): who takes both stakes. The winner on a KO, a ring-out, a forfeit and a timeout one fighter led on
      * damage; nobody (both refunded) on a disconnect or a dead-even timeout ({@code winner} null). A crash or restart
      * refunds through {@link #refundStaleEscrow}.
@@ -1020,28 +1105,39 @@ public final class BoardSpar {
         };
     }
 
-    /** Pay the winner both stakes, or refund both. Returns the line for the result screen. */
+    /**
+     * Pay the winner both stakes, or refund both. Returns the line for the result screen.
+     *
+     * <p>4.8.15 ordering, so no crash can both pay the winner and later refund the stakes: the escrow record is removed,
+     * points (same file) and owed-coin records for offline players are written, and dojos.json is saved first; only
+     * then are coins put in online inventories. A crash after the save can at worst lose coins not yet in a saved
+     * inventory (the accepted inventory-save residual), never pay twice.
+     */
     static String settleWager(Bout b, UUID winner, UUID payTo, Dojo dojoA, Dojo dojoB) {
-        DojoStore.Escrow e = DojoStore.get().escrow.remove(b.a + "|" + b.b);
+        DojoStore store = DojoStore.get();
+        DojoStore.Escrow e = store.escrow.remove(b.a + "|" + b.b);
         if (e == null || e.amount <= 0L) {
             return "none";
         }
         MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         String text = wagerText(e.kind, e.amount);
+        List<Runnable> coins = new ArrayList<>();
         if (payTo != null) {
             if ("COINS".equals(e.kind)) {
-                payCoins(server, payTo.toString(), e.amount * 2);
+                Runnable win = payCoins(server, payTo.toString(), e.amount * 2);
+                coins.add(win);
             } else {
                 Dojo wd = payTo.equals(b.a) ? DojoService.byMaster(e.aDojo) : DojoService.byMaster(e.bDojo);
                 if (wd != null) {
                     wd.points += (int) (e.amount * 2);
                 }
             }
+            durableThenPay(store, coins);
             return (payTo.equals(b.a) ? b.nameA : b.nameB) + " took both stakes (" + text + " x2)";
         }
         if ("COINS".equals(e.kind)) {
-            payCoins(server, e.a, e.amount);
-            payCoins(server, e.b, e.amount);
+            coins.add(payCoins(server, e.a, e.amount));
+            coins.add(payCoins(server, e.b, e.amount));
         } else {
             Dojo x = DojoService.byMaster(e.aDojo);
             Dojo y = DojoService.byMaster(e.bDojo);
@@ -1052,22 +1148,35 @@ public final class BoardSpar {
                 y.points += (int) e.amount;
             }
         }
+        durableThenPay(store, coins);
         return "refunded to both (" + text + " each)";
     }
 
-    /** Coins to a player now, or kept owed until their next login. */
-    static void payCoins(MinecraftServer server, String uuid, long copper) {
+    /** 4.8.15: save dojos.json (escrow gone, points and owed records written), then put coins in online inventories. */
+    static void durableThenPay(DojoStore store, List<Runnable> coins) {
+        store.saveNow();
+        for (Runnable r : coins) {
+            r.run();
+        }
+    }
+
+    /**
+     * Coins to a player: for an online player the returned step puts them in the inventory (run it after dojos.json is
+     * saved); for an offline one an owed record is added to the store now (saved by the caller) and the step does
+     * nothing.
+     */
+    static Runnable payCoins(MinecraftServer server, String uuid, long copper) {
         ServerPlayer p = server == null ? null : server.m_6846_().m_11259_(UUID.fromString(uuid));
         if (p != null) {
-            giveCoins(p, copper);
-            return;
+            return () -> giveCoins(p, copper);
         }
         DojoStore.Escrow owed = new DojoStore.Escrow();
         owed.kind = "OWED";
         owed.amount = copper;
         owed.a = uuid;
         owed.at = System.currentTimeMillis();
-        DojoStore.get().escrow.put("owed|" + uuid + "|" + owed.at, owed);
+        DojoStore.get().escrow.put("owed|" + uuid + "|" + owed.at + "|" + java.util.UUID.randomUUID(), owed);
+        return () -> { };
     }
 
     /** Login: pay coins owed, return a player left in the dojo world, refund a stale escrow. */
@@ -1076,9 +1185,16 @@ public final class BoardSpar {
         for (Map.Entry<String, DojoStore.Escrow> e : new ArrayList<>(DojoStore.get().escrow.entrySet())) {
             DojoStore.Escrow x = e.getValue();
             if ("OWED".equals(x.kind) && id.equals(x.a)) {
+                // 4.8.15: the owed record's removal reaches disk before the coins are given (never paid twice).
+                if (DojoStore.get().escrow.remove(e.getKey()) == null) {
+                    continue;
+                }
+                if (!DojoStore.get().saveNow()) {
+                    DojoStore.get().escrow.put(e.getKey(), x);
+                    DojoStore.get().markDirty();
+                    continue;
+                }
                 giveCoins(p, x.amount);
-                DojoStore.get().escrow.remove(e.getKey());
-                DojoStore.get().markDirty();
                 long amount = x.amount;
                 com.dbzlegacy.adaptivedifficulty.gui.ultra.LmHud.whenClientKnown(p, () -> winningsNotice(p, amount));
             }
@@ -1127,7 +1243,12 @@ public final class BoardSpar {
                 + " free the first time: open Dojo from the main menu.";
     }
 
-    /** Server start: any escrow left from a crash is refunded (a bout cannot survive a restart). */
+    /**
+     * Server start: any escrow left from a crash is refunded (a bout cannot survive a restart).
+     *
+     * <p>4.8.15: coin stakes become owed records and point stakes go back to the dojos in the same store, and the result
+     * is saved at once, so a second crash can't refund the same escrow again.
+     */
     public static void refundStaleEscrow() {
         for (Map.Entry<String, DojoStore.Escrow> e : new ArrayList<>(DojoStore.get().escrow.entrySet())) {
             DojoStore.Escrow x = e.getValue();
@@ -1153,6 +1274,9 @@ public final class BoardSpar {
                 }
             }
             DojoStore.get().markDirty();
+        }
+        if (DojoStore.get().isDirtyNow()) {
+            DojoStore.get().saveNow();
         }
     }
 

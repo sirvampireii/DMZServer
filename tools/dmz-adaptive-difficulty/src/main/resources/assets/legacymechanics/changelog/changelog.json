@@ -2,6 +2,134 @@
   "_comment": "LM in-game changelog (4.8.7+; 4.7.0 to 4.8.4 backfilled from git history in 4.8.11). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
   "entries": [
     {
+      "id": "4815-coin-payouts-exact",
+      "version": "4.8.15",
+      "date": "2026-12-13",
+      "title": "Coin payouts are always exact",
+      "category": "Fixes",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Fixed some coin payouts giving extra coins when your inventory only had room for part of the payout.",
+        "Whatever doesn't fit in your inventory still drops at your feet, as before."
+      ]
+    },
+    {
+      "id": "4815-staff-commands",
+      "version": "4.8.15",
+      "date": "2026-12-13",
+      "title": "Staff commands are staff only again",
+      "category": "Fixes",
+      "clientUpdate": true,
+      "order": 2,
+      "points": [
+        "Fixed staff commands being usable by players who shouldn't have them.",
+        "Every command you could use before still works."
+      ]
+    },
+    {
+      "id": "4815-bout-tp",
+      "version": "4.8.15",
+      "date": "2026-12-13",
+      "title": "Ranked bouts pay TP only when they count",
+      "category": "Sparring",
+      "clientUpdate": true,
+      "order": 3,
+      "points": [
+        "TP from a ranked bout now builds up as pending and is paid when the bout ends, but only if the bout counts.",
+        "A forfeit, a disconnect, a bout shorter than 60 seconds, or one where only one side dealt damage pays no TP. The same goes for a mentor's share.",
+        "Gear that gives TP when you hit or get hit no longer gives TP during board bouts or practice spars. It works as before everywhere else."
+      ]
+    },
+    {
+      "id": "4815-war-win-cap",
+      "version": "4.8.15",
+      "date": "2026-12-13",
+      "title": "Three counted war wins a day",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 4,
+      "points": [
+        "Dojos can now count at most 3 war wins a day. Wars past that still play out, they just don't add to the record, points or clout.",
+        "The Wars tab shows how many of today's 3 wins your dojo has used."
+      ]
+    },
+    {
+      "id": "4815-cooldowns-restart",
+      "version": "4.8.15",
+      "date": "2026-12-13",
+      "title": "Race, class and look change cooldowns survive restarts",
+      "category": "Character",
+      "clientUpdate": true,
+      "order": 5,
+      "points": [
+        "The 12-hour wait after changing your race, class or look now carries over a server restart."
+      ]
+    },
+    {
+      "id": "4815-boosts",
+      "version": "4.8.15",
+      "date": "2026-12-13",
+      "title": "Global boosts don't weaken stronger boosts",
+      "category": "Progression",
+      "clientUpdate": true,
+      "order": 6,
+      "points": [
+        "A server-wide TP or mastery boost no longer replaces a stronger boost you already have, like the training hall or meditation.",
+        "When a server-wide boost ends, it only takes away its own boost."
+      ]
+    },
+    {
+      "id": "4815-prestige-safe",
+      "version": "4.8.15",
+      "date": "2026-12-13",
+      "title": "Prestige only counts once your reset is done",
+      "category": "Prestige",
+      "clientUpdate": true,
+      "order": 7,
+      "points": [
+        "If your stats can't be reset when you prestige, nothing changes: same level, same prestiges. You can simply try again.",
+        "Clicking Confirm twice or on an old confirm page can no longer start a second prestige."
+      ]
+    },
+    {
+      "id": "4815-wagers-safe",
+      "version": "4.8.15",
+      "date": "2026-12-13",
+      "title": "Wager stakes are safe if the server stops",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 8,
+      "points": [
+        "Spar wager stakes and winnings are saved the moment they move, so a server crash can't pay a wager twice or lose the stakes."
+      ]
+    },
+    {
+      "id": "4815-saved-data-safe",
+      "version": "4.8.15",
+      "date": "2026-12-13",
+      "title": "Damaged save files are kept, not wiped",
+      "category": "Fixes",
+      "clientUpdate": true,
+      "order": 9,
+      "points": [
+        "If the file holding dojos, rivals, spar records or character services gets damaged, the server now sets it aside instead of overwriting it, so staff can recover it.",
+        "Saves are written safely, so a crash in the middle of saving can't leave a broken file."
+      ]
+    },
+    {
+      "id": "4815-inspect-ends",
+      "version": "4.8.15",
+      "date": "2026-12-13",
+      "title": "Inspecting a player ends when it should",
+      "category": "Admin",
+      "clientUpdate": true,
+      "order": 10,
+      "points": [
+        "Staff inspecting a player now stops when either of you logs out, after 30 minutes, or when the viewer is no longer staff."
+      ]
+    },
+    {
       "id": "4814-proving-kill-tp",
       "version": "4.8.14",
       "date": "2026-12-13",

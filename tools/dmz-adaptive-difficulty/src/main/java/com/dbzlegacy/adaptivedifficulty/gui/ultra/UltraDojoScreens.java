@@ -2153,6 +2153,12 @@ public final class UltraDojoScreens {
 
     // ------------------------------------------------------------------ wars
 
+    /** 4.8.15: the Wars tab Record value: wins, losses, and today's counted wins against the daily cap. */
+    public static String warRecordValue(DojoStore.Dojo d, long now) {
+        return d.warWins + " won, " + d.warLosses + " lost - wins today " + DojoService.warWinsToday(d, now) + "/"
+                + DojoCatalog.WAR_WINS_DAILY_CAP;
+    }
+
     static void openWars(ServerPlayer player, String notice) {
         DojoWar.prune();
         Dojo d = viewed(player);
@@ -2181,7 +2187,8 @@ public final class UltraDojoScreens {
         }
         // 4.8.8: what a war is only while the page lists no war (the record alone keeps the page in 300 px).
         List<DojoStore.WarRecord> listed = DojoWar.warsOf(d.masterUuid);
-        spec.line(UltraStyle.labelValue("Record", d.warWins + " won, " + d.warLosses + " lost") + (signup == null
+        spec.line(UltraStyle.labelValue("Record", warRecordValue(d, System.currentTimeMillis()))
+                + (signup == null
                 && listed.isEmpty() ? UltraStyle.LABEL + " - a war is a knockout tournament between two dojos, won bout"
                 + " by bout by KO or ring-out." : ""));
         // GuiKit 4.7.81: the buttons carry short action labels (a 24-character dojo name cut "Accept vs ..."), so the

@@ -633,6 +633,16 @@ public final class DojoWar {
         nextBout(server, r, System.currentTimeMillis());
     }
 
+    /**
+     * 4.8.15: the winner announcement. {@code counted} false (the winning dojo is at its daily war win cap) adds one
+     * plain sentence; a counted win reads exactly as before.
+     */
+    public static String warWonText(WarRecord w, boolean counted) {
+        return w.winnerName + " wins the war " + w.fromScore + "-" + w.toScore + "! Champion: " + w.champion + "."
+                + (counted ? "" : " Daily war win cap reached, so this win doesn't count toward the record, points"
+                + " or clout.");
+    }
+
     static void endWar(MinecraftServer server, Run r, UUID champion) {
         WarRecord w = r.rec;
         w.status = "DONE";
@@ -642,7 +652,10 @@ public final class DojoWar {
         w.winnerName = w.winnerDojo.equals(w.fromDojo) ? w.fromName : w.toName;
         Dojo win = DojoService.byMaster(w.winnerDojo);
         Dojo lose = DojoService.byMaster(w.winnerDojo.equals(w.fromDojo) ? w.toDojo : w.fromDojo);
-        if (win != null) {
+        // 4.8.15: at most WAR_WINS_DAILY_CAP counted war wins per dojo a day. Past it the war still finishes, records
+        // and announces; only the win credit (record, points, clout, trophies) stops. The loser's loss always counts.
+        boolean counted = win != null && DojoService.claimWarWin(win, w.endedAt);
+        if (counted) {
             win.warWins++;
             // 4.8.4: War Champion; Flawless War when the losing side won no bout
             DojoTrophies.onWarWon(server, win, w.winnerDojo.equals(w.fromDojo) ? w.toScore : w.fromScore);
@@ -653,8 +666,7 @@ public final class DojoWar {
             lose.warLosses++;
         }
         store().markDirty();
-        announce(server, r, w.winnerName + " wins the war " + w.fromScore + "-" + w.toScore + "! Champion: "
-                + w.champion + ".");
+        announce(server, r, warWonText(w, win == null || counted));
         for (UUID u : new ArrayList<>(r.seeds)) {
             FIGHTER.remove(u);
             ServerPlayer p = server.m_6846_().m_11259_(u);

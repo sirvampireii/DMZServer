@@ -586,6 +586,8 @@ public final class CharacterServicesSystem {
                         System.currentTimeMillis();
             }
             CharacterServicesStore.get().markDirty();
+            // 4.8.15: written at once so the 12h cooldown survives a restart.
+            CharacterServicesStore.get().save();
             audit(player, "Race Change", currentRace, raceId, preservationPercent, cost, true);
             String paid = cost > 0L ? " §7Paid §f" + formatCost(cost) + "§7." : "";
             if (fullWipe) {
@@ -720,6 +722,8 @@ public final class CharacterServicesSystem {
                         System.currentTimeMillis();
             }
             CharacterServicesStore.get().markDirty();
+            // 4.8.15: written at once so the 12h cooldown survives a restart.
+            CharacterServicesStore.get().save();
             audit(player, "Class Change", current, classId, 100, cost, true);
             String paid = cost > 0L ? " §7Paid §f" + formatCost(cost) + "§7." : "";
             String label = FightingClassLabels.display(classId);
@@ -807,6 +811,8 @@ public final class CharacterServicesSystem {
                         CharacterServicesStore.get().record(uuid).lastReskinAt = System.currentTimeMillis();
                     }
                     CharacterServicesStore.get().markDirty();
+                    // 4.8.15: written at once so the 12h cooldown survives a restart.
+                    CharacterServicesStore.get().save();
                 } catch (Throwable openErr) {
                     ReskinSessionGuard.clear(player);
                     refund(player, cost);

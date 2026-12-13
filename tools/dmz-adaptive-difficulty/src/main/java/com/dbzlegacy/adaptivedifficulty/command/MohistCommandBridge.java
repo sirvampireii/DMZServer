@@ -201,13 +201,18 @@ public final class MohistCommandBridge {
         return line.toString();
     }
 
-    private static CommandSourceStack commandSource(MinecraftServer server, Object sender) {
-        if (sender == null) {
+    /**
+     * The Forge source for a Bukkit sender. 4.8.15: only the real console (and RCON) becomes the server's own
+     * source; a player becomes a source carrying that player's own permission level; anything else the bridge
+     * cannot resolve to an online player (command blocks, proxied or NPC senders) gets {@code null}, so the
+     * command does not run at all instead of running as the console.
+     */
+    public static CommandSourceStack commandSource(MinecraftServer server, Object sender) {
+        if (server == null || sender == null) {
             return null;
         }
         String senderName = sender.getClass().getName();
-        if (senderName.contains("ConsoleCommandSender")
-                || senderName.contains("RemoteConsoleCommandSender")) {
+        if (isBukkitConsole(sender)) {
             return server.m_129893_();
         }
         try {
@@ -215,27 +220,80 @@ public final class MohistCommandBridge {
             if (handle instanceof ServerPlayer sp) {
                 return forPlayer(sp);
             }
-        } catch (Throwable ignored) {
-        }
-        try {
-            Object uuidObj = sender.getClass().getMethod("getUniqueId").invoke(sender);
-            if (uuidObj instanceof UUID uuid) {
-                ServerPlayer sp = server.m_6846_().m_11259_(uuid);
-                if (sp != null) {
-                    return forPlayer(sp);
-                }
+            if (handle != null) {
+                // A Bukkit sender with a non-player handle (command block, entity): never a player or console.
+                return refuse(sender);
             }
         } catch (Throwable ignored) {
         }
-        return server.m_129893_();
+        if (senderName.contains("Player")) {
+            try {
+                Object uuidObj = sender.getClass().getMethod("getUniqueId").invoke(sender);
+                if (uuidObj instanceof UUID uuid) {
+                    ServerPlayer sp = server.m_6846_().m_11259_(uuid);
+                    if (sp != null) {
+                        return forPlayer(sp);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return refuse(sender);
     }
 
-    /** Entity-attached stack so feedback and brigadier suggestions reach the player on Mohist. */
-    private static CommandSourceStack forPlayer(ServerPlayer sp) {
-        MinecraftServer server = sp.m_20194_();
+    /**
+     * The real console or RCON, by Bukkit interface (Mohist's console class is {@code ColouredConsoleSender}, so a
+     * name match is not enough). A proxied sender is never the console.
+     */
+    private static boolean isBukkitConsole(Object sender) {
+        for (String type : new String[] {
+                "org.bukkit.command.ConsoleCommandSender", "org.bukkit.command.RemoteConsoleCommandSender"}) {
+            try {
+                if (Class.forName(type, false, sender.getClass().getClassLoader()).isInstance(sender)) {
+                    return true;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        String name = sender.getClass().getName();
+        return !name.contains("Proxied")
+                && (name.endsWith("ConsoleCommandSender") || name.endsWith("ColouredConsoleSender"));
+    }
+
+    private static CommandSourceStack refuse(Object sender) {
+        AdaptiveDifficultyMod.LOGGER.warn(
+                "[{}] /lm from a sender that is neither the console nor an online player ({}) was not run.",
+                AdaptiveDifficultyMod.MOD_ID, sender == null ? "null" : sender.getClass().getSimpleName());
+        return null;
+    }
+
+    /**
+     * Entity-attached stack so feedback and brigadier suggestions reach the player on Mohist. 4.8.15: the stack
+     * carries the player's own permission level (their op level, 0 for a normal player). It used to copy the
+     * console's level 4 unchanged, which let every bridged player pass level checks meant for staff.
+     */
+    public static CommandSourceStack forPlayer(ServerPlayer sp) {
+        MinecraftServer server = sp == null ? null : sp.m_20194_();
         if (server == null) {
             return null;
         }
-        return server.m_129893_().m_81329_(sp);
+        return server.m_129893_().m_81329_(sp).m_81325_(playerPermissionLevel(sp));
+    }
+
+    /** Highest vanilla permission level (0-4) the player holds. */
+    public static int playerPermissionLevel(ServerPlayer sp) {
+        if (sp == null) {
+            return 0;
+        }
+        for (int level = 4; level > 0; level--) {
+            try {
+                if (sp.m_20310_(level)) {
+                    return level;
+                }
+            } catch (Throwable ignored) {
+                return 0;
+            }
+        }
+        return 0;
     }
 }

@@ -265,6 +265,8 @@ public final class LmGuiNetwork {
         // 4.7.59: Momentum timer and hit rule, free trial revert, and the guide's recommendation rule.
         java.util.List<String> guideBroken = new java.util.ArrayList<>();
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.progression.Momentum.selfTest());
+        // 4.8.15 (fix 9): the global boosts never downgrade or remove an effect they did not grant.
+        guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.progression.tp.GlobalBoostEffects.selfTest());
         // 4.8.7 C: the mentor TP rule (higher-level partner) and its constants.
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.progression.skills.PotentialProgression.selfTest());
         guideBroken.addAll(com.dbzlegacy.adaptivedifficulty.service.DifficultyTrial.selfTest());
