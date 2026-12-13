@@ -2,6 +2,19 @@
   "_comment": "LM in-game changelog (4.8.7+; 4.7.0 to 4.8.4 backfilled from git history in 4.8.11). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
   "entries": [
     {
+      "id": "4814-proving-kill-tp",
+      "version": "4.8.14",
+      "date": "2026-12-13",
+      "title": "Royal Proving enemies give far less TP per kill",
+      "category": "Progression",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Royal Proving enemies on Planet Vegeta, the Great Ape included, now give a small fraction of the TP they used to. Your party's and fusion partner's share shrinks with it.",
+        "The reward for clearing each rank of the Proving is the same as before."
+      ]
+    },
+    {
       "id": "4813-chamber-kill-tp",
       "version": "4.8.13",
       "date": "2026-12-12",

@@ -724,3 +724,8 @@ first-hit grace). The other 24 are unchanged.
 `ConfigRegistry` and `ConfigFieldHelp` re-baselined: two new config keys (`chamberKillTpMultiplier`,
 `popoWaveMaxPowerPct`) and their help lines. No price, wallet, favor or purchase logic changed. The other 23 are
 unchanged.
+
+## Re-baseline (2026-12-13, 4.8.14: Royal Proving kill TP)
+
+`ConfigRegistry` and `ConfigFieldHelp` re-baselined: one new config key (`provingKillTpMultiplier`) and its help
+line. No price, wallet, favor or purchase logic changed. The other 23 are unchanged.
