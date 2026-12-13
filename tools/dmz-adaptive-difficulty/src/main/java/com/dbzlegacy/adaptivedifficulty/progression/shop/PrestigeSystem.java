@@ -223,13 +223,20 @@ public final class PrestigeSystem {
 
     /**
      * 4.8.15 (fix 10): the same wipe {@code /dmzstats reset} does (players cannot run it), done as a transaction. The
-     * stats are saved first; the reset must finish without an error and leave the level under the prestige
-     * requirement. Otherwise the saved stats are loaded back and synced, and false is returned.
+     * stats are copied first; the reset must finish without an error and leave the level under the prestige
+     * requirement. Otherwise the copy is put back and synced, and false is returned.
      */
     private static boolean resetStatsOrRollBack(ServerPlayer player, StatsData data, int required) {
-        CompoundTag before;
+        // A copy, not saved NBT: DMZ's NBT load and StatsData.copyFrom both rebuild the form-skill entries for the race
+        // (rig 4.8.15), so neither alone is an exact restore. Skills.copyFrom copies every skill as it is, so the
+        // skills are copied apart and put back last.
+        StatsData before;
+        com.dragonminez.common.stats.skills.Skills skillsBefore;
         try {
-            before = data.save().m_6426_();
+            before = new StatsData((net.minecraft.world.entity.player.Player) player);
+            before.copyFrom(data);
+            skillsBefore = new com.dragonminez.common.stats.skills.Skills();
+            skillsBefore.copyFrom(data.getSkills());
         } catch (Throwable t) {
             AdaptiveDifficultyMod.LOGGER.warn("[{}] prestige for {} stopped: could not save the stats first: {}",
                     AdaptiveDifficultyMod.MOD_ID, player.m_7755_().getString(), t.toString());
@@ -250,7 +257,8 @@ public final class PrestigeSystem {
                     "[{}] prestige stat reset failed for {}, stats put back, no prestige granted: {}",
                     AdaptiveDifficultyMod.MOD_ID, player.m_7755_().getString(), t.toString());
             try {
-                data.load(before);
+                data.copyFrom(before);
+                data.getSkills().copyFrom(skillsBefore);
                 com.dragonminez.common.network.NetworkHandler.sendToTrackingEntityAndSelf(
                         new com.dragonminez.common.network.S2C.StatsSyncS2C(player), player);
             } catch (Throwable restore) {
