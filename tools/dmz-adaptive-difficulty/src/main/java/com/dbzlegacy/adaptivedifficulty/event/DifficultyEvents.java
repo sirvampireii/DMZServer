@@ -237,6 +237,13 @@ public final class DifficultyEvents {
         } catch (Throwable ignored) {
         }
         try {
+            // 4.8.15: race, class and reskin cooldowns (and cosmetics) are saved at shutdown too.
+            com.dbzlegacy.adaptivedifficulty.character.CharacterServicesStore.get().save();
+        } catch (Throwable t) {
+            AdaptiveDifficultyMod.LOGGER.warn("[{}] character services save at stop: {}", AdaptiveDifficultyMod.MOD_ID,
+                    t.toString());
+        }
+        try {
             com.dbzlegacy.adaptivedifficulty.data.LmPlayerStore.flushAll();
         } catch (Throwable t) {
             AdaptiveDifficultyMod.LOGGER.warn("[{}] player store stop: {}", AdaptiveDifficultyMod.MOD_ID, t.toString());
@@ -510,6 +517,11 @@ public final class DifficultyEvents {
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            try {
+                // 4.8.15: staff inspect ends when either the viewer or the inspected player logs out.
+                com.dbzlegacy.adaptivedifficulty.gui.AdminInspectSessions.clearAllInvolving(player.m_20148_());
+            } catch (Throwable ignored) {
+            }
             try {
                 com.dbzlegacy.adaptivedifficulty.net.gui.LmGuiNetwork.clearClientSession(player);
             } catch (Throwable ignored) {
@@ -887,6 +899,9 @@ public final class DifficultyEvents {
         }
         if (tick % 1200 == 0) {
             safePulse("dojo-save", () -> com.dbzlegacy.adaptivedifficulty.dojo.DojoStore.get().saveIfNeeded());
+            // 4.8.15: character services (race/class/reskin cooldowns, cosmetics) join the periodic saves.
+            safePulse("character-services-save", () -> com.dbzlegacy.adaptivedifficulty.character
+                    .CharacterServicesStore.get().saveIfNeeded(System.currentTimeMillis()));
         }
         safePulse("progression", () -> ProgressionSystem.pulse(server, tick));
         // 4.8.4: dojo room boosts (meditation mastery, maxed training hall TP), after the bought global boosts refresh.

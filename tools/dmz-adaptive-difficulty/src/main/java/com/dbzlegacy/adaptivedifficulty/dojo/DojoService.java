@@ -1520,7 +1520,16 @@ public final class DojoService {
         if (!DojoWar.RUNS.isEmpty() || !BoardSpar.bouts().isEmpty()) {
             return StaffResult.no("A dojo war or board spar is running. Reload once the fights end.");
         }
-        store().load();
+        if (!store().load()) {
+            // 4.8.15: a failed read is a failure, never "0 dojos". The dojo data already loaded stays in use.
+            java.nio.file.Path kept = store().quarantinedFile();
+            return StaffResult.no("Could not read the dojo file, so nothing was reloaded and the dojos already"
+                    + " loaded stay in use (" + store().dojos.size() + " dojos). "
+                    + (kept != null
+                            ? "The damaged file was kept as " + kept.getFileName() + " in the LM data folder."
+                            : "The damaged file was left untouched and will not be saved over.")
+                    + " Problem: " + store().loadProblem());
+        }
         migrate();
         DojoWar.prune();
         return StaffResult.done("Reloaded dojo data from disk: " + store().dojos.size() + " dojos.");
