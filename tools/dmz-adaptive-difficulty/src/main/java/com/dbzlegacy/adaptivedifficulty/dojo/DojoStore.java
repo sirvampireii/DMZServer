@@ -377,6 +377,21 @@ public final class DojoStore {
         }
     }
 
+    /**
+     * 4.8.15: write dojos.json now, synchronously (wager escrow, settle, owed payouts and stale refunds call this so
+     * the file never lags the coins by the 60 s save pulse). True when the state reached disk.
+     */
+    public boolean saveNow() {
+        markDirty();
+        save();
+        return !dirty.get();
+    }
+
+    /** 4.8.15: unsaved changes are waiting. */
+    public boolean isDirtyNow() {
+        return dirty.get();
+    }
+
     public void saveIfNeeded() {
         if (dirty.get()) {
             save();
