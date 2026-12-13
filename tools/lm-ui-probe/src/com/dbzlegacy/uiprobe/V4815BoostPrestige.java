@@ -201,7 +201,10 @@ public final class V4815BoostPrestige {
 
     private static void prestige() throws Exception {
         StatsData data = DmzProgression.stats(player);
-        CompoundTag statsWas = data.save().m_6426_();
+        StatsData statsWas = new StatsData((net.minecraft.world.entity.player.Player) player);
+        statsWas.copyFrom(data);   // a copy: DMZ's NBT load rebuilds form skills, so it is not an exact restore
+        com.dragonminez.common.stats.skills.Skills skillsWas = new com.dragonminez.common.stats.skills.Skills();
+        skillsWas.copyFrom(data.getSkills());   // StatsData.copyFrom also rebuilds them; Skills.copyFrom is exact
         CompoundTag root = PrestigeCharacter.root(player);
         CompoundTag keysWas = new CompoundTag();
         for (String k : PRESTIGE_KEYS) {
@@ -220,7 +223,7 @@ public final class V4815BoostPrestige {
                 return;
             }
             int level = data.getLevel();
-            String statsBefore = data.save().toString();
+            CompoundTag statsBefore = data.save().m_6426_();
 
             // Forced reset failure through the menu path.
             PrestigeSystem.testFailNextReset(true);
@@ -231,8 +234,11 @@ public final class V4815BoostPrestige {
                             && data.getLevel() == level,
                     "held " + PrestigeSystem.getHeld(player) + ", lifetime " + PrestigeSystem.getCompleted(player)
                             + ", level " + data.getLevel() + " (was " + level + ")");
-            line("PRESTIGE", "the stats are exactly what they were before the confirm",
-                    data.save().toString().equals(statsBefore), "");
+            java.util.List<String> diff = new java.util.ArrayList<>();
+            diffTags("", statsBefore, data.save(), diff);
+            line("PRESTIGE", "the stats are exactly what they were before the confirm", diff.isEmpty(),
+                    diff.isEmpty() ? "identical NBT (list order ignored)" : diff.size() + " differ: "
+                            + String.join("; ", diff.subList(0, Math.min(12, diff.size()))));
             line("PRESTIGE", "the reply says it failed and nothing was taken (no success summary)",
                     reply.contains("didn't go through") && reply.contains("nothing was taken")
                             && !reply.contains("Lifetime prestiges"), plain(reply));
@@ -270,7 +276,8 @@ public final class V4815BoostPrestige {
             }
         } finally {
             PrestigeSystem.testFailNextReset(false);
-            data.load(statsWas);
+            data.copyFrom(statsWas);
+            data.getSkills().copyFrom(skillsWas);
             for (String k : PRESTIGE_KEYS) {
                 root.m_128473_(k);
                 if (keysWas.m_128441_(k)) {
@@ -282,6 +289,41 @@ public final class V4815BoostPrestige {
                     new com.dragonminez.common.network.S2C.StatsSyncS2C(player), player);
             line("PRESTIGE", "held put back", PrestigeSystem.getHeld(player) == heldWas, String.valueOf(heldWas));
         }
+    }
+
+    /** Every path where two NBT trees differ (missing keys, different values), with both values. */
+    private static void diffTags(String path, net.minecraft.nbt.Tag a, net.minecraft.nbt.Tag b, java.util.List<String> out) {
+        if (a instanceof CompoundTag ca && b instanceof CompoundTag cb) {
+            java.util.Set<String> keys = new java.util.TreeSet<>(ca.m_128431_());
+            keys.addAll(cb.m_128431_());
+            for (String k : keys) {
+                diffTags(path.isEmpty() ? k : path + "." + k, ca.m_128423_(k), cb.m_128423_(k), out);
+            }
+            return;
+        }
+        // DMZ keeps skills (and other lists) in a map: a loaded map writes its list back in another order. The order
+        // means nothing, so lists compare as multisets; any entry present on one side only is reported.
+        if (a instanceof net.minecraft.nbt.ListTag la && b instanceof net.minecraft.nbt.ListTag lb) {
+            java.util.List<net.minecraft.nbt.Tag> rest = new java.util.ArrayList<>(lb);
+            java.util.List<String> gone = new java.util.ArrayList<>();
+            for (net.minecraft.nbt.Tag t : la) {
+                if (!rest.remove(t)) {
+                    gone.add(clip(t));
+                }
+            }
+            if (!gone.isEmpty() || !rest.isEmpty()) {
+                out.add(path + " lost " + gone + " gained " + rest.stream().map(V4815BoostPrestige::clip).toList());
+            }
+            return;
+        }
+        if (a == null || b == null || !a.equals(b)) {
+            out.add(path + " was " + clip(a) + " now " + clip(b));
+        }
+    }
+
+    private static String clip(net.minecraft.nbt.Tag t) {
+        String s = String.valueOf(t);
+        return s.length() > 80 ? s.substring(0, 80) + "..." : s;
     }
 
     /** Raise the main stats until DMZ's level reaches {@code required}. */

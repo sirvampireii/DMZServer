@@ -7290,7 +7290,7 @@ def main() -> int:
     check("prestige: reset verified before held/lifetime are granted; failure grants nothing",
           _pp.index("resetStatsOrRollBack(player, data, required)") < _pp.index("setHeld(player, newHeld);")
           and has(_pp, "return replyResetFailed(player);")
-          and has(ps15, "data.load(before);", "if (meetsRequirement(after, required)) {")
+          and has(ps15, "before.copyFrom(data);", "data.copyFrom(before);", "data.getSkills().copyFrom(skillsBefore);", "if (meetsRequirement(after, required)) {")
           and "nothing was taken or changed" in ps15)
     check("prestige: re-entry guarded (in-flight set + one-shot GUI token consumed first)",
           has(_pp, "if (!IN_FLIGHT.add(id)) {") and has(_pp, "IN_FLIGHT.remove(id);")
