@@ -156,3 +156,165 @@ Mockup blemishes to fix in Phase 2:
 
 Two full `make_pagoda.sh` runs gave byte-identical shells, plots and pictures. BuildKit, DojoKit and PagodaMock are all
 seeded from the recipe.
+
+---
+
+# Interiors (amendment 2026-12-13)
+
+Approved by the owner together with the exterior on 2026-12-13. The mockup renders below are the design target for
+Phase 2. Room layout, sizes, boxes, bonuses, costs, doors and landing points are frozen; only the furnishing and
+dressing change.
+
+- **Source:** `tools/fx/InteriorMock.java` (PC-side; it re-furnishes DojoKit's own showcase plot).
+- **Script:** `tools/dojo/pagoda/make_interiors.sh`.
+- **Numbers:** [pagoda_int_stats.txt](pagoda_int_stats.txt).
+
+## Renders (Ki style; mockups on the pagoda shells)
+
+The masterwork set is hall tier 3 with every room at L3. The basic set is hall tier 1 with every room at L1.
+
+| Room | Camera | Masterwork, rooms L3 | Basic, rooms L1 |
+|---|---|---|---|
+| Training hall | `d485_training_eye` | [t3](pagoda_int_training_ki_t3.jpg) | [t1](pagoda_int_training_ki_t1.jpg) |
+| Meditation | `d485_med_eye` | [t3](pagoda_int_meditation_ki_t3.jpg) | [t1](pagoda_int_meditation_ki_t1.jpg) |
+| Trophy hall | `d485_trophy_far` | [t3](pagoda_int_trophy_ki_t3.jpg) | [t1](pagoda_int_trophy_ki_t1.jpg) |
+| Master quarters | `d485_quarters_eye` | [t3](pagoda_int_quarters_ki_t3.jpg) | [t1](pagoda_int_quarters_ki_t1.jpg) |
+| Rings hall kamiza | new: from the aisle, looking west | [t3](pagoda_int_hall_ki_t3.jpg) | [t1](pagoda_int_hall_ki_t1.jpg) |
+| Rings from the balcony | the `arena` view | [t3](pagoda_int_rings_ki_t3.jpg) | [t1](pagoda_int_rings_ki_t1.jpg) |
+| Balcony | `d485_balcony_eye` | [t3](pagoda_int_balcony_ki_t3.jpg) | [t1](pagoda_int_balcony_ki_t1.jpg) |
+| Garden / engawa | new: south side, eye level | [t3](pagoda_int_garden_ki_t3.jpg) | [t1](pagoda_int_garden_ki_t1.jpg) |
+| Tea loft | `mezz_tea` | [t3](pagoda_int_tealoft_ki_t3.jpg) | [t1](pagoda_int_tealoft_ki_t1.jpg) |
+
+- **Focal walls, close (masterwork):**
+  - [meditation altar](pagoda_int_meditation_focal_ki_t3.jpg)
+  - [quarters tokonoma](pagoda_int_quarters_focal_ki_t3.jpg)
+  - [trophy far wall](pagoda_int_trophy_focal_ki_t3.jpg)
+  - [training weapon wall](pagoda_int_training_focal_ki_t3.jpg)
+- **Old vs new:** [pagoda_int_compare_ki.jpg](pagoda_int_compare_ki.jpg). It has one row per room. The columns are today basic L1, mockup basic L1, today masterwork L3 and mockup masterwork L3, with the same camera in each column.
+- **Heri colour test:** [pagoda_int_heri_test.jpg](pagoda_int_heri_test.jpg) compares blue, black and gray.
+
+## Grammar, as built
+
+| Rule | Basic hall | Refined / masterwork hall |
+|---|---|---|
+| Tatami | `oak_planks` mats | `stripped_bamboo_block`, its axis along each mat's long side (alternating grain) |
+| Heri (1-block carpet border) | `brown_carpet` | `gray_carpet` (blue read far too loud at block scale: see the heri test); indigo `blue_carpet` stays as an accent on the trophy runner borders and the zafu |
+| Walkway, genkan | `spruce_planks`; genkan `polished_andesite` | `spruce_planks`; genkan `polished_deepslate` |
+| Frame | `dark_oak_log` posts every 3 on linings; `stripped_dark_oak_log` for the tokonoma's second post | same |
+| Paper | `birch_planks` | `white_concrete` |
+| Shoji lining (garden walls) | opaque paper with an open trapdoor lattice (`spruce_trapdoor`) | backlit: `white_stained_glass_pane` in front; behind it a 1-block cavity of `white_concrete` with one `ochre_froglight` per 2-wide bay (`dark_oak_trapdoor` lattice where not backlit) |
+| Warm light | `lantern` | `lantern`; `soul_lantern` only at the meditation basin corners and the trophy dais (cool and dim, as intended) |
+| Hidden light | `ochre_froglight` under a heri carpet, about one per 5 x 5 | same |
+
+- **Mats:** 3 x 7 inside the heri, in bands. A 4-row band runs along x and an 8-row band along z. The joints are offset so every meeting is a T junction and none is a + crossing.
+- **Lining sealing:** the backlit cavity holds no air (every cell is concrete or a light block), and posts run through both rows, so there is nothing to walk into and nothing that counts as a room.
+- **Shipped palette:** every block id above is vanilla 1.20.1. These are not in the shipped palette today:
+  - `gray_carpet`, `brown_carpet`, `blue_carpet`, `white_stained_glass_pane`, `polished_deepslate`, `deepslate_tiles`, `deepslate_bricks`;
+  - `amethyst_cluster`, `chiseled_polished_blackstone`, `polished_blackstone_wall`, `polished_blackstone_bricks`, `polished_blackstone_pressure_plate`;
+  - `stone_button`, `dark_oak_button`, `light_gray_concrete_powder`, `mossy_cobblestone_wall`, `smooth_stone_slab`, `birch_trapdoor`;
+  - `potted_flowering_azalea_bush`.
+
+## Per room (focal wall = kamiza, the wall furthest from the entrance)
+
+- **Rings hall.** Focal wall: the **west end wall**. The north wall is the balcony, and every hall wall cell in front of it is inside a ring-out square. The west wall ends the aisle between the two ring rows.
+  - **Tokonoma:** 2 deep on x 4-5, centred on the aisle. It has a paper back, a raised `spruce_slab` floor, dark-oak cheeks with the tokobashira at the front, a lowered lintel, a cap beam, the scroll (a plain wall banner), an andon beside it and an ikebana off-centre. Masterwork adds the kamidana over the lintel: a dark-oak shelf, a spruce shrine and two candles.
+  - **Rings:**
+    - Tatami inside the border, with the heri laid **flush**: nothing stands on a fight surface.
+    - A carpet boundary inset 1, the style inlay circle and the 5 flush lights are kept.
+    - A spruce walkway band runs between the border and the ring-out inlay, and the ring corner posts are dark oak.
+    - The two hanging lanterns over each ring are removed.
+    - An unbought ring spot keeps its 5 flush lights, so the empty floor is never at light 0.
+  - **East wall:** a nafudakake name board, with a dark-oak backing, birch-trapdoor slats and a little roof (no signs).
+  - **Doors and corridor:** a noren pair inside the main doors. Chochin hang under the balcony front and along the east gallery. The south-wing corridor, which was at light 0 today, gets lanterns and a genkan inside the main doors.
+- **Balcony.**
+  - Seating: a spruce-stairs bench row at the back and zabuton on the floor in front.
+  - Rail: a spruce fence with a spruce-trapdoor handrail. Dark-oak fence newels sit over the posts below, each with a lantern on top. They are fences, not logs: logs cut the low sightlines.
+  - Andon: lights hidden under a cushion at each bay.
+  - Back wall: a pale shoji band over the aisle (y+5 to y+7, a beam at y+4 for head room). L2 adds a scroll run. L3 adds the honour scroll in the middle, and the band turns backlit on refined and up.
+  - Sightlines: measured from the seated bench row at the west end, centre and east end, they are **identical to today** for all 6 rings.
+- **Training hall.** Focal wall: south (kamiza), where the katana stand sits (blades laid across two uprights). The weapon wall is the east wall.
+  - **Floor zones:** a genkan at the door, then a spruce walkway (front, both sides, back), then tatami in the middle.
+  - **Kept as they are:** the dummies, the target wall and the drill pieces keep their positions and counts. The plus-shaped mats round the dummies go.
+  - **Weapon wall (east):** a spruce-trapdoor back panel, fence ends and staves (end rods and lightning rods on slab feet). Masterwork runs the whole wall and adds the master's red rack in the middle.
+  - **West wall:** makiwara (a deepslate base, a spruce post, a straw pad, a fence top).
+  - **Heavy bag:** brown wool on a chain.
+  - **L2:** a stepped kaidan-dansu by the door (drawer bands with button handles), a second banner beam, and a clerestory shoji row high on the south wall (backlit on refined and up) with lanterns on its ledge.
+  - **L3:** a noren storage alcove (two banners) and the beam banners (today's).
+- **Meditation (zendo).** Focal wall: south, the altar.
+  - **Kept:** the basin, with a dark frame round it, soul lanterns at its corners and incense in the front corners.
+  - **Seating:** tan platforms of `spruce_slab[top]` with upside-down stair edges run along both side walls, with zabuton and a darker zafu in strict rows facing in. Two cushion rows face the altar on the axis through the basin.
+  - **L1:** a low dark-oak table on the axis with the scroll centred above, flowers one side, a candle the other and an incense bowl in front.
+  - **L2:** gravel beds with stones and bamboo flank the altar, the backdrop (the lining) turns backlit on refined and up, and the han board hangs by the door.
+  - **L3:** the middle three bays become a tokonoma recess: a raised spruce floor, a dark-oak post, a lowered lintel, the scroll, an ikebana, candles, and the incense bowl on a low table in front.
+  - **Light:** deliberately dim, safely lit: 4 floor cells below 8, none at 0.
+- **Trophy hall.** Focal wall: south, the dais.
+  - **Floor:** deepslate tiles (deepslate bricks on basic) with a polished threshold.
+  - **Procession:** a pale (`white_carpet`) runner with indigo borders runs to the dais, with a cross runner in front of the plinths.
+  - **Pedestals:** symmetric pairs on the side walls, heights 1-2-1, with amethyst on refined and up and ferns on basic. The honour boards are kept.
+  - **Dais:** on the axis between the plinths: a blackstone pedestal, the style's inlay block, amethyst, and the scroll above.
+  - **L2:** chigaidana staggered shelves in both back corners, a dark-oak coffer over the plinth row with a lantern recessed over each plinth, and a high scroll run on the side walls.
+  - **L3:** the gold frieze (today's), a backlit end wall above the coffer, and noren at the door.
+  - **Kept clear:** the six plinth cells, the two above each, and the plaque cells stay air.
+- **Master quarters.** Focal wall: south, the tokonoma-lite.
+  - **Tokonoma-lite:** a recess with a raised floor, a post, a lowered lintel, the scroll, an ikebana and candles.
+  - **Futon (the bed goes):** two-wide `white_wool`, a quilt in the style colour and `white_carpet` pillows, with an andon beside it.
+  - **Low desk tea set:** a slab desk, a blackstone tray, a button cup and zabuton.
+  - **East wall:** a stepped tansu by the door and a kimono rack (fence frame and one banner).
+  - **L2:** a byobu (birch trapdoor zigzag) and an oshiire on the west wall, one panel slid open to show the folded spare futon on a shelf.
+  - **L3:** the garden lining turns backlit (the engawa door look), plus noren at the door.
+- **Lofts.** The tatami grammar applies on the floor (no hidden lights: the loft floor is the room ceiling below). Andon on slabs run along both side walls. The furniture is today's.
+- **Garden / engawa.**
+  - The deck boards along the south wing lose their rail and become the engawa (they stay at ground level, the owner's default).
+  - A raked court is sunk one block in front of each wing half: gravel and pale powder rake lines, and boulders in clusters of 3 and 5.
+  - A half-slab step stone sits in front of each room, and a tsukubai (a water cauldron on a mossy stone) by the meditation room's step.
+  - Chochin hang under the eaves every 3 blocks.
+  - The garden levels keep their unlocks; the toro are not moved.
+
+## Light (Ki; floor cells inside that are lit below 8; BuildLint's DARK rule)
+
+| Hall tier (rooms at the same level) | Today: hall + rooms + lofts + balcony | Mockup | Whole plot today | Whole plot mockup | Light-0 floor cells inside, today vs mockup |
+|---|---|---|---|---|---|
+| Basic, rooms L1 | 2185 | 657 | 2307 | 979 | 108 vs 0 |
+| Refined, rooms L2 | 2981 | 1225 | 3302 | 2115 | 435 vs 4* |
+| Masterwork, rooms L3 | 2368 | 1046 | 2676 | 1913 | 112 vs 4* |
+
+- **Per room:** see pagoda_int_stats.txt. Every room is better than today at every tier except one: the masterwork training hall is 24 today vs 0 in the mockup. It was 50 before the ledge lanterns were added.
+- **\* The 4 light-0 cells left** are inside the pagoda's upper roof tiers (the sealed band rooms that Phase 2 voids). None are in the hall, rooms, lofts or balcony.
+- **Under-carpet light, verified:**
+  - Offline (BlockRender, the engine BuildLint uses): a light block under any carpet gives the carpet cell 14, the same as bare.
+  - In game, on a vanilla 1.20.1 dedicated server run in a scratch folder (not the rig), read back with `location_check` predicates: carpeted and bare both read 14 on the carpet cell, 13 at head height, and 12 / 10 / 8 at 2 / 4 / 6 blocks.
+  - A froglight behind a white stained glass pane reads 13 / 11 / 9 at 1 / 3 / 5 blocks in front, the same as with no pane.
+  - Record: [pagoda_int_lighttest.txt](pagoda_int_lighttest.txt). The datapack is in `tools/dojo/pagoda/lighttest/`.
+
+## Block entities (banners, beds, campfires, lecterns ...) per room box, today / mockup
+
+| Room | L1 | L2 | L3 |
+|---|---|---|---|
+| Training | 12/12 (basic), 20/20 (masterwork) | 24/24, 36/36 | 28/30, 40/42 (+2 noren) |
+| Meditation | 8/1 | 8/1 | 9/1 |
+| Trophy | 16/11 | 36/35 | 42/37 |
+| Quarters | 6/2 (bed removed) | 6/2 | 7/4 |
+| Rings hall | 14/13 (basic), 36/29 (masterwork) | same | same |
+| Balcony | 9/0 | 19/5 | 19/6 |
+| Lofts | today's furniture, unchanged |  |  |
+
+- **TE cap:** no room gains more than 2 block entities at any level, inside the cap of 3.
+- **Not block entities:** candles, flower pots and buttons are not block entities in 1.20.1.
+- **No new entities:** no item frames, armour stands or paintings. The trophy displays are LM's, unchanged.
+
+## Report items
+
+- **Bed function:** nothing in LM uses the quarters bed. There is no respawn, spawn-point or sleep code in `src/main/java`, and the dojo dimension sets `"bed_works": false` (`data/legacymechanics/dimension_type/dojo.json`). The futon replaces the bed with no function lost, and it removes one block entity.
+- **Furnishing in boxes masters commonly build in:**
+  - **Garden boxes:** the engawa court, step stones, tsukubai and eave chochin are in the garden boxes, where masters do build. A garden rebuild already resets those boxes today.
+  - **Hall base:** the hall base gains the tokonoma (west wall strip), the name board (east wall strip), the lights hung under the balcony and gallery, the corridor lights and the unbought-ring floor lights. A whole-plot rebuild rewrites them.
+  - **Room boxes:** all room furnishing stays inside the room boxes.
+- **Rebuild warning / deferral (proposal for the mod side):**
+  - **The constraint:** today a hallVersion bump rebuilds every dojo on its next `DojoWorld.ensureBuilt` (any visit, spectate or purchase). `DojoBuildRisk.built()` returns null when the built hall version differs, so it **cannot count a master's builds** across the bump (the old structures are no longer in the jar).
+  - **Proposal:**
+    1. In `ensureBuilt`, when the only change from `builtSignature` is `h=` (hall version), skip the placement and flag the dojo "new look pending". Visitors keep seeing the old hall.
+    2. On the master's first login after the release, a notice tells them about the new look. The dojo menu gets a card with a plain warning ("anything you built inside the hall, rooms or garden will be replaced") and two buttons, Rebuild now and Later.
+    3. Any purchase that would place pieces while the look is pending shows the same whole-plot warning, because new pieces can't be placed on the old hall.
+    4. Optional grace period: after N days (the owner picks, say 14) the rebuild runs on the next ensureBuilt, with a login reminder 3 days before.
+  - **Cheap safety net:** before a look rebuild, save the plot to a structure file (StructureTemplate of the plot box) that staff can restore from.
+- **Determinism:** two full InteriorMock runs gave byte-identical plots (`new_ki_t3.nbt`, `new_ki_t1.nbt`) and identical renders (all 26 mockup pictures).
