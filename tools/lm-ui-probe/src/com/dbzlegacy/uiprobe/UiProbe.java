@@ -333,6 +333,9 @@ public final class UiProbe {
         } else if ("v4815boost".equals(set)) {
             // 4.8.15 fixes 9-10: global boosts never destroy a stronger effect; prestige is reset-first and token-guarded.
             V4815BoostPrestige.run(player, this::note);
+        } else if ("v4815spar".equals(set)) {
+            // 4.8.15 fixes 3, 4, 7: Ki weapon TP gated in bouts, ranked TP paid at a counted settle, crash-safe wagers.
+            pendingV4815Spar = () -> V4815Spar.run(player, this::note);
         } else if ("v4815warcap".equals(set)) {
             // 4.8.15: a dojo counts at most 3 war wins a day (real endWar, cap message, Record line, save and load).
             V4815WarCap.run(player, this::note);
@@ -908,6 +911,8 @@ public final class UiProbe {
         pendingV487Mentor = () -> V487Mentor.run(player, this::note);
         // 4.8.7 D: DUK agents pass the LM client gate (also -Duiprobe.only=v487duk or v487); after V487Mentor.
         pendingV487Duk = () -> V487Duk.run(player, this::note);
+        // 4.8.15 fixes 3, 4, 7: spar TP and wagers (also -Duiprobe.only=v4815spar); after V487Duk's tick steps.
+        pendingV4815Spar = () -> V4815Spar.run(player, this::note);
     }
 
     /** 4.8.6: V486Challenge waits for V486RoomsBoard in the combined set and the crawl (see the tick chain). */
@@ -918,6 +923,8 @@ public final class UiProbe {
     private Runnable pendingV487Mentor;
     /** 4.8.7 D: V487Duk waits for V487Mentor's bouts in the combined set and the crawl. */
     private Runnable pendingV487Duk;
+    /** 4.8.15: V4815Spar waits for the V487 bouts in the crawl (it uses board bouts and the probe player's ring). */
+    private Runnable pendingV4815Spar;
     /** 4.8.8 A: V488Practice waits for the V487 bouts in the combined set (it uses the probe player's ring). */
     private Runnable pendingV488Practice;
     /** 4.8.9: V489Practice waits for V488Practice in the crawl (both use the probe player's ring). */
@@ -5012,6 +5019,16 @@ public final class UiProbe {
         }
         // 4.8.7 D: the DUK agent's login, stay and logout.
         if (V487Duk.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
+            return;
+        }
+        // 4.8.15 fixes 3, 4, 7: starts once the V487 bouts are done, then its own tick steps.
+        if (pendingV4815Spar != null) {
+            Runnable r = pendingV4815Spar;
+            pendingV4815Spar = null;
+            r.run();
+            return;
+        }
+        if (V4815Spar.tick(() -> write("uiprobe-script.txt", scriptLog.toString(), false))) {
             return;
         }
         // 4.8.8 A in the combined set: starts once the V487 bouts are done.
