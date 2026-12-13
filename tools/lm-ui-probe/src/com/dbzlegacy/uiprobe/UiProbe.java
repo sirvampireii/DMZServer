@@ -324,6 +324,9 @@ public final class UiProbe {
         } else if ("v4814".equals(set)) {
             // 4.8.14: Royal Proving kill TP (earner, party, fusion), apart from the chamber key, reload.
             V4814Proving.run(player, this::note);
+        } else if ("v4815coinperms".equals(set)) {
+            // 4.8.15 fixes 1-2: exact coin grants (partial/full/empty inventory), bridged permission levels.
+            V4815CoinPerms.run(player, this::note);
         } else if ("v4815warcap".equals(set)) {
             // 4.8.15: a dojo counts at most 3 war wins a day (real endWar, cap message, Record line, save and load).
             V4815WarCap.run(player, this::note);
@@ -860,6 +863,8 @@ public final class UiProbe {
         V4813Chamber.run(player, this::note);
         // 4.8.14: Royal Proving kill TP (also -Duiprobe.only=v4814).
         V4814Proving.run(player, this::note);
+        // 4.8.15 fixes 1-2: coin grants and command permissions (also -Duiprobe.only=v4815coinperms).
+        V4815CoinPerms.run(player, this::note);
         // 4.8.15: war win cap (also -Duiprobe.only=v4815warcap).
         V4815WarCap.run(player, this::note);
         // 4.8.8 A: practice spars (also -Duiprobe.only=v488practice or v488); after the V487 bouts.
