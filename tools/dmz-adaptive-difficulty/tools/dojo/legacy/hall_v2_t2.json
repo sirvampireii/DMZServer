@@ -1,6 +1,6 @@
 {
-  "name": "dojo_hall_t2_pagoda",
-  "about": "Phase 1 mockup (not shipped): hall tier 2 with 3 stacked roofs. LM dojo hall, refined tier: a stone-brick foundation, white shoji walls on dark oak, a deepslate-tile roof with a ring eave. One hall: the rings, balcony and rooms go inside (DojoKit).",
+  "name": "dojo_hall_t2",
+  "about": "LM dojo hall, refined tier: a stone-brick foundation, white shoji walls on dark oak, a deepslate-tile roof with a ring eave. One hall: the rings, balcony and rooms go inside (DojoKit).",
   "style": "dojo_refined",
   "seed": 68,
   "styles": {
@@ -45,55 +45,13 @@
       "floors": 2,
       "floorH": 8,
       "roof": "hip",
-      "pitch": 0.36,
+      "pitch": 0.6,
       "eaves": 4,
       "flare": true,
       "windows": "shoji",
       "door": "none",
       "skirts": true,
       "skirt": 3
-    },
-    {
-      "type": "block",
-      "tier": 1,
-      "at": [
-        0,
-        0
-      ],
-      "size": [
-        65,
-        49
-      ],
-      "y": 22,
-      "floors": 1,
-      "floorH": 6,
-      "roof": "hip",
-      "pitch": 0.42,
-      "eaves": 4,
-      "flare": true,
-      "windows": "shoji",
-      "door": "none"
-    },
-    {
-      "type": "block",
-      "tier": 2,
-      "at": [
-        0,
-        0
-      ],
-      "size": [
-        45,
-        29
-      ],
-      "y": 34,
-      "floors": 1,
-      "floorH": 5,
-      "roof": "hip",
-      "pitch": 0.55,
-      "eaves": 4,
-      "flare": true,
-      "windows": "shoji",
-      "door": "none"
     },
     {
       "type": "terrace",
@@ -224,12 +182,5 @@
         84
       ]
     }
-  },
-  "pagoda": {
-    "ridge": "stone_brick",
-    "upturn": 2,
-    "lanternEvery": 8,
-    "deck": "dark_oak_planks",
-    "rail": "dark_oak_fence"
   }
 }

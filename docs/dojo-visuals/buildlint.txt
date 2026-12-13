@@ -1,118 +1,115 @@
 == dojo_evasion_t1
-Structure 119x58x113, 111 states: 0 errors, 15 warnings, 1 notes
-  WARN  DARK     2441 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 21 2 21
-  WARN  CUT-OFF  27 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 6 blocks spruce_planks/dark_oak_planks at 61 14 94; 90 blocks grass_block/cobblestone at 14 2 10; 15 blocks oak_planks/bamboo_block at 26 2 39
-  WARN  PLAIN    14 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 81x3 spruce_planks at 19 8 19; 25x12 spruce_planks at 39 18 72; 7x4 spruce_planks at 49 33 50
+Structure 119x58x113, 148 states: 0 errors, 15 warnings, 1 notes
+  WARN  DARK     647 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 35 2 21
+  WARN  CUT-OFF  67 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 6 blocks spruce_planks/dark_oak_planks at 61 14 94; 11 blocks dark_oak_planks/spruce_planks at 50 45 57; 90 blocks grass_block/cobblestone at 14 2 10
+  WARN  PLAIN    17 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 19x15 oak_planks at 81 8 67; 15x17 spruce_planks at 65 18 66; 13x3 dark_oak_planks at 42 20 22
   WARN  LAG      51% of the visible faces in chunk column 7,5 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
-  WARN  LAG      64% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
+  WARN  LAG      65% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   WARN  LAG      57% of the visible faces in chunk column 0,0 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   -> build/dojo/lint_dojo_evasion_t1.png
 == dojo_evasion_t2
-Structure 119x58x113, 159 states: 0 errors, 15 warnings, 1 notes
-  WARN  DARK     1732 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 21 2 21
-  WARN  CUT-OFF  32 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 42 blocks grass_block/stone_bricks at 14 2 10; 41 blocks grass_block/stone_bricks at 63 2 10; 15 blocks spruce_planks/stripped_bamboo_block at 26 2 39
-  WARN  PLAIN    7 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 81x3 dark_oak_planks at 19 8 19; 25x12 spruce_planks at 39 18 72; 10x3 cobbled_deepslate at 53 39 50
+Structure 119x58x113, 188 states: 0 errors, 15 warnings, 1 notes
+  WARN  DARK     566 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 35 2 21
+  WARN  CUT-OFF  22 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 42 blocks grass_block/stone_bricks at 14 2 10; 41 blocks grass_block/stone_bricks at 63 2 10; 7 blocks stone_bricks/grass_block at 94 2 13
+  WARN  PLAIN    9 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 17x8 stripped_bamboo_block at 83 8 70; 15x18 spruce_planks at 65 18 66; 61x6 spruce_planks at 29 23 35
   WARN  LAG      50% of the visible faces in chunk column 7,5 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
-  WARN  LAG      64% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
+  WARN  LAG      65% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   WARN  LAG      56% of the visible faces in chunk column 0,0 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   -> build/dojo/lint_dojo_evasion_t2.png
 == dojo_evasion_t3
-Structure 119x58x113, 194 states: 1 errors, 17 warnings, 1 notes
-  ERROR SEALED   1 room(s) with floor space no player can walk into (no door or opening), 22 cells, e.g. 11 12 6
-  WARN  DARK     1207 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 44 2 9
-  WARN  CUT-OFF  58 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 15 blocks dark_oak_planks/emerald_block at 26 2 23; 15 blocks dark_oak_planks/emerald_block at 52 2 23; 15 blocks dark_oak_planks/emerald_block at 78 2 23
-  WARN  PLAIN    8 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 81x3 stripped_dark_oak_wood at 19 8 19; 25x12 dark_oak_planks at 39 18 72; 9x22 dark_oak_planks at 55 2 62
+Structure 119x58x113, 224 states: 0 errors, 16 warnings, 1 notes
+  WARN  DARK     421 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 44 2 9
+  WARN  CUT-OFF  28 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 15 blocks spruce_planks/emerald_block at 26 2 23; 15 blocks spruce_planks/emerald_block at 52 2 23; 15 blocks spruce_planks/emerald_block at 78 2 23
+  WARN  PLAIN    9 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 17x8 stripped_bamboo_block at 83 8 70; 15x18 dark_oak_planks at 65 18 66; 61x6 dark_oak_planks at 29 23 35
   WARN  LAG      58% of the visible faces in chunk column 7,5 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   WARN  LAG      62% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
+  WARN  LAG      58% of the visible faces in chunk column 0,0 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   -> build/dojo/lint_dojo_evasion_t3.png
-   (exit 1)
 == dojo_ki_t1
-Structure 119x58x113, 114 states: 0 errors, 15 warnings, 1 notes
-  WARN  DARK     2307 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 21 2 21
-  WARN  CUT-OFF  27 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 6 blocks spruce_planks/dark_oak_planks at 61 14 94; 90 blocks grass_block/cobblestone at 14 2 10; 15 blocks oak_planks/light_blue_concrete at 26 2 39
-  WARN  PLAIN    14 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 81x3 spruce_planks at 19 8 19; 25x12 spruce_planks at 39 18 72; 7x4 spruce_planks at 49 33 50
+Structure 119x58x113, 149 states: 0 errors, 15 warnings, 1 notes
+  WARN  DARK     647 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 35 2 21
+  WARN  CUT-OFF  67 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 6 blocks spruce_planks/dark_oak_planks at 61 14 94; 11 blocks dark_oak_planks/spruce_planks at 50 45 57; 90 blocks grass_block/cobblestone at 14 2 10
+  WARN  PLAIN    17 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 19x15 oak_planks at 81 8 67; 15x17 spruce_planks at 65 18 66; 13x3 dark_oak_planks at 42 20 22
   WARN  LAG      51% of the visible faces in chunk column 7,5 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
-  WARN  LAG      64% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
+  WARN  LAG      65% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   WARN  LAG      57% of the visible faces in chunk column 0,0 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   -> build/dojo/lint_dojo_ki_t1.png
 == dojo_ki_t2
-Structure 119x58x113, 159 states: 0 errors, 15 warnings, 1 notes
-  WARN  DARK     3302 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 21 2 21
-  WARN  CUT-OFF  32 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 42 blocks grass_block/stone_bricks at 14 2 10; 41 blocks grass_block/stone_bricks at 63 2 10; 15 blocks spruce_planks/light_blue_concrete at 26 2 39
-  WARN  PLAIN    7 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 81x3 dark_oak_planks at 19 8 19; 25x12 spruce_planks at 39 18 72; 10x3 cobbled_deepslate at 53 39 50
+Structure 119x58x113, 187 states: 0 errors, 15 warnings, 1 notes
+  WARN  DARK     1516 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 23 2 21
+  WARN  CUT-OFF  22 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 42 blocks grass_block/stone_bricks at 14 2 10; 41 blocks grass_block/stone_bricks at 63 2 10; 7 blocks stone_bricks/grass_block at 94 2 13
+  WARN  PLAIN    9 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 17x8 stripped_bamboo_block at 83 8 70; 15x18 spruce_planks at 65 18 66; 61x6 spruce_planks at 29 23 35
   WARN  LAG      50% of the visible faces in chunk column 7,5 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
-  WARN  LAG      64% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
+  WARN  LAG      65% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   WARN  LAG      56% of the visible faces in chunk column 0,0 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   -> build/dojo/lint_dojo_ki_t2.png
 == dojo_ki_t3
-Structure 119x58x113, 194 states: 1 errors, 17 warnings, 1 notes
-  ERROR SEALED   1 room(s) with floor space no player can walk into (no door or opening), 22 cells, e.g. 11 12 6
-  WARN  DARK     2676 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 44 2 9
-  WARN  CUT-OFF  58 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 15 blocks dark_oak_planks/cyan_concrete at 26 2 23; 15 blocks dark_oak_planks/cyan_concrete at 52 2 23; 15 blocks dark_oak_planks/cyan_concrete at 78 2 23
-  WARN  PLAIN    8 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 81x3 stripped_dark_oak_wood at 19 8 19; 25x12 dark_oak_planks at 39 18 72; 9x22 dark_oak_planks at 55 2 62
+Structure 119x58x113, 223 states: 0 errors, 16 warnings, 1 notes
+  WARN  DARK     1331 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 44 2 9
+  WARN  CUT-OFF  28 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 15 blocks spruce_planks/cyan_concrete at 26 2 23; 15 blocks spruce_planks/cyan_concrete at 52 2 23; 15 blocks spruce_planks/cyan_concrete at 78 2 23
+  WARN  PLAIN    9 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 17x8 stripped_bamboo_block at 83 8 70; 15x18 dark_oak_planks at 65 18 66; 61x6 dark_oak_planks at 29 23 35
   WARN  LAG      58% of the visible faces in chunk column 7,5 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   WARN  LAG      62% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
+  WARN  LAG      58% of the visible faces in chunk column 0,0 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   -> build/dojo/lint_dojo_ki_t3.png
-   (exit 1)
 == dojo_melee_t1
-Structure 119x58x113, 113 states: 0 errors, 15 warnings, 1 notes
-  WARN  DARK     2453 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 21 2 21
-  WARN  CUT-OFF  27 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 6 blocks spruce_planks/dark_oak_planks at 61 14 94; 90 blocks grass_block/cobblestone at 14 2 10; 15 blocks oak_planks/red_wool at 26 2 39
-  WARN  PLAIN    14 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 81x3 spruce_planks at 19 8 19; 25x12 spruce_planks at 39 18 72; 7x4 spruce_planks at 49 33 50
+Structure 119x58x113, 150 states: 0 errors, 15 warnings, 1 notes
+  WARN  DARK     647 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 35 2 21
+  WARN  CUT-OFF  67 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 6 blocks spruce_planks/dark_oak_planks at 61 14 94; 11 blocks dark_oak_planks/spruce_planks at 50 45 57; 90 blocks grass_block/cobblestone at 14 2 10
+  WARN  PLAIN    17 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 19x15 oak_planks at 81 8 67; 15x17 spruce_planks at 65 18 66; 13x3 dark_oak_planks at 42 20 22
   WARN  LAG      51% of the visible faces in chunk column 7,5 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
-  WARN  LAG      64% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
+  WARN  LAG      65% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   WARN  LAG      57% of the visible faces in chunk column 0,0 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   -> build/dojo/lint_dojo_melee_t1.png
 == dojo_melee_t2
-Structure 119x58x113, 159 states: 0 errors, 15 warnings, 1 notes
-  WARN  DARK     1749 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 21 2 21
-  WARN  CUT-OFF  32 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 42 blocks grass_block/stone_bricks at 14 2 10; 41 blocks grass_block/stone_bricks at 63 2 10; 15 blocks spruce_planks/red_concrete at 26 2 39
-  WARN  PLAIN    7 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 81x3 dark_oak_planks at 19 8 19; 25x12 spruce_planks at 39 18 72; 10x3 cobbled_deepslate at 53 39 50
+Structure 119x58x113, 188 states: 0 errors, 15 warnings, 1 notes
+  WARN  DARK     566 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 35 2 21
+  WARN  CUT-OFF  22 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 42 blocks grass_block/stone_bricks at 14 2 10; 41 blocks grass_block/stone_bricks at 63 2 10; 7 blocks stone_bricks/grass_block at 94 2 13
+  WARN  PLAIN    9 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 17x8 stripped_bamboo_block at 83 8 70; 15x18 spruce_planks at 65 18 66; 61x6 spruce_planks at 29 23 35
   WARN  LAG      50% of the visible faces in chunk column 7,5 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
-  WARN  LAG      64% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
+  WARN  LAG      65% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   WARN  LAG      56% of the visible faces in chunk column 0,0 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   -> build/dojo/lint_dojo_melee_t2.png
 == dojo_melee_t3
-Structure 119x58x113, 194 states: 1 errors, 17 warnings, 1 notes
-  ERROR SEALED   1 room(s) with floor space no player can walk into (no door or opening), 22 cells, e.g. 11 12 6
-  WARN  DARK     1224 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 44 2 9
-  WARN  CUT-OFF  58 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 15 blocks dark_oak_planks/red_concrete at 26 2 23; 15 blocks dark_oak_planks/red_concrete at 52 2 23; 15 blocks dark_oak_planks/red_concrete at 78 2 23
-  WARN  PLAIN    8 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 81x3 stripped_dark_oak_wood at 19 8 19; 25x12 dark_oak_planks at 39 18 72; 9x22 dark_oak_planks at 55 2 62
+Structure 119x58x113, 223 states: 0 errors, 16 warnings, 1 notes
+  WARN  DARK     420 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 44 2 9
+  WARN  CUT-OFF  28 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 15 blocks spruce_planks/red_concrete at 26 2 23; 15 blocks spruce_planks/red_concrete at 52 2 23; 15 blocks spruce_planks/red_concrete at 78 2 23
+  WARN  PLAIN    9 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 17x8 stripped_bamboo_block at 83 8 70; 15x18 dark_oak_planks at 65 18 66; 61x6 dark_oak_planks at 29 23 35
   WARN  LAG      58% of the visible faces in chunk column 7,5 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   WARN  LAG      62% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
+  WARN  LAG      58% of the visible faces in chunk column 0,0 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   -> build/dojo/lint_dojo_melee_t3.png
-   (exit 1)
 == dojo_start
-Structure 119x58x113, 55 states: 0 errors, 3 warnings, 0 notes
-  WARN  DARK     2643 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 21 2 21
-  WARN  CUT-OFF  23 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 6 blocks spruce_planks/dark_oak_planks at 61 14 94; 89 blocks grass_block/cobblestone at 15 2 14; 15 blocks oak_planks/light_gray_concrete at 26 2 39
-  WARN  PLAIN    12 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 81x21 spruce_planks at 19 18 63; 7x4 spruce_planks at 49 33 50; 23x20 oak_planks at 48 2 21
+Structure 119x58x113, 80 states: 0 errors, 3 warnings, 1 notes
+  WARN  DARK     992 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 21 2 21
+  WARN  CUT-OFF  66 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 6 blocks spruce_planks/dark_oak_planks at 61 14 94; 11 blocks dark_oak_planks/spruce_planks at 50 45 57; 7 blocks grass_block/spruce_planks at 56 2 14
+  WARN  PLAIN    17 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 37x21 spruce_planks at 19 18 63; 13x3 dark_oak_planks at 42 20 22; 59x6 oak_planks at 30 23 35
+  info  GRADIENT 1 walls get DARKER toward the top (rule: darkest at the base): the wall facing north at z=75 (L* 73 at the base, 56 at the top)
   -> build/dojo/lint_dojo_start.png
 == dojo_strike_t1
-Structure 119x58x113, 111 states: 0 errors, 15 warnings, 1 notes
-  WARN  DARK     2441 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 21 2 21
-  WARN  CUT-OFF  27 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 6 blocks spruce_planks/dark_oak_planks at 61 14 94; 90 blocks grass_block/cobblestone at 14 2 10; 15 blocks oak_planks/andesite at 26 2 39
-  WARN  PLAIN    14 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 81x3 spruce_planks at 19 8 19; 25x12 spruce_planks at 39 18 72; 7x4 spruce_planks at 49 33 50
+Structure 119x58x113, 148 states: 0 errors, 15 warnings, 1 notes
+  WARN  DARK     647 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 35 2 21
+  WARN  CUT-OFF  67 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 6 blocks spruce_planks/dark_oak_planks at 61 14 94; 11 blocks dark_oak_planks/spruce_planks at 50 45 57; 90 blocks grass_block/cobblestone at 14 2 10
+  WARN  PLAIN    17 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 19x15 oak_planks at 81 8 67; 15x17 spruce_planks at 65 18 66; 13x3 dark_oak_planks at 42 20 22
   WARN  LAG      51% of the visible faces in chunk column 7,5 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
-  WARN  LAG      64% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
+  WARN  LAG      65% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   WARN  LAG      57% of the visible faces in chunk column 0,0 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   -> build/dojo/lint_dojo_strike_t1.png
 == dojo_strike_t2
-Structure 119x58x113, 158 states: 0 errors, 15 warnings, 1 notes
-  WARN  DARK     1734 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 21 2 21
-  WARN  CUT-OFF  32 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 42 blocks grass_block/stone_bricks at 14 2 10; 41 blocks grass_block/stone_bricks at 63 2 10; 15 blocks spruce_planks/orange_terracotta at 26 2 39
-  WARN  PLAIN    7 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 81x3 dark_oak_planks at 19 8 19; 25x12 spruce_planks at 39 18 72; 10x3 cobbled_deepslate at 53 39 50
+Structure 119x58x113, 186 states: 0 errors, 15 warnings, 1 notes
+  WARN  DARK     566 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 35 2 21
+  WARN  CUT-OFF  22 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 42 blocks grass_block/stone_bricks at 14 2 10; 41 blocks grass_block/stone_bricks at 63 2 10; 7 blocks stone_bricks/grass_block at 94 2 13
+  WARN  PLAIN    9 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 17x8 stripped_bamboo_block at 83 8 70; 15x18 spruce_planks at 65 18 66; 61x6 spruce_planks at 29 23 35
   WARN  LAG      50% of the visible faces in chunk column 7,5 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
-  WARN  LAG      64% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
+  WARN  LAG      65% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   WARN  LAG      56% of the visible faces in chunk column 0,0 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   -> build/dojo/lint_dojo_strike_t2.png
 == dojo_strike_t3
-Structure 119x58x113, 195 states: 1 errors, 17 warnings, 1 notes
-  ERROR SEALED   1 room(s) with floor space no player can walk into (no door or opening), 22 cells, e.g. 11 12 6
-  WARN  DARK     1209 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 44 2 9
-  WARN  CUT-OFF  58 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 15 blocks dark_oak_planks/orange_concrete at 26 2 23; 15 blocks dark_oak_planks/orange_concrete at 52 2 23; 15 blocks dark_oak_planks/orange_concrete at 78 2 23
-  WARN  PLAIN    8 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 81x3 stripped_dark_oak_wood at 19 8 19; 25x12 dark_oak_planks at 39 18 72; 9x22 dark_oak_planks at 55 2 62
+Structure 119x58x113, 224 states: 0 errors, 16 warnings, 1 notes
+  WARN  DARK     420 floor blocks inside are lit below 8 (unlit-looking, and monsters spawn there in normal worlds) - add lanterns / glowstone, e.g. 44 2 9
+  WARN  CUT-OFF  28 straight material lines of 6+ blocks with no trim over them (stagger them, dither, or trim with slabs / stairs / trapdoors): 15 blocks spruce_planks/orange_concrete at 26 2 23; 15 blocks spruce_planks/orange_concrete at 52 2 23; 15 blocks spruce_planks/orange_concrete at 78 2 23
+  WARN  PLAIN    9 flat faces of one block, 24+ blocks, no relief (add trim, recess / protrude, or a texture change): 17x8 stripped_bamboo_block at 83 8 70; 15x18 dark_oak_planks at 65 18 66; 61x6 dark_oak_planks at 29 23 35
   WARN  LAG      58% of the visible faces in chunk column 7,5 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   WARN  LAG      62% of the visible faces in chunk column 7,6 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
+  WARN  LAG      58% of the visible faces in chunk column 0,0 (structure x/z / 16) are see-through (leaves / panes / bars / fences overdraw)
   -> build/dojo/lint_dojo_strike_t3.png
-   (exit 1)

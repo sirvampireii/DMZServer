@@ -1,25 +1,30 @@
 {
-  "name": "dojo_hall_t3_pagoda",
-  "about": "Phase 1 mockup (not shipped): hall tier 3 with 3 stacked roofs. LM dojo hall, masterwork tier: a polished blackstone foundation, shoji on vermilion-stained posts, a tall deepslate-tile roof (steeper than refined) with a ring eave and gold finials, and a hip-roofed entrance porch with its own ring eave (LM 4.8.5: the masterwork shape). One hall: the rings, balcony and rooms go inside (DojoKit).",
-  "style": "dojo_masterwork",
+  "name": "dojo_hall_t1",
+  "about": "LM dojo hall, basic tier: a cobblestone foundation, birch walls, a wood-shingle hip roof. One hall: the rings, balcony and rooms go inside (DojoKit).",
+  "style": "dojo_basic",
   "seed": 68,
   "styles": {
-    "dojo_masterwork": {
+    "dojo_basic": {
       "extends": "japanese",
       "base": [
-        "polished_blackstone_bricks",
-        "polished_blackstone",
-        "blackstone"
+        "cobblestone",
+        "mossy_cobblestone",
+        "andesite"
+      ],
+      "wall": [
+        "birch_planks",
+        "stripped_birch_wood"
       ],
       "trim": [
-        "mangrove_planks"
+        "spruce_planks"
       ],
-      "beam": "stripped_mangrove_log",
-      "floor": [
+      "beam": "stripped_spruce_log",
+      "roof": [
+        "spruce_planks",
         "dark_oak_planks"
       ],
-      "finial": [
-        "lightning_rod"
+      "floor": [
+        "oak_planks"
       ]
     }
   },
@@ -52,55 +57,12 @@
       "floors": 2,
       "floorH": 8,
       "roof": "hip",
-      "pitch": 0.36,
+      "pitch": 0.6,
       "eaves": 4,
       "flare": true,
       "windows": "shoji",
       "door": "none",
-      "skirts": true,
-      "skirt": 3
-    },
-    {
-      "type": "block",
-      "tier": 1,
-      "at": [
-        0,
-        0
-      ],
-      "size": [
-        65,
-        49
-      ],
-      "y": 22,
-      "floors": 1,
-      "floorH": 6,
-      "roof": "hip",
-      "pitch": 0.42,
-      "eaves": 5,
-      "flare": true,
-      "windows": "shoji",
-      "door": "none"
-    },
-    {
-      "type": "block",
-      "tier": 2,
-      "at": [
-        0,
-        0
-      ],
-      "size": [
-        45,
-        29
-      ],
-      "y": 35,
-      "floors": 1,
-      "floorH": 5,
-      "roof": "hip",
-      "pitch": 0.56,
-      "eaves": 5,
-      "flare": true,
-      "windows": "shoji",
-      "door": "none"
+      "skirts": false
     },
     {
       "type": "terrace",
@@ -129,12 +91,10 @@
       "y": 1,
       "floors": 1,
       "floorH": 10,
-      "roof": "hip",
-      "pitch": 1.2,
+      "roof": "gable",
+      "pitch": 1,
       "eaves": 2,
       "flare": true,
-      "skirts": true,
-      "skirt": 2,
       "windows": "shoji",
       "door": "south"
     }
@@ -233,13 +193,5 @@
         84
       ]
     }
-  },
-  "pagoda": {
-    "ridge": "stone_brick",
-    "upturn": 3,
-    "lanternEvery": 8,
-    "deck": "dark_oak_planks",
-    "rail": "dark_oak_fence",
-    "finials": true
   }
 }

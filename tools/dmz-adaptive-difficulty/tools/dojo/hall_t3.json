@@ -1,6 +1,6 @@
 {
   "name": "dojo_hall_t3",
-  "about": "LM dojo hall, masterwork tier: a polished blackstone foundation, shoji on vermilion-stained posts, a tall deepslate-tile roof (steeper than refined) with a ring eave and gold finials, and a hip-roofed entrance porch with its own ring eave (LM 4.8.5: the masterwork shape). One hall: the rings, balcony and rooms go inside (DojoKit).",
+  "about": "2026-12-13 dojo look rework (pagoda): the hall with 3 stacked roofs (PagodaKit builds it: tiered roofs, upturned corners, ridge, eave lanterns, the deck). LM dojo hall, masterwork tier: a polished blackstone foundation, shoji on vermilion-stained posts, deepslate-tile roofs with a ring eave, the strongest upturn and gold finials on the top ridge, and a hip-roofed entrance porch with its own ring eave (LM 4.8.5: the masterwork shape). One hall: the rings, balcony and rooms go inside (DojoKit).",
   "style": "dojo_masterwork",
   "seed": 68,
   "styles": {
@@ -52,13 +52,55 @@
       "floors": 2,
       "floorH": 8,
       "roof": "hip",
-      "pitch": 0.72,
+      "pitch": 0.36,
       "eaves": 4,
       "flare": true,
       "windows": "shoji",
       "door": "none",
       "skirts": true,
       "skirt": 3
+    },
+    {
+      "type": "block",
+      "tier": 1,
+      "at": [
+        0,
+        0
+      ],
+      "size": [
+        65,
+        49
+      ],
+      "y": 22,
+      "floors": 1,
+      "floorH": 6,
+      "roof": "hip",
+      "pitch": 0.42,
+      "eaves": 5,
+      "flare": true,
+      "windows": "shoji",
+      "door": "none"
+    },
+    {
+      "type": "block",
+      "tier": 2,
+      "at": [
+        0,
+        0
+      ],
+      "size": [
+        45,
+        29
+      ],
+      "y": 35,
+      "floors": 1,
+      "floorH": 5,
+      "roof": "hip",
+      "pitch": 0.56,
+      "eaves": 5,
+      "flare": true,
+      "windows": "shoji",
+      "door": "none"
     },
     {
       "type": "terrace",
@@ -191,5 +233,14 @@
         84
       ]
     }
+  },
+  "pagoda": {
+    "ridge": "stone_brick",
+    "upturn": 3,
+    "lanternEvery": 8,
+    "deck": "dark_oak_planks",
+    "rail": "dark_oak_fence",
+    "finials": true,
+    "railSouth": false
   }
 }

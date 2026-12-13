@@ -1,0 +1,26 @@
+DojoVerify: the rig's dojo checks offline, and base + pieces = the whole build
+  ki rooms 0 balcony 0 garden 0 rings 1 (hall tier 1)        checks OK, base + pieces = the build
+  ki rooms 1 balcony 1 garden 1 rings 1 (hall tier 1)        checks OK, base + pieces = the build
+  ki rooms 2 balcony 2 garden 2 rings 4 (hall tier 2)        checks OK, base + pieces = the build
+  ki rooms 3 balcony 3 garden 3 rings 6 (hall tier 3)        checks OK, base + pieces = the build
+  ki rooms 3 balcony 3 garden 1 rings 6 (hall tier 3)        checks OK, base + pieces = the build
+  ki rooms 3 balcony 3 garden 2 rings 6 (hall tier 3)        checks OK, base + pieces = the build
+  melee rooms 0 balcony 0 garden 0 rings 1 (hall tier 1)     checks OK, base + pieces = the build
+  melee rooms 1 balcony 1 garden 1 rings 1 (hall tier 1)     checks OK, base + pieces = the build
+  melee rooms 2 balcony 2 garden 2 rings 4 (hall tier 2)     checks OK, base + pieces = the build
+  melee rooms 3 balcony 3 garden 3 rings 6 (hall tier 3)     checks OK, base + pieces = the build
+  melee rooms 3 balcony 3 garden 1 rings 6 (hall tier 3)     checks OK, base + pieces = the build
+  melee rooms 3 balcony 3 garden 2 rings 6 (hall tier 3)     checks OK, base + pieces = the build
+  strike rooms 0 balcony 0 garden 0 rings 1 (hall tier 1)    checks OK, base + pieces = the build
+  strike rooms 1 balcony 1 garden 1 rings 1 (hall tier 1)    checks OK, base + pieces = the build
+  strike rooms 2 balcony 2 garden 2 rings 4 (hall tier 2)    checks OK, base + pieces = the build
+  strike rooms 3 balcony 3 garden 3 rings 6 (hall tier 3)    checks OK, base + pieces = the build
+  strike rooms 3 balcony 3 garden 1 rings 6 (hall tier 3)    checks OK, base + pieces = the build
+  strike rooms 3 balcony 3 garden 2 rings 6 (hall tier 3)    checks OK, base + pieces = the build
+  evasion rooms 0 balcony 0 garden 0 rings 1 (hall tier 1)   checks OK, base + pieces = the build
+  evasion rooms 1 balcony 1 garden 1 rings 1 (hall tier 1)   checks OK, base + pieces = the build
+  evasion rooms 2 balcony 2 garden 2 rings 4 (hall tier 2)   checks OK, base + pieces = the build
+  evasion rooms 3 balcony 3 garden 3 rings 6 (hall tier 3)   checks OK, base + pieces = the build
+  evasion rooms 3 balcony 3 garden 1 rings 6 (hall tier 3)   checks OK, base + pieces = the build
+  evasion rooms 3 balcony 3 garden 2 rings 6 (hall tier 3)   checks OK, base + pieces = the build
+RESULT: OK

@@ -1,6 +1,6 @@
 {
   "name": "dojo_hall_t1",
-  "about": "LM dojo hall, basic tier: a cobblestone foundation, birch walls, a low wood-shingle hip roof with short straight eaves and plain square windows (LM 4.8.5: the basic shape). One hall: the rings, balcony and rooms go inside (DojoKit).",
+  "about": "2026-12-13 dojo look rework (pagoda): the hall with 3 stacked roofs (PagodaKit builds it: tiered roofs, upturned corners, ridge, eave lanterns, the deck). LM dojo hall, basic tier: a cobblestone foundation, birch walls, wood-shingle hip roofs with flared eaves and plain square windows, no upturn, birch ridges. One hall: the rings, balcony and rooms go inside (DojoKit).",
   "style": "dojo_basic",
   "seed": 68,
   "styles": {
@@ -57,12 +57,54 @@
       "floors": 2,
       "floorH": 8,
       "roof": "hip",
-      "pitch": 0.45,
+      "pitch": 0.36,
       "eaves": 3,
-      "flare": false,
+      "flare": true,
       "windows": "square",
       "door": "none",
       "skirts": false
+    },
+    {
+      "type": "block",
+      "tier": 1,
+      "at": [
+        0,
+        0
+      ],
+      "size": [
+        65,
+        49
+      ],
+      "y": 22,
+      "floors": 1,
+      "floorH": 6,
+      "roof": "hip",
+      "pitch": 0.42,
+      "eaves": 3,
+      "flare": true,
+      "windows": "square",
+      "door": "none"
+    },
+    {
+      "type": "block",
+      "tier": 2,
+      "at": [
+        0,
+        0
+      ],
+      "size": [
+        45,
+        29
+      ],
+      "y": 34,
+      "floors": 1,
+      "floorH": 5,
+      "roof": "hip",
+      "pitch": 0.55,
+      "eaves": 3,
+      "flare": true,
+      "windows": "square",
+      "door": "none"
     },
     {
       "type": "terrace",
@@ -193,5 +235,13 @@
         84
       ]
     }
+  },
+  "pagoda": {
+    "ridge": "birch_planks",
+    "upturn": 0,
+    "lanternEvery": 10,
+    "deck": "spruce_planks",
+    "rail": "spruce_fence",
+    "railSouth": false
   }
 }

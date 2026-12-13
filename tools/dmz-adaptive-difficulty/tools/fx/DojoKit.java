@@ -235,7 +235,10 @@ public final class DojoKit {
         // 4.8.5 D7: every tier is placed in one frame (the largest shell's extent round the foundation), so the tiers
         // can differ in shape (eaves, roof pitch, porch) while the foundation, and every index position, stay put
         int[] fr = FRAME != null ? FRAME : new int[]{bx, bz, hall.sx, hall.sy, hall.sz};
-        s = new Structure(fr[2] + 2 * m, fr[3] + 14, fr[4] + 2 * m);
+        // 2026-12-13 (pagoda): the plot keeps LM's height whatever the roofs reach (the shells stand from plot y 1)
+        if (fr[3] + 1 > PLOT_H - 2) throw new IllegalStateException("the hall shells are " + fr[3] + " tall: they need a plot over "
+                + PLOT_H + " high (LM's dojo plot height); lower the roofs");
+        s = new Structure(fr[2] + 2 * m, PLOT_H, fr[4] + 2 * m);
         fx = m + fr[0]; fz = m + fr[1];
         s.fill(0, 0, 0, s.sx - 1, 0, s.sz - 1, "minecraft:grass_block[snowy=false]");
         s.paste(hall, fx - bx, 1 - by, fz - bz, true);
@@ -267,11 +270,23 @@ public final class DojoKit {
      *  largest reach of the three shells on each side of the foundation (null: each shell its own size). */
     static int[] FRAME;
 
+    /** The plot's height in blocks: LM's dojo plots are 58 high (before the pagoda roofs it was the tallest shell + 14,
+     *  which came to 58; stacked roofs would have made it 66). */
+    static final int PLOT_H = 58;
+
     /** 4.8.5 D7: every plot cell (Structure.pack) any tier's shell fills: placing a hall clears those of them it leaves
      *  empty (another tier's roof, eaves or porch), and only those, so the base files stay small. */
     static java.util.Set<Integer> SHELLS;
 
-    static void frame(Structure[] halls, int margin) {
+    static void frame(Structure[] halls, int margin) { frame(halls, margin, LEGACY); }
+
+    /** 2026-12-13 (pagoda): the shells of earlier hall shapes (tools/dojo/legacy: hall version 2 from 4.8.4, versions 3
+     *  and 4 from 4.8.5 to 4.8.15). LM places a new hall shape's base over the old build without clearing it, so the
+     *  base must clear every cell an older shell could have left (their steeper roofs stand above the pagoda's hall
+     *  roof); they join {@link #SHELLS} and never the frame. Set by the -legacy option. */
+    static Structure[] LEGACY = new Structure[0];
+
+    static void frame(Structure[] halls, int margin, Structure[] legacy) {
         int l = 0, r = 0, n = 0, so = 0, up = 0, below = 0;
         for (Structure h : halls) {
             int[] f = foot(h);
@@ -281,7 +296,9 @@ public final class DojoKit {
         }
         FRAME = new int[]{l, n, l + r, up + below, n + so};
         SHELLS = new java.util.HashSet<>();
-        for (Structure h : halls) {
+        List<Structure> all = new ArrayList<>(List.of(halls));
+        all.addAll(List.of(legacy));
+        for (Structure h : all) {
             int[] f = foot(h);
             int ox = margin + l - f[0], oy = 1 - f[2], oz = margin + n - f[1];
             for (int y = 0; y < h.sy; y++) for (int z = 0; z < h.sz; z++) for (int x = 0; x < h.sx; x++)
@@ -318,6 +335,8 @@ public final class DojoKit {
         doors();
         outside();
         grounds(st.level("garden"));
+        if (st.level("garden") > 0) canopyPockets();
+        new DojoRooms(this).all();                     // 2026-12-13: the rooms in the STYLE_SPEC "Interiors" grammar
         roofHollow();
         groundAir();
         s.connect(BuildStyle::joins);                   // rails, garden walls and stairs as the game shapes them
@@ -328,6 +347,8 @@ public final class DojoKit {
     final Map<String, int[]> marks = new LinkedHashMap<>();
     void mark(String n, int x, int y, int z) { marks.putIfAbsent(n, new int[]{x, y, z}); }
     void markF(String n, int x, int y, int z) { mark(n, fx + x, y, fz + z); }
+    /** 2026-12-13: a check's spot moved by DojoRooms (the furnishing that replaced the one first marked). */
+    void remarkF(String n, int x, int y, int z) { marks.put(n, new int[]{fx + x, y, fz + z}); }
 
     /** id, the part that builds it ("hall": every hall), from which level, what the block's id contains ("air",
      *  "solid": any block, "!x": anything but x), what it shows. Below that level the block must not match (except
@@ -378,19 +399,19 @@ public final class DojoKit {
      */
     static final String[][] CHECKS485 = {
         {"med_basin", "meditation", "1", "water", "D1 the stone water basin at the meditation room's centre"},
-        {"med_cushion_ring", "meditation", "1", "carpet", "D1 a cushion facing the basin"},
+        {"med_cushion_ring", "meditation", "1", "carpet", "D1 a zabuton on a side platform"},
         {"med_lantern", "meditation", "1", "lantern", "D1 a floor lantern at the basin's corner"},
-        {"med_scroll", "meditation", "1", "banner", "D1 a wall scroll on the side wall"},
+        {"med_scroll", "meditation", "1", "banner", "D1 the altar scroll (2026-12-13, was on the side wall)"},
         {"med_bamboo", "meditation", "2", "bamboo", "D1 bamboo along the back (refined, was masterwork)"},
         {"quarters_rug", "quarters", "1", "carpet", "D2 the rug at the bed's foot (basic, was masterwork)"},
         {"quarters_plant", "quarters", "1", "potted", "D2 a potted plant (basic, was masterwork)"},
-        {"quarters_nook", "quarters", "1", "stairs", "D2 the seating nook's chair (4.8.11: basic, was refined)"},
+        {"quarters_nook", "quarters", "1", "slab", "D2 the low tea desk (2026-12-13: the seating nook became the tea desk)"},
         {"balcony_lantern", "spectator", "1", "lantern", "D3 a lantern on the balcony rail (basic, was refined)"},
         {"balcony_banner", "spectator", "2", "banner", "D3 the banner row on the balcony's back wall (refined, was masterwork)"},
         {"training_targets", "training_hall", "1", "target", "D4 the target wall on the west wall"},
-        {"training_mat", "training_hall", "1", "carpet", "D4 the mat row by the door (basic, was masterwork)"},
-        {"training_mat2", "training_hall", "2", "carpet", "D4 the mat row by the drill pieces (refined)"},
-        {"trophy_pole", "trophy_hall", "1", "banner", "D5 a banner pole on the side wall"},
+        {"training_mat", "training_hall", "1", "carpet", "D4 the heri on the tatami by the door (2026-12-13: the tatami is the mat)"},
+        {"training_mat2", "training_hall", "2", "spruce_planks", "D4 the stepped tansu by the door (refined; 2026-12-13, was the second mat row)"},
+        {"trophy_pole", "trophy_hall", "1", "banner", "D5 the scroll over the dais (2026-12-13, was a banner pole on the side wall)"},
         {"trophy_plaque", "trophy_hall", "1", "trapdoor", "D5 a Hall of Fame plaque between the poles (4.8.11: basic)"},
         {"tea_rug", "meditation", "1", "carpet", "D6 the rug in the tea loft"},
         {"desk_plant", "quarters", "1", "potted", "D6 a plant on the elite desks"},
@@ -409,22 +430,74 @@ public final class DojoKit {
         {"x11_hall_inlay", "hall", "0", "dark_oak", "4.8.11 the inlay round a ring's ring-out square (flush)"},
         {"x11_hall_planter", "hall", "0", "potted", "4.8.11 a planter along the west wall"},
         {"x11_ring_brazier", "arena", "1", "campfire", "4.8.11 a ring-side brazier on the column line"},
-        {"x11_training_rack", "training_hall", "1", "lightning_rod", "4.8.11 the weapon rack on the east wall"},
-        {"x11_training_dummy_mat", "training_hall", "1", "carpet", "4.8.11 the style mat round a dummy"},
-        {"x11_med_cushions", "meditation", "1", "carpet", "4.8.11 the full cushion ring round the basin"},
+        {"x11_training_rack", "training_hall", "1", "rod", "4.8.11 the weapon rack on the east wall (2026-12-13: a staff on the weapon wall)"},
+        {"x11_training_dummy_mat", "training_hall", "1", "carpet", "4.8.11 the runner on the west walkway (2026-12-13, was the mat round a dummy)"},
+        {"x11_med_cushions", "meditation", "1", "carpet", "4.8.11 a cushion in the rows facing the altar (2026-12-13, was the ring round the basin)"},
         {"x11_med_incense", "meditation", "1", "candle", "4.8.11 an incense burner in a corner"},
         {"x11_med_back_scroll", "meditation", "1", "banner", "4.8.11 a scroll on the back wall"},
-        {"x11_trophy_light", "trophy_hall", "1", "lantern", "4.8.11 the light over a plinth"},
+        {"x11_trophy_light", "trophy_hall", "1", "lantern", "4.8.11 the andon at the threshold (2026-12-13; the plinth lights change with the level)"},
         {"x11_trophy_runner", "trophy_hall", "1", "carpet", "4.8.11 the runner along the plinths"},
-        {"x11_quarters_tea", "quarters", "1", "trapdoor", "4.8.11 the low tea table on the second rug"},
-        {"x11_quarters_shelf", "quarters", "1", "bookshelf", "4.8.11 shelves on the west wall"},
-        {"x11_quarters_rack", "quarters", "1", "lightning_rod", "4.8.11 the weapon stand on the east wall"},
-        {"x11_quarters_scroll", "quarters", "1", "banner", "4.8.11 a scroll on the west wall"},
+        {"x11_quarters_tea", "quarters", "1", "pressure_plate", "4.8.11 the tray on the low tea desk"},
+        {"x11_quarters_shelf", "quarters", "1", "stripped_spruce", "4.8.11 the stepped tansu on the east wall (2026-12-13, were shelves)"},
+        {"x11_quarters_rack", "quarters", "1", "fence", "4.8.11 the kimono rack on the east wall (2026-12-13, was a weapon stand)"},
+        {"x11_quarters_scroll", "quarters", "1", "banner", "4.8.11 the scroll in the tokonoma"},
         {"x11_balcony_cushion", "spectator", "1", "carpet", "4.8.11 a viewing cushion in front of a bench"},
-        {"x11_balcony_scroll", "spectator", "1", "banner", "4.8.11 a scroll on the balcony's back wall"},
-        {"x11_balcony_plant", "spectator", "1", "potted", "4.8.11 a plant between the benches"},
+        {"x11_balcony_scroll", "spectator", "2", "banner", "4.8.11 a scroll under the back wall's shoji band (refined; 2026-12-13, was basic)"},
+        {"x11_balcony_plant", "spectator", "1", "stairs", "4.8.11 the bench row at the back (2026-12-13, was a plant between the benches)"},
         {"x11_garden_stones", "garden", "1", "andesite", "4.8.11 a stepping stone into the pond"},
     };
+
+    /** 2026-12-13: air the garden's tree canopies close in on every side (no way in or out, BuildLint's sealed-room
+     *  error on the masterwork garden: 22 cells inside a cherry crown) becomes that canopy's leaves. Only the garden
+     *  strips round the foundation are searched, from their own edges and the sky. */
+    void canopyPockets() {
+        int fx1 = fx + L.footW - 1, fz1 = fz + L.porch[1] + 2;
+        java.util.function.BiPredicate<Integer, Integer> garden = (x, z) -> x < fx || x > fx1 || z < fz || z > fz1;
+        int W = s.sx, D = s.sz, H = s.sy;
+        boolean[] seen = new boolean[W * D * H];
+        java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
+        int[][] dirs = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        for (int y = 1; y < H; y++) for (int z = 0; z < D; z++) for (int x = 0; x < W; x++) {
+            if (!garden.test(x, z) || !s.isAirOrVoid(x, y, z)) continue;
+            boolean edge = y == H - 1 || x == 0 || z == 0 || x == W - 1 || z == D - 1;
+            for (int[] d : dirs) if (!edge && d[1] == 0 && !garden.test(x + d[0], z + d[2])) edge = true;
+            if (edge) { seen[(y * D + z) * W + x] = true; q.add(new int[]{x, y, z}); }
+        }
+        while (!q.isEmpty()) {
+            int[] c = q.poll();
+            for (int[] d : dirs) {
+                int x = c[0] + d[0], y = c[1] + d[1], z = c[2] + d[2];
+                if (x < 0 || y < 1 || z < 0 || x >= W || y >= H || z >= D || !garden.test(x, z)) continue;
+                int i = (y * D + z) * W + x;
+                if (seen[i] || !s.isAirOrVoid(x, y, z)) continue;
+                seen[i] = true;
+                q.add(new int[]{x, y, z});
+            }
+        }
+        // each closed pocket: filled with the leaves next to it (left as it is when no leaves border it)
+        for (int y = 1; y < H; y++) for (int z = 0; z < D; z++) for (int x = 0; x < W; x++) {
+            if (!garden.test(x, z) || seen[(y * D + z) * W + x] || !s.isAirOrVoid(x, y, z)) continue;
+            List<int[]> pocket = new ArrayList<>();
+            String leaves = null;
+            seen[(y * D + z) * W + x] = true;
+            q.add(new int[]{x, y, z});
+            while (!q.isEmpty()) {
+                int[] c = q.poll();
+                pocket.add(c);
+                for (int[] d : dirs) {
+                    int nx = c[0] + d[0], ny = c[1] + d[1], nz = c[2] + d[2];
+                    if (nx < 0 || ny < 1 || nz < 0 || nx >= W || ny >= H || nz >= D || !garden.test(nx, nz)) continue;
+                    String n = s.get(nx, ny, nz);
+                    if (leaves == null && Structure.name(n).endsWith("_leaves")) leaves = n;
+                    int i = (ny * D + nz) * W + nx;
+                    if (seen[i] || !s.isAirOrVoid(nx, ny, nz)) continue;
+                    seen[i] = true;
+                    q.add(new int[]{nx, ny, nz});
+                }
+            }
+            if (leaves != null) for (int[] c : pocket) s.set(c[0], c[1], c[2], leaves);
+        }
+    }
 
     /** 4.8.4: the garden strips above the ground are air, not structure void, so placing the base clears whatever a
      *  garden level put there (a garden taken down a level or to none; before 4.8.4 its trees stayed). */
@@ -505,6 +578,30 @@ public final class DojoKit {
      *  as it is (air in the dojo world) and nothing counts it as a sealed room. */
     void roofHollow() {
         int[] h = L.hall;
+        // 2026-12-13 (pagoda): the stacked roof tiers' wall bands are closed boxes over the hall roof; every air cell
+        // above the ceiling that no outside air reaches becomes structure void too (no sealed room, nothing to light)
+        int X0 = fx + h[0] - 1, X1 = fx + h[2] + 1, Z0 = fz + h[1] - 1, Z1 = fz + h[3] + 1, Y0 = ceilY + 1, Y1 = s.sy - 1;
+        int W = X1 - X0 + 1, D = Z1 - Z0 + 1, H = Y1 - Y0 + 1;
+        boolean[] out = new boolean[W * D * H];
+        java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
+        for (int y = Y0; y <= Y1; y++) for (int z = Z0; z <= Z1; z++) for (int x = X0; x <= X1; x++) {
+            boolean edge = x == X0 || x == X1 || z == Z0 || z == Z1 || y == Y1;
+            if (edge && s.isAirOrVoid(x, y, z)) { out[((y - Y0) * D + (z - Z0)) * W + (x - X0)] = true; q.add(new int[]{x, y, z}); }
+        }
+        int[][] dirs = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        while (!q.isEmpty()) {
+            int[] c = q.poll();
+            for (int[] d : dirs) {
+                int x = c[0] + d[0], y = c[1] + d[1], z = c[2] + d[2];
+                if (x < X0 || x > X1 || y < Y0 || y > Y1 || z < Z0 || z > Z1) continue;
+                int i = ((y - Y0) * D + (z - Z0)) * W + (x - X0);
+                if (out[i] || !s.isAirOrVoid(x, y, z)) continue;
+                out[i] = true;
+                q.add(new int[]{x, y, z});
+            }
+        }
+        for (int y = Y0; y <= Y1; y++) for (int z = fz + h[1] + 1; z < fz + h[3]; z++) for (int x = fx + h[0] + 1; x < fx + h[2]; x++)
+            if (!out[((y - Y0) * D + (z - Z0)) * W + (x - X0)] && s.isAirOrVoid(x, y, z)) s.set(x, y, z, Structure.VOID);
         for (int x = h[0] + 1; x < h[2]; x++)
             for (int z = h[1] + 1; z < h[3]; z++)
                 for (int y = ceilY + 1; y < s.sy; y++) {
@@ -756,6 +853,10 @@ public final class DojoKit {
             put(x, y + 2, z0, b("L"));
         }
         fill(a + 2, y + 1, z0, b2 - 2, y + 1, z0, "minecraft:chain[axis=x,waterlogged=false]");
+        // 2026-12-13: two lights flush in the floor behind the rope (the unbuilt room's front half was unlit, light 0);
+        // the room's own floor replaces them when it is bought
+        put(a + 4, y - 1, z0 + 4, "minecraft:ochre_froglight[axis=y]");
+        put(b2 - 4, y - 1, z0 + 4, "minecraft:ochre_froglight[axis=y]");
     }
 
     String shoji(int along, int y) {
@@ -1932,6 +2033,7 @@ public final class DojoKit {
                 dir.mkdirs();
                 DojoKit base = built(halls, L, bare(style, t));
                 any = base;
+                darkLint(base.s, key + "/base", lint);
                 base.s.save(new File(dir, "base.nbt"), true);
                 int n = 0;
                 State prev = bare(style, t);
@@ -1956,7 +2058,9 @@ public final class DojoKit {
                 State full = bare(style, t);
                 full.arenas = L.rings.size();
                 for (String part : State.PARTS) full.lv.put(part, t);
-                ImageIO.write(built(halls, L, full).planTexture(), "png", new File(texDir, "plan_" + key + "_full.png"));
+                DojoKit fullK = built(halls, L, full);
+                darkLint(fullK.s, key + " every part at " + t, lint);
+                ImageIO.write(fullK.planTexture(), "png", new File(texDir, "plan_" + key + "_full.png"));
                 System.out.println("export " + key + ": base + " + n + " pieces, plans");
             }
         // close-ups: each part at each level (the hall at that tier), and each part's empty space per tier
@@ -1991,7 +2095,7 @@ public final class DojoKit {
             for (String f : lint) System.out.println("LINT FAIL " + f);
             throw new IllegalStateException(lint.size() + " export lint failure(s)");
         }
-        System.out.println("export lint: every piece inside its boxes, plinth spots clear, the landing point clear");
+        System.out.println("export lint: every piece inside its boxes, plinth spots clear, the landing point clear, every inside floor lit");
         Files.writeString(indexFile.toPath(), any.indexJson(pieces.toString(), full.extrasJson()));
         System.out.println("export: " + pics + " close-ups, index " + indexFile);
     }
@@ -2024,6 +2128,20 @@ public final class DojoKit {
         int sx = k.fx + k.L.spawn[0], sz = k.fz + k.L.spawn[1];
         if (!k.s.isAirOrVoid(sx, k.floorY, sz) || !k.s.isAirOrVoid(sx, k.floorY + 1, sz) || !k.s.isBlock(sx, k.floorY - 1, sz))
             out.add(name + ": the Visit landing point is not clear");
+    }
+
+    /** 2026-12-13 export lint: no floor inside (BuildLint's floor rule: a standing spot under cover) at light 0, in an
+     *  empty dojo and in one with every part built (BuildLint's own DARK warning counts below 8; this is the hard floor). */
+    static void darkLint(Structure s, String name, List<String> out) throws Exception {
+        BuildLint l = new BuildLint(s, LIB);
+        int n = 0;
+        String first = null;
+        for (int y = 1; y < s.sy - 1; y++) for (int z = 0; z < s.sz; z++) for (int x = 0; x < s.sx; x++) {
+            if (!s.isAirOrVoid(x, y, z) || s.isVoid(x, y, z) || !l.floorAt(x, y, z)) continue;
+            int[] lt = l.light.lightAt(x, y, z);
+            if (lt[0] < 12 && lt[1] == 0 && lt[0] == 0) { n++; if (first == null) first = x + " " + y + " " + z; }
+        }
+        if (n > 0) out.add(name + ": " + n + " inside floor cells at light 0 (first " + first + ")");
     }
 
     static int savePiece(Structure before, Structure after, File dir, String name, String key, StringBuilder index) throws Exception {
@@ -2208,6 +2326,14 @@ public final class DojoKit {
             halls[t - 1] = Structure.load(new File(hallFiles[t - 1]));
             DetailKit.weather(halls[t - 1], 0.25, 68 + t);
         }
+        for (int i = 3; i < a.length - 1; i++)
+            if (a[i].equals("-legacy")) {
+                String[] lf = a[i + 1].split(",");
+                LEGACY = new Structure[lf.length];
+                for (int j = 0; j < lf.length; j++) LEGACY[j] = Structure.load(new File(lf[j]));
+                a = java.util.stream.Stream.concat(java.util.Arrays.stream(a, 0, i), java.util.Arrays.stream(a, i + 2, a.length)).toArray(String[]::new);
+                break;
+            }
         frame(halls, L.margin);
         if (a[0].equals("export")) {
             if (a.length < 6) { System.out.println("export needs <structures dir> <textures dir> <index.json>"); System.exit(2); }

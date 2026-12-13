@@ -8,16 +8,18 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * LM dojo look rework, Phase 1 mockups (2026-12-13): the pagoda hall shells the renders in docs/dojo-visuals/pagoda_*
- * are made from. PC-side only; nothing here ships, and make.sh does not call it.
+ * LM dojo look rework (2026-12-13): builds the dojo's pagoda hall shells. Phase 1 made the mockups in
+ * docs/dojo-visuals/pagoda_* with it (as PagodaMock); from Phase 2 make.sh builds tools/dojo/hall_t&lt;n&gt;.json with it,
+ * and DojoKit dresses and exports those shells. It is PC-side (only the .nbt it makes ships). It lives in the project,
+ * not in mod-toolkit, because the toolkit folder is not under version control.
  *
- *   PagodaMock build &lt;recipe.json&gt; &lt;out.nbt&gt; [-preview out.png]
- *   PagodaMock corner &lt;hall_t1.nbt,hall_t2.nbt,hall_t3.nbt&gt; &lt;layout recipe.json&gt; &lt;style&gt; &lt;tier&gt; &lt;out.png&gt;
+ *   PagodaKit build &lt;recipe.json&gt; &lt;out.nbt&gt; [-preview out.png]
+ *   PagodaKit corner &lt;hall_t1.nbt,hall_t2.nbt,hall_t3.nbt&gt; &lt;layout recipe.json&gt; &lt;style&gt; &lt;tier&gt; &lt;out.png&gt;
  *       a close look at the hall's south-east eave corner of the showcase dojo DojoKit builds (the same plot as
  *       DojoKit make's pictures): upturn, hips, tile rows and a hanging lantern
  *
  * It is BuildKit's own build (same steps, same styles, same seed), with the three things the STYLE_SPEC asks for that
- * BuildKit cannot express yet - written here as the prototype of the toolkit extension Phase 2 proposes:
+ * BuildKit cannot express:
  * <ol>
  *   <li><b>Stacked roof tiers.</b> A part with {@code "tier": n} (n &gt; 0) is a roof tier standing on the one below.
  *       BuildKit merges every roof into one height field (the highest surface wins), so an upper tier's eaves erased the
@@ -28,17 +30,18 @@ import java.util.TreeMap;
  *       one less per cell along the edge), finials at the top tier's ridge ends, and lanterns hanging under every tier's
  *       eaves at the corners and every {@code lanternEvery} blocks along the walls.</li>
  *   <li><b>Veranda deck</b>: the foundation terrace's walk round the hall in {@code deck} planks with a {@code rail}
- *       fence on its outer edge, open in the middle of each side and where the porch terrace meets it.</li>
+ *       fence on its outer edge, open in the middle of each side and where the porch terrace meets it; with
+ *       {@code "railSouth": false} the south edge has none (the engawa: the rooms open onto the gravel court).</li>
  * </ol>
  */
-public final class PagodaMock {
-    private PagodaMock() {}
+public final class PagodaKit {
+    private PagodaKit() {}
 
     public static void main(String[] a) throws Exception {
         if (a.length >= 6 && a[0].equals("corner")) { corner(a); return; }
         if (a.length >= 3 && a[0].equals("find")) { find(a[1], a[2]); return; }
         if (a.length < 3 || !a[0].equals("build")) {
-            System.out.println("usage: PagodaMock build <recipe.json> <out.nbt> [-preview out.png]");
+            System.out.println("usage: PagodaKit build <recipe.json> <out.nbt> [-preview out.png]");
             return;
         }
         String preview = null;
@@ -127,7 +130,12 @@ public final class PagodaMock {
             if (upturn > 0) for (BuildPart p : group) upturn(k, p, upturn);
             k.rasterRoofs();
             k.gableFill();
-            for (BuildPart p : group) ridgeCells(k, p, ridge);
+            for (BuildPart p : group) ridgeCells(k, p, ridge, upturn);
+            int tierNow = group.get(0).inum("tier", 0);
+            // a hip in the ridge material stops one cell short of a higher tier's eaves (it ran on under them and
+            // ended in a chunky light block below the upper eave corner)
+            ridge.removeIf(c -> c.length == 3 && above(k, tierNow, c[0], c[2]));
+            for (int i = 0; i < ridge.size(); i++) if (ridge.get(i).length == 3) ridge.set(i, new int[]{ridge.get(i)[0], ridge.get(i)[1], ridge.get(i)[2], tierNow});
         }
         for (BuildPart p : k.parts) { k.gableWindows(p); k.finial(p); }
         for (BuildPart p : k.parts) { k.dressWindows(p); k.dressDoor(p); k.vigas(p); }
@@ -154,6 +162,16 @@ public final class PagodaMock {
         return new int[]{p.x0() + in - e, p.z0() + in - e, p.x1() - in + e, p.z1() - in + e};
     }
 
+    /** True when (x, z) is under a higher tier or its eaves, or next to them. */
+    static boolean above(BuildKit k, int tier, int x, int z) {
+        for (BuildPart p : k.parts)
+            if (p.inum("tier", 0) > tier) {
+                int m = p.eaves + 1;
+                if (x >= p.x0() - m && x <= p.x1() + m && z >= p.z0() - m && z <= p.z1() + m) return true;
+            }
+        return false;
+    }
+
     /** Stronger upturned corners: {@code n} half blocks at each eave corner, one less per cell along the edges. */
     static void upturn(BuildKit k, BuildPart p, int n) {
         int[] r = hipRect(p);
@@ -171,7 +189,7 @@ public final class PagodaMock {
     }
 
     /** The top roof cell of every ridge and hip column of a part's hip roof (after it is rasterised). */
-    static void ridgeCells(BuildKit k, BuildPart p, List<int[]> out) {
+    static void ridgeCells(BuildKit k, BuildPart p, List<int[]> out, int upturn) {
         int[] r = hipRect(p);
         if (r == null) return;
         boolean alongX = (r[2] - r[0]) >= (r[3] - r[1]);
@@ -180,7 +198,9 @@ public final class PagodaMock {
             int c = z * k.SX + x;
             if (c < 0 || c >= k.rTop2.length || k.rTop2[c] <= 0 || k.rPart[c] != p.idx) continue;
             int dx = Math.min(x - r[0], r[2] - x), dz = Math.min(z - r[1], r[3] - z);
-            boolean hip = dx == dz && dx > 0;
+            // the hip starts past the upturned corner cells (there the lift makes a step, and a light block there read
+            // as a chunky cube under the eave corner)
+            boolean hip = dx == dz && dx > (p.flare ? upturn : 0);
             boolean top = alongX ? (dz >= maxD && dx >= dz) : (dx >= maxD && dz >= dx);
             if (!hip && !top) continue;
             int t2 = k.rTop2[c], y = (t2 & 1) == 1 ? t2 / 2 : t2 / 2 - 1;
@@ -269,9 +289,11 @@ public final class PagodaMock {
         if (rail == null) return;
         int y = main.y0 + main.height + 1, gap = (int) num(pg, "railGap", 3);
         int mx = (main.x0() + main.x1()) / 2, mz = (main.z0() + main.z1()) / 2;
+        boolean south = !pg.containsKey("railSouth") || truthy(pg.get("railSouth"));
         for (int z = main.z0(); z <= main.z1(); z++) for (int x = main.x0(); x <= main.x1(); x++) {
             boolean edge = x == main.x0() || x == main.x1() || z == main.z0() || z == main.z1();
             if (!edge || !k.free(x, y, z)) continue;
+            if (!south && z == main.z1()) continue;
             boolean onX = z == main.z0() || z == main.z1();
             if (onX ? Math.abs(x - mx) <= gap : Math.abs(z - mz) <= gap) continue;
             if (porch != null && z == main.z1() && x >= porch.x0() - 1 && x <= porch.x1() + 1) continue;

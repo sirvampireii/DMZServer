@@ -1,9 +1,8 @@
 # Dojo hall look: tiered pagoda roofs (style spec)
 
-Phase 1 of the dojo look rework (2026-12-13). This spec is the fixed target that Phase 2 builds against. **Nothing here
-ships yet.** The renders below are mockups built from real structure data by
-`tools/dmz-adaptive-difficulty/tools/dojo/pagoda/make_pagoda.sh`. The shipped hall recipes, structures, index and
-`make.sh` are unchanged.
+Phase 1 of the dojo look rework (2026-12-13). This spec is the fixed target that Phase 2 builds against. The renders
+below are the Phase 1 mockups, built from real structure data (by `make_pagoda.sh` and `InteriorMock`, both retired
+in Phase 2; see commit 94319eed). **Phase 2 ships this design:** see "Phase 2: how the design was ported" at the end.
 
 - Reference: [reference_pagoda_20261213.png](reference_pagoda_20261213.png), the owner's image.
 - Scope: the shell only. Rings, balcony, south-wing rooms, garden levels, porch, doors, landing points and every room
@@ -306,7 +305,7 @@ The masterwork set is hall tier 3 with every room at L3. The basic set is hall t
 
 - **Bed function:** nothing in LM uses the quarters bed. There is no respawn, spawn-point or sleep code in `src/main/java`, and the dojo dimension sets `"bed_works": false` (`data/legacymechanics/dimension_type/dojo.json`). The futon replaces the bed with no function lost, and it removes one block entity.
 - **Furnishing in boxes masters commonly build in:**
-  - **Garden boxes:** the engawa court, step stones, tsukubai and eave chochin are in the garden boxes, where masters do build. A garden rebuild already resets those boxes today.
+  - **Garden boxes (corrected in Phase 2):** the engawa court, step stones, tsukubai and eave chochin are **not** in the garden boxes. They sit on the foundation's strip south of the deck, which belongs to the hall, so Phase 2 builds them into the base of every dojo. Only a whole-plot rebuild rewrites them.
   - **Hall base:** the hall base gains the tokonoma (west wall strip), the name board (east wall strip), the lights hung under the balcony and gallery, the corridor lights and the unbought-ring floor lights. A whole-plot rebuild rewrites them.
   - **Room boxes:** all room furnishing stays inside the room boxes.
 - **Rebuild warning / deferral (proposal for the mod side):**
@@ -317,4 +316,63 @@ The masterwork set is hall tier 3 with every room at L3. The basic set is hall t
     3. Any purchase that would place pieces while the look is pending shows the same whole-plot warning, because new pieces can't be placed on the old hall.
     4. Optional grace period: after N days (the owner picks, say 14) the rebuild runs on the next ensureBuilt, with a login reminder 3 days before.
   - **Cheap safety net:** before a look rebuild, save the plot to a structure file (StructureTemplate of the plot box) that staff can restore from.
-- **Determinism:** two full InteriorMock runs gave byte-identical plots (`new_ki_t3.nbt`, `new_ki_t1.nbt`) and identical renders (all 26 mockup pictures).
+- **Determinism (Phase 1):** two full InteriorMock runs gave byte-identical plots (`new_ki_t3.nbt`, `new_ki_t1.nbt`) and identical renders (all 26 mockup pictures).
+
+---
+
+# Phase 2: how the design was ported (2026-12-13)
+
+What ships is generated, not hand-placed: `make.sh` builds the shells with **PagodaKit** (`tools/fx/PagodaKit.java`,
+PagodaMock promoted) from `tools/dojo/hall_t1..3.json`. The recipes now carry the tier parts and the `"pagoda"`
+block, and basic has three roofs. DojoKit furnishes the rooms with **DojoRooms** (`tools/fx/DojoRooms.java`,
+InteriorMock's `Rooms` moved over) and exports the 375 pieces. The mockup tools are retired; git keeps them at
+94319eed.
+
+## Where the shipped dojo differs from the mockups, and why
+
+LM places the base (every part at 0), then one piece per part. Each part's furnishing must therefore depend only on
+its own level, or the game would differ from the pictures. `DojoVerify` proves that base plus pieces equals the
+whole build, cell for cell, at every state the rig builds. Keeping that true moved a few things:
+
+- **The engawa** (gravel court, boulders, step stones, tsukubai, eave lanterns) is base, in every dojo from the start.
+  Its strip is the foundation's, so it cannot be a garden piece. The step stones stand at all four rooms, bought or
+  not.
+- **The deck's south rail** is left off by the shell (`"railSouth": false`) instead of being removed by the garden.
+  The rail's last post on each side wall still stands at the deck's south corners (4 cells the mockup didn't have).
+- **The spruce walkway round a ring** is base, round all six ring spots. Its outer row is 11 from the ring's centre,
+  past the ring's own box (10). An unbought spot shows the walkway and its five floor lights.
+- **The lanterns under the balcony's front** come with the balcony (in the mockup the hall placed them).
+- **The meditation altar at levels 1-2:** the scroll hangs in a shallow alcove (the middle shoji bay set one block
+  back), in the cell where the level-3 tokonoma's scroll hangs. One cell then shows the altar scroll at every level,
+  which is what the rig's check needs.
+- **Unbuilt rooms** get two floor lights behind the rope (their front half was at light 0).
+- **Garden canopies:** air that a tree crown closes in on every side becomes that crown's leaves. This was the
+  masterwork garden's 22-cell sealed-room error, and about 200 cells in all, none visible.
+- **The roof tiers' wall bands** and the hall's attic are structure void. Placement leaves them alone, and nothing
+  counts them as rooms.
+- **Hip ridges** start past the upturned corner cells, which fixes the Phase 1 blemish (the light block under each
+  eave corner). They also stop short of a higher tier's eaves.
+
+## Kept interfaces
+
+- The plot is 119 x 58 x 113: DojoKit pins the height (`PLOT_H`), and refuses shells too tall for it.
+- Floor 3 and ceiling 18 are unchanged, and so are the ring anchors, room boxes, upper boxes, doors, landing points,
+  plinths and plaques.
+- No new entities. The block entities per room are as in the table above (at most 2 more in any room).
+- **Legacy shells:** LM lays a new hall shape's base over the old build without clearing it. The bases therefore
+  also clear every cell the earlier shells filled (hall versions 2 and 4, in `tools/dojo/legacy/`), so no part of
+  today's steeper roofs is left floating over the pagoda.
+- **The rig's checks:** the index's checks keep their ids. Where the new furnishing replaced the piece a check
+  pointed at, `DojoRooms.remark` moves the spot to the piece that now shows the same thing. Eight checks changed
+  their block kind:
+  - quarters_nook: slab (the tea desk)
+  - training_mat2: spruce_planks (the stepped tansu)
+  - x11_training_rack: rod (a staff)
+  - x11_quarters_tea: pressure_plate (the tray)
+  - x11_quarters_shelf: stripped_spruce (the tansu)
+  - x11_quarters_rack: fence (the kimono rack)
+  - x11_balcony_plant: stairs (the bench)
+  - x11_balcony_scroll: now from refined, since basic has no scroll
+
+  Their "what" text says so.
+
