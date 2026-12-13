@@ -7373,6 +7373,10 @@ def main() -> int:
           _cs.count("CharacterServicesStore.get().save();") >= 3
           and "CharacterServicesStore.get().saveIfNeeded(System.currentTimeMillis())" in ev15
           and "character services save at stop" in ev15)
+    _living = _after(read(SRC / "progression/end/EndDragonIndex.java"), "static List<EnderDragon> living(ServerLevel end) {").split("\n    }\n", 1)[0]
+    _leave = _after(read(SRC / "progression/end/EndDragonIndex.java"), "private static void onLeave(EntityLeaveLevelEvent event) {").split("\n    }\n", 1)[0]
+    check("4.8.15 fix 12: index reports only dragons the level lookup lists; leave drops only real removals",
+          "end.m_8791_(d.m_20148_()) == d" in _living and "dragon.m_213877_()" in _leave)
     h15_war = read(SRC / "dojo/DojoWar.java")
     h15_cat = read(SRC / "dojo/DojoCatalog.java")
     h15_svc = read(SRC / "dojo/DojoService.java")
