@@ -3,6 +3,7 @@ package com.dbzlegacy.uiprobe;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoLayout;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoPlacer;
+import com.dbzlegacy.adaptivedifficulty.dojo.DojoLook;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoService;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoState;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoStore;
@@ -279,6 +280,12 @@ public final class V485Design {
             build(server, d);
             String sig = DojoState.of(d).signature();
             d.builtSignature = sig.substring(0, sig.lastIndexOf("|h=")) + "|h=2";
+            // 4.8.16: an older hall shape waits for its master (DojoLook); a build check alone rebuilds nothing.
+            d.lookHall = 0;
+            DojoWorld.ensureBuilt(server, d);
+            boolean waited = !DojoPlacer.busy(d.masterUuid) && DojoLook.pending(d);
+            note.accept("V485 DESIGN ... it waits for its master's confirm (4.8.16 new-look gate): " + pf(waited));
+            d.lookHall = l.hallVersion;   // what DojoLook.confirm stores
             DojoWorld.ensureBuilt(server, d);
             boolean busy = DojoPlacer.busy(d.masterUuid);
             DojoPlacer.finishNow();
