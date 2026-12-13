@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
- * Chamber foes pay a fraction of DMZ's kill TP (4.8.13, {@link ChamberKillTp}).
+ * Chamber foes (4.8.13) and Royal Proving foes (4.8.14) pay a fraction of DMZ's kill TP ({@link ChamberKillTp}).
  *
  * <p>Bytecode (DMZ 2.2.1.2): {@code onEntityDeath} only resolves the killer; the TP is computed and deposited in its
  * lambda {@code lambda$onEntityDeath$5(LivingDeathEvent, StatsData)}, whose one {@code addBoostedTrainingPoints} call

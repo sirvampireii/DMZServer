@@ -321,6 +321,9 @@ public final class UiProbe {
         } else if ("v4813chamber".equals(set)) {
             // 4.8.13 B: chamber kill TP (earner, party, fusion), Popo's 200% limit, his real menu on the client.
             V4813Chamber.run(player, this::note);
+        } else if ("v4814".equals(set)) {
+            // 4.8.14: Royal Proving kill TP (earner, party, fusion), apart from the chamber key, reload.
+            V4814Proving.run(player, this::note);
         } else if ("v4810".equals(set)) {
             // 4.8.10: mastery boosts on Living World meditation (needs dmzlivingworldrenewed and DMZ Revamp on the rig).
             V4810Meditation.run(player, this::note);
@@ -852,6 +855,8 @@ public final class UiProbe {
         V4813ResetSaga.run(player, this::note);
         // 4.8.13 B: chamber kill TP and Popo's limits (also -Duiprobe.only=v4813chamber).
         V4813Chamber.run(player, this::note);
+        // 4.8.14: Royal Proving kill TP (also -Duiprobe.only=v4814).
+        V4814Proving.run(player, this::note);
         // 4.8.8 A: practice spars (also -Duiprobe.only=v488practice or v488); after the V487 bouts.
         pendingV488Practice = () -> V488Practice.run(player, this::note, this::keepAll);
         // 4.8.9: the shadow can't die and only fights its player (also -Duiprobe.only=v489practice or v489).

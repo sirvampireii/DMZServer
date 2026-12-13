@@ -254,6 +254,12 @@ public final class DifficultyConfig {
      */
     public double chamberKillTpMultiplier = 0.005;
     /**
+     * Share of Dragon Mine Z's own kill TP that Royal Proving foes pay on Planet Vegeta (0.0-1.0, default 0.005;
+     * 4.8.14), the Great Ape of the moon bout included. Same rules as {@link #chamberKillTpMultiplier} and tuned
+     * separately from it. Ultra's own payout for each rank is not touched.
+     */
+    public double provingKillTpMultiplier = 0.005;
+    /**
      * Highest enemy power (percent) for Mr. Popo's Time Chamber waves (default 200; 4.8.13). His menu offers the steps
      * up to it and a start above it runs at the highest of them. Whis's chamber keeps every step.
      */
@@ -1788,6 +1794,8 @@ public final class DifficultyConfig {
                 ? Math.max(0.0, Math.min(1.0, cfg.chamberWaveTpMultiplier)) : 0.025;
         cfg.chamberKillTpMultiplier = Double.isFinite(cfg.chamberKillTpMultiplier)
                 ? Math.max(0.0, Math.min(1.0, cfg.chamberKillTpMultiplier)) : 0.005;
+        cfg.provingKillTpMultiplier = Double.isFinite(cfg.provingKillTpMultiplier)
+                ? Math.max(0.0, Math.min(1.0, cfg.provingKillTpMultiplier)) : 0.005;
         cfg.popoWaveMaxPowerPct = Math.max(25, Math.min(400, cfg.popoWaveMaxPowerPct));
         cfg.lmTipNewPlayerIntervalSeconds = Math.max(45, Math.min(3600, cfg.lmTipNewPlayerIntervalSeconds));
         cfg.lmTipLoginDelaySeconds = Math.max(15, Math.min(600, cfg.lmTipLoginDelaySeconds));

@@ -7159,10 +7159,10 @@ def main() -> int:
           and "ChamberKillTp.deposit(event.getEntity(), finalTp)" in f13_kmix
           and "if (deposit > 0.0 || deposit == finalTp) {" in f13_kmix and "setCanceled" not in f13_kmix
           and '"ChamberKillTpMixin"' in read(f13_res / "legacymechanics.mixins.json"))
-    check("F2: only the two Ultra tags scale, by floor; a multiplier of 1 or more is vanilla",
+    check("F2: the chamber tags scale by their key, by floor; a multiplier of 1 or more is vanilla",
           'WAVE_FOE = "dmzultra_chamber_enemy"' in f13_kill and 'AUDIENCE_FOE = "dmzultra_audience_foe"' in f13_kill
-          and "if (mult >= 1.0 || finalTp <= 0.0 || !chamberFoe(victim)) {" in f13_kill
-          and "Math.floor(finalTp * mult + EPSILON)" in f13_kill)
+          and "if (chamberFoe(victim)) {\n            mult = multiplier();" in f13_kill.replace("\r\n", "\n")
+          and "if (mult >= 1.0) {" in f13_kill and "Math.floor(finalTp * mult + EPSILON)" in f13_kill)
     check("F3: config chamberKillTpMultiplier 0.005 (0-1) and popoWaveMaxPowerPct 200 (25-400), registered, explained",
           "public double chamberKillTpMultiplier = 0.005;" in f13_cfg and "public int popoWaveMaxPowerPct = 200;" in f13_cfg
           and "Math.max(0.0, Math.min(1.0, cfg.chamberKillTpMultiplier)) : 0.005;" in f13_cfg
@@ -7189,6 +7189,27 @@ def main() -> int:
     check("F: probe V4813Chamber (kills, reload, starts, the real menus; set v4813chamber and the full run)",
           all(k in f13_probe for k in ('"KILL"', '"RELOAD"', '"POPO"', '"WHIS"', '"MENU"'))
           and '"v4813chamber".equals(set)' in f13_ui and f13_ui.count("V4813Chamber.run(player, this::note);") >= 2)
+
+    print("\n--- § lm 4.8.14: Royal Proving kill TP ---")
+    g14_kill = read(SRC / "progression/ChamberKillTp.java").replace("\r\n", "\n")
+    g14_cfg = read(SRC / "config/DifficultyConfig.java")
+    g14_probe = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/V4814Proving.java")
+    g14_ui = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("manifest lm-4814-proving-kill-tp row", "| lm-4814-proving-kill-tp | 4.8.14." in manifest)
+    check("G1: the Proving tag scales by its own key in the 4.8.13 deposit; a chamber tag wins, one multiplier only",
+          'PROVING_FOE = "dmzultra_vegeta_proving_foe"' in g14_kill
+          and "if (chamberFoe(victim)) {\n            mult = multiplier();\n        } else if (provingFoe(victim)) {\n"
+              "            mult = provingMultiplier();\n        } else {\n            return finalTp;\n        }" in g14_kill
+          and "DifficultyConfig.get().provingKillTpMultiplier" in g14_kill)
+    check("G2: config provingKillTpMultiplier 0.005 (0-1), registered, explained",
+          "public double provingKillTpMultiplier = 0.005;" in g14_cfg
+          and "Math.max(0.0, Math.min(1.0, cfg.provingKillTpMultiplier)) : 0.005;" in g14_cfg
+          and '"provingKillTpMultiplier"' in f13_reg and "provingKillTpMultiplier=" in f13_help)
+    check("G: changelog 4.8.14 carries 4814-proving-kill-tp",
+          "4814-proving-kill-tp" in a87_ids.get("4.8.14", set()))
+    check("G: probe V4814Proving (kills, keys apart, both tags, reload; set v4814 and the full run)",
+          all(k in g14_probe for k in ('"KILL"', '"KEYS"', '"BOTH"', '"RELOAD"'))
+          and '"v4814".equals(set)' in g14_ui and g14_ui.count("V4814Proving.run(player, this::note);") >= 2)
 
     print("\n--- § vipers call ---")
     vc_mix = read(SRC / "mixin/simplymore/VipersCallUnendingVenomMixin.java")
