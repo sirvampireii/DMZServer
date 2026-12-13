@@ -18,8 +18,9 @@ import net.minecraftforge.eventbus.api.EventPriority;
  * target-change or per-tick path has to walk every End entity.
  *
  * <p>Invalidation: a dragon enters on {@link EntityJoinLevelEvent} (fresh summon and chunk load alike) and leaves
- * on {@link EntityLeaveLevelEvent} (death removal, despawn/discard, chunk unload, dimension change). Reads also drop
- * anything removed or dead, so a missed leave can never report a dragon that is gone. The index belongs to one End
+ * on {@link EntityLeaveLevelEvent} when it is really removed (death removal, despawn/discard, chunk unload, dimension
+ * change). Reads drop anything removed and report only living dragons visible to the level's entity lookup (the set
+ * the old full scan returned), so a missed leave can never report a dragon that is gone. The index belongs to one End
  * level instance: a new End level (restart, reload) or {@link LevelEvent.Unload} of the End clears it and the next
  * read primes it with a single full scan. A slow reconcile (one full scan per {@link #RECONCILE_MS}) catches a join
  * a hybrid server might not have posted; it never runs on the hurt or target-change path.
@@ -62,7 +63,10 @@ public final class EndDragonIndex {
 
     private static void onLeave(EntityLeaveLevelEvent event) {
         try {
-            if (event.getEntity() instanceof EnderDragon dragon) {
+            // Leave also fires when a loaded chunk merely stops being tracked (demoted, not removed). Only a real
+            // removal (death, discard, unload to disk, dimension change) drops it; a hidden dragon stays indexed and
+            // the visibility filter in living() leaves it out until its chunk is tracked again.
+            if (event.getEntity() instanceof EnderDragon dragon && dragon.m_213877_()) {
                 DRAGONS.remove(dragon);
             }
         } catch (Throwable ignored) {
@@ -140,7 +144,11 @@ public final class EndDragonIndex {
             return out;
         }
         for (EnderDragon d : DRAGONS) {
-            if (d != null && d.m_6084_() && !d.m_213877_() && d.m_9236_() == end) {
+            // Same set the old getAllEntities() walk saw: alive, in this End, and visible to the level's entity
+            // lookup (getEntity(uuid) reads that same visible storage, O(1)). A dragon joined into a chunk that is
+            // not tracked yet is not reported until it is, exactly as before.
+            if (d != null && d.m_6084_() && !d.m_213877_() && d.m_9236_() == end
+                    && end.m_8791_(d.m_20148_()) == d) {
                 out.add(d);
             }
         }
@@ -149,6 +157,7 @@ public final class EndDragonIndex {
 
     /** Tracked dragon count (probe / telemetry). */
     public static int trackedCount() {
+        DRAGONS.removeIf(d -> d == null || d.m_213877_());
         return DRAGONS.size();
     }
 }
