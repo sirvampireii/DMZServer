@@ -2,13 +2,12 @@ package com.dbzlegacy.adaptivedifficulty.dojo;
 
 import com.dbzlegacy.adaptivedifficulty.AdaptiveDifficultyMod;
 import com.dbzlegacy.adaptivedifficulty.config.ConfigPaths;
+import com.dbzlegacy.adaptivedifficulty.data.StoreFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,6 +35,7 @@ public final class DojoStore {
     /** Next free war ring index. */
     public int nextRing;
     private final AtomicBoolean dirty = new AtomicBoolean();
+    private final StoreFiles.Guard guard = new StoreFiles.Guard("Dojo data (dojos.json)");
 
     private DojoStore() {}
 
@@ -263,7 +263,62 @@ public final class DojoStore {
         int nextRing;
     }
 
-    public synchronized void load() {
+    /**
+     * 4.8.15: parse first, swap in only on success. An unreadable file is moved aside with a timestamp (never
+     * overwritten), the dojo data in memory is kept, and staff reload reports the failure. Returns whether the
+     * file was read (a missing file counts as read: a new server has no dojos yet).
+     */
+    public synchronized boolean load() {
+        Path file = path();
+        if (!Files.isRegularFile(file)) {
+            clearAll();
+            guard.loaded();
+            dirty.set(false);
+            return true;
+        }
+        Persist p;
+        try (Reader reader = Files.newBufferedReader(file)) {
+            p = StoreFiles.requireParsed(GSON.fromJson(reader, Persist.class), file);
+            if (p.dojos != null) {
+                for (Dojo d : p.dojos.values()) {
+                    if (d == null) {
+                        throw new java.io.IOException("a dojo entry is empty");
+                    }
+                    normalize(d);
+                }
+            }
+        } catch (Throwable e) {
+            if (guard.failed(file, e)) {
+                dirty.set(true); // the good data still in memory is written back to the (now free) path
+            } else {
+                dirty.set(false);
+            }
+            return false;
+        }
+        clearAll();
+        if (p.dojos != null) {
+            dojos.putAll(p.dojos);
+        }
+        if (p.players != null) {
+            players.putAll(p.players);
+        }
+        if (p.wars != null) {
+            wars.addAll(p.wars);
+        }
+        if (p.escrow != null) {
+            escrow.putAll(p.escrow);
+        }
+        if (p.returns != null) {
+            returns.putAll(p.returns);
+        }
+        nextPlot = p.nextPlot;
+        nextRing = p.nextRing;
+        guard.loaded();
+        dirty.set(false);
+        return true;
+    }
+
+    private void clearAll() {
         dojos.clear();
         players.clear();
         wars.clear();
@@ -271,40 +326,21 @@ public final class DojoStore {
         returns.clear();
         nextPlot = 0;
         nextRing = 0;
-        Path file = path();
-        if (!Files.isRegularFile(file)) {
-            dirty.set(false);
-            return;
-        }
-        try (Reader reader = Files.newBufferedReader(file)) {
-            Persist p = GSON.fromJson(reader, Persist.class);
-            if (p != null) {
-                if (p.dojos != null) {
-                    dojos.putAll(p.dojos);
-                }
-                if (p.players != null) {
-                    players.putAll(p.players);
-                }
-                if (p.wars != null) {
-                    wars.addAll(p.wars);
-                }
-                if (p.escrow != null) {
-                    escrow.putAll(p.escrow);
-                }
-                if (p.returns != null) {
-                    returns.putAll(p.returns);
-                }
-                nextPlot = p.nextPlot;
-                nextRing = p.nextRing;
-            }
-            for (Dojo d : dojos.values()) {
-                normalize(d);
-            }
-        } catch (Exception e) {
-            AdaptiveDifficultyMod.LOGGER.error("[{}] dojos.json could not be read: {}", AdaptiveDifficultyMod.MOD_ID,
-                    e.toString());
-        }
-        dirty.set(false);
+    }
+
+    /** 4.8.15: the last load could not read dojos.json (see {@link #loadProblem()}). */
+    public boolean lastLoadFailed() {
+        return guard.lastLoadFailed();
+    }
+
+    /** Why the last load failed, or "" after a good load. */
+    public String loadProblem() {
+        return guard.problem();
+    }
+
+    /** Where the unreadable dojos.json was moved, or null. */
+    public Path quarantinedFile() {
+        return guard.quarantined();
     }
 
     static void normalize(Dojo d) {
@@ -355,8 +391,10 @@ public final class DojoStore {
 
     public synchronized void save() {
         Path file = path();
+        if (!guard.maySave(dirty.get())) {
+            return;
+        }
         try {
-            Files.createDirectories(file.getParent());
             Persist p = new Persist();
             p.dojos = new LinkedHashMap<>(dojos);
             p.players = new LinkedHashMap<>(players);
@@ -365,12 +403,9 @@ public final class DojoStore {
             p.returns = new LinkedHashMap<>(returns);
             p.nextPlot = nextPlot;
             p.nextRing = nextRing;
-            Path tmp = file.resolveSibling("dojos.json.tmp");
-            try (Writer w = Files.newBufferedWriter(tmp)) {
-                GSON.toJson(p, w);
-            }
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            StoreFiles.writeAtomic(file, w -> GSON.toJson(p, w));
             dirty.set(false);
+            guard.saved();
         } catch (Exception e) {
             AdaptiveDifficultyMod.LOGGER.error("[{}] dojos.json could not be saved: {}", AdaptiveDifficultyMod.MOD_ID,
                     e.toString());

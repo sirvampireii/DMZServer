@@ -2,10 +2,10 @@ package com.dbzlegacy.adaptivedifficulty.rival;
 
 import com.dbzlegacy.adaptivedifficulty.AdaptiveDifficultyMod;
 import com.dbzlegacy.adaptivedifficulty.config.ConfigPaths;
+import com.dbzlegacy.adaptivedifficulty.data.StoreFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -35,6 +35,7 @@ public final class RivalStore {
     /** 4.8.3: final standings of each rival season staff ended ({@link #advanceSeason}), oldest first. */
     public final List<SeasonArchive> seasonArchive = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final AtomicBoolean dirty = new AtomicBoolean(false);
+    private final StoreFiles.Guard guard = new StoreFiles.Guard("Rival data (rivalry-v4.json)");
     private long lastSaveAt;
 
     public static RivalStore get() {
@@ -55,7 +56,11 @@ public final class RivalStore {
         return dirty.get();
     }
 
-    public synchronized void load() {
+    /**
+     * 4.8.15: parse first and swap in only on success; an unreadable rivalry file is moved aside with a
+     * timestamp (never overwritten) and the data in memory is kept. Returns whether the file was read.
+     */
+    public synchronized boolean load() {
         Path file = path();
         try {
             if (!Files.isRegularFile(file)) {
@@ -63,12 +68,19 @@ public final class RivalStore {
                 declareRequests.clear();
                 challengeRequests.clear();
                 seasonArchive.clear();
+                guard.loaded();
                 dirty.set(false);
                 RivalChallengeManager.get().replaceRequestsFromStore(challengeRequests);
-                return;
+                return true;
             }
+            Persist blob;
             try (Reader reader = Files.newBufferedReader(file)) {
-                Persist blob = GSON.fromJson(reader, Persist.class);
+                blob = StoreFiles.requireParsed(GSON.fromJson(reader, Persist.class), file);
+            } catch (Throwable parse) {
+                dirty.set(guard.failed(file, parse));
+                return false;
+            }
+            {
                 players.clear();
                 declareRequests.clear();
                 challengeRequests.clear();
@@ -103,34 +115,41 @@ public final class RivalStore {
                         challengeRequests.putAll(blob.challengeRequests);
                     }
                 }
+                guard.loaded();
                 dirty.set(false);
                 RivalChallengeManager.get().replaceRequestsFromStore(challengeRequests);
                 AdaptiveDifficultyMod.LOGGER.info(
                         "[{}] RivalStore loaded {} players from {}",
                         AdaptiveDifficultyMod.MOD_ID, players.size(), file);
+                return true;
             }
         } catch (Throwable t) {
-            AdaptiveDifficultyMod.LOGGER.warn(
+            AdaptiveDifficultyMod.LOGGER.error(
                     "[{}] RivalStore load failed: {}", AdaptiveDifficultyMod.MOD_ID, t.toString());
+            dirty.set(guard.failed(file, t));
+            return false;
         }
     }
 
+    /** 4.8.15: the last load could not read the rivalry file. */
+    public boolean lastLoadFailed() {
+        return guard.lastLoadFailed();
+    }
+
     public synchronized void save() {
-        if (!dirty.get() && Files.isRegularFile(path())) {
-            // still allow forced saves via callers that mark dirty
+        if (!guard.maySave(dirty.get())) {
+            return;
         }
         try {
             Path file = path();
-            Files.createDirectories(file.getParent());
             Persist blob = new Persist();
             blob.players = new ConcurrentHashMap<>(players);
             blob.declareRequests = new ConcurrentHashMap<>(declareRequests);
             blob.challengeRequests = new ConcurrentHashMap<>(challengeRequests);
             blob.seasonArchive = new ArrayList<>(seasonArchive);
-            try (Writer writer = Files.newBufferedWriter(file)) {
-                GSON.toJson(blob, writer);
-            }
+            StoreFiles.writeAtomic(file, writer -> GSON.toJson(blob, writer));
             dirty.set(false);
+            guard.saved();
             lastSaveAt = System.currentTimeMillis();
         } catch (Throwable t) {
             AdaptiveDifficultyMod.LOGGER.warn(

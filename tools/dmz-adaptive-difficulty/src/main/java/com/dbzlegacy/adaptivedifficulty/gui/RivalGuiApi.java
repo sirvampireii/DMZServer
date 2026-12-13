@@ -1163,8 +1163,12 @@ public final class RivalGuiApi {
             return UltraStyle.YELLOW + "Rival data saved.";
         }
         if (sub.startsWith("refresh") || sub.startsWith("reload")) {
-            RivalStore.get().load();
-            RivalProgression.get().load();
+            boolean rivalsOk = RivalStore.get().load();
+            boolean progressOk = RivalProgression.get().load();
+            if (!rivalsOk || !progressOk) {
+                return UltraStyle.RED + "Could not read the rival data file, so it was not reloaded. The damaged"
+                        + " file was kept aside in the LM data folder; see the server log.";
+            }
             return UltraStyle.YELLOW + "Rival data reloaded.";
         }
         if (sub.startsWith("status")) {
