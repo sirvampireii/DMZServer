@@ -729,3 +729,10 @@ unchanged.
 
 `ConfigRegistry` and `ConfigFieldHelp` re-baselined: one new config key (`provingKillTpMultiplier`) and its help
 line. No price, wallet, favor or purchase logic changed. The other 23 are unchanged.
+
+## Re-baseline (2026-12-13, 4.8.15 fix 10: prestige confirm token)
+
+`ProgressionGuiApi` and `UltraPrestigeScreens` re-baselined: the menu's Confirm prestige button carries a one-shot
+token (`do:confirm_now:<token>`, issued by `PrestigeSystem.armGuiConfirm`) and the dispatcher passes it to
+`PrestigeSystem.confirmFromGui(player, token)`. No price, wallet, favor or purchase logic changed. The other 23 are
+unchanged.

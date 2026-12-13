@@ -7,6 +7,7 @@ import com.dbzlegacy.adaptivedifficulty.progression.shop.MasteryWallet;
 import com.dbzlegacy.adaptivedifficulty.progression.shop.PrestigeCustomShop;
 import com.dbzlegacy.adaptivedifficulty.progression.shop.PrestigePointsSystem;
 import com.dbzlegacy.adaptivedifficulty.progression.shop.PrestigeShopConfig;
+import com.dbzlegacy.adaptivedifficulty.progression.shop.PrestigeSystem;
 import com.dbzlegacy.adaptivedifficulty.progression.shop.PrestigeUniverseRoleWarn;
 import com.dbzlegacy.adaptivedifficulty.util.StaffAccess;
 import java.util.ArrayList;
@@ -201,7 +202,7 @@ public final class UltraPrestigeScreens {
     }
 
     /**
-     * GUI confirm subpage - role warnings here (not chat). Confirm runs {@code do:confirm_now}.
+     * GUI confirm subpage - role warnings here (not chat). Confirm runs {@code do:confirm_now:<token>} (4.8.15).
      */
     private static void openConfirm(ServerPlayer player) {
         Map<String, String> ph = ProgressionGuiApi.prestigePlaceholders(player);
@@ -227,8 +228,9 @@ public final class UltraPrestigeScreens {
         }
         spec.buttonsAfterLines();
         if (ready) {
+            // 4.8.15 (fix 10): the button carries a one-shot token, used up by the first click.
             spec.button(
-                            "do:confirm_now",
+                            "do:confirm_now:" + PrestigeSystem.armGuiConfirm(player),
                             UltraStyle.danger("Confirm prestige"),
                             UltraStyle.STYLE_DANGER)
                     .rowGap();
