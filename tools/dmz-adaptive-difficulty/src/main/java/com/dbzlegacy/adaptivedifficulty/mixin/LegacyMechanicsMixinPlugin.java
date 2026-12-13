@@ -2,6 +2,8 @@ package com.dbzlegacy.adaptivedifficulty.mixin;
 
 import java.util.List;
 import java.util.Set;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -15,6 +17,11 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
  */
 public final class LegacyMechanicsMixinPlugin implements IMixinConfigPlugin {
 
+    private static final Logger LOG = LogManager.getLogger("LegacyMechanics/Mixins");
+
+    /** 4.8.15: server-only mixins skipped on a physical client, counted for one summary line. */
+    private static int clientSkips;
+
     @Override
     public void onLoad(String mixinPackage) {}
 
@@ -25,6 +32,38 @@ public final class LegacyMechanicsMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        boolean apply = decide(mixinClassName);
+        if (!apply) {
+            logSkip(targetClassName, mixinClassName);
+        }
+        return apply;
+    }
+
+    /**
+     * 4.8.15: a registered mixin that does not apply is never silent. On the server each skip logs a warning
+     * with the mixin and its target (a dead nemesis gate hid for months behind a quiet skip). On a physical
+     * client every server mixin is skipped by design, so those are counted into one line instead.
+     */
+    private static void logSkip(String targetClassName, String mixinClassName) {
+        try {
+            if (!dedicatedServer() && !isClientMixin(mixinClassName)) {
+                clientSkips++;
+                if (clientSkips == 1) {
+                    LOG.info("LegacyMechanics: server-only mixins are skipped on the client.");
+                }
+                return;
+            }
+            LOG.warn("LegacyMechanics: mixin {} is registered but not applied (target {} or the mod it needs is"
+                    + " missing, or it is switched off here).", mixinClassName, targetClassName);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean isClientMixin(String mixinClassName) {
+        return mixinClassName != null && mixinClassName.contains(".client.mixin.");
+    }
+
+    private static boolean decide(String mixinClassName) {
         // 4.7.61, legacymechanics.client.mixins.json: the LM client's native model preview. Physical client
         // only, and only with the mod that owns the target (DMZUltra 0.5.7 FormParts, DragonMineZ bones).
         if (mixinClassName != null && mixinClassName.endsWith(".client.mixin.FormPartsPreviewMixin")) {
@@ -72,9 +111,6 @@ public final class LegacyMechanicsMixinPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName != null && mixinClassName.endsWith("DmzRevampPrestigeCapMixin")) {
             return dmzRevampClassPresent("com/dmzrevamp/revamp/prestige/PrestigeSystem.class");
-        }
-        if (mixinClassName != null && mixinClassName.endsWith("DmzultraNemesisSpawnGateMixin")) {
-            return dedicatedServer() && dmzultraRivalPresent();
         }
         if (mixinClassName != null && (mixinClassName.endsWith("DmzultraChamberWaveTpMixin")
                 || mixinClassName.endsWith("DmzultraChamberWaveCooldownMixin")
@@ -135,23 +171,6 @@ public final class LegacyMechanicsMixinPlugin implements IMixinConfigPlugin {
         try {
             ClassLoader loader = LegacyMechanicsMixinPlugin.class.getClassLoader();
             return loader != null && loader.getResource("com/dmzultra/sense/SenseService.class") != null;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    /**
-     * dmzultra rival journal — the nemesis gate mixin targets
-     * {@code com.dmzultra.journal.Rival}. Absent on a server that does not run dmzultra.
-     * Looked up without initializing so the mixin config does not load the target early.
-     */
-    private static boolean dmzultraRivalPresent() {
-        try {
-            Class.forName(
-                    "com.dmzultra.journal.Rival",
-                    false,
-                    LegacyMechanicsMixinPlugin.class.getClassLoader());
-            return true;
         } catch (Throwable ignored) {
             return false;
         }

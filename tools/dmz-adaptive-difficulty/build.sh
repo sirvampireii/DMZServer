@@ -100,10 +100,11 @@ if [[ -z "${MELEE:-}" || ! -f "$MELEE" ]]; then
   exit 1
 fi
 echo "Using melee jar for compile: $MELEE"
-# dmzultra jar - the nemesis gate mixin targets com.dmzultra.journal.Rival by name.
+# dmzultra jar - compile input only (4.8.15: the nemesis gate mixin that needed 0.2.9's
+# com.dmzultra.journal.Rival is gone, so any 0.4.x+ jar with the slots API is enough).
 DMZULTRA="${DMZULTRA_JAR:-}"
 if [[ -z "$DMZULTRA" ]]; then
-  for candidate in /tmp/dmzultra-*.jar "$ROOT"/mods/dmzultra-*.jar; do
+  for candidate in "$ROOT"/mods/dmzultra-0.4*.jar /tmp/dmzultra-*.jar "$ROOT"/mods/dmzultra-*.jar; do
     if [[ -f "$candidate" ]]; then
       DMZULTRA="$candidate"
       break
@@ -111,18 +112,10 @@ if [[ -z "$DMZULTRA" ]]; then
   done
 fi
 if [[ ! -f "$DMZULTRA" ]]; then
-  echo "Missing dmzultra jar for the nemesis gate mixin compile (set DMZULTRA_JAR)." >&2
+  echo "Missing dmzultra jar for compile (set DMZULTRA_JAR or DMZULTRA_SLOTS_JAR)." >&2
   exit 1
 fi
 echo "Using dmzultra jar for compile: $DMZULTRA"
-# dmzultra 0.4.x removed com.dmzultra.journal.Rival, which the nemesis gate mixin compiles against.
-if ! unzip -l "$DMZULTRA" 2>/dev/null | grep -c 'com/dmzultra/journal/Rival.class' > /dev/null; then
-  echo "ERROR: $DMZULTRA has no com.dmzultra.journal.Rival (dmzultra 0.4.x removed it)." >&2
-  echo "  The nemesis gate mixin compiles against dmzultra 0.2.9. Provide both jars:" >&2
-  echo "    DMZULTRA_JAR=<dmzultra-0.2.9.jar>  DMZULTRA_SLOTS_JAR=<dmzultra-0.4.x.jar>" >&2
-  exit 1
-fi
-# dmzultra 0.4.x jar - per-character prestige (PrestigeCharacterUltra) uses its slots API.
 # Compile input only; LM runs with or without dmzultra. Same jar as DMZULTRA_JAR when that is 0.4.x.
 DMZULTRA_SLOTS="${DMZULTRA_SLOTS_JAR:-$DMZULTRA}"
 if ! unzip -l "$DMZULTRA_SLOTS" 2>/dev/null | grep -c 'com/dmzultra/slots/api/CharacterEvent\$Born.class' > /dev/null; then
@@ -287,11 +280,6 @@ merge_onto_base_jar() {
       "$merge/com/dbzlegacy/adaptivedifficulty/rival/RivalStore.class"
     cp "$OUT/com/dbzlegacy/adaptivedifficulty/rival/RivalStore\$"*.class \
       "$merge/com/dbzlegacy/adaptivedifficulty/rival/" 2>/dev/null || true
-  fi
-  if [[ -f "$OUT/com/dbzlegacy/adaptivedifficulty/rival/NemesisSpawnMode.class" ]]; then
-    mkdir -p "$merge/com/dbzlegacy/adaptivedifficulty/rival"
-    cp "$OUT/com/dbzlegacy/adaptivedifficulty/rival/NemesisSpawnMode.class" \
-      "$merge/com/dbzlegacy/adaptivedifficulty/rival/NemesisSpawnMode.class"
   fi
   if [[ -f "$OUT/com/dbzlegacy/adaptivedifficulty/gui/SparGuiApi.class" ]]; then
     cp "$OUT/com/dbzlegacy/adaptivedifficulty/gui/SparGuiApi.class" \

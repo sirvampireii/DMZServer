@@ -1354,7 +1354,6 @@ def main() -> int:
     p22_racial = read(SRC / "character/RacialBonusWipeHelper.java")
     p22_energy = read(SRC / "mixin/ResourcesEnergyDrainGuardMixin.java")
     p22_tp = read(SRC / "mixin/ResourcesDeathTpPenaltyMixin.java")
-    p22_nemesis = read(SRC / "mixin/dmzultra/DmzultraNemesisSpawnGateMixin.java")
     p22_end = read(SRC / "progression/end/EndDimensionStrength.java")
     p22_create = read(SRC / "mixin/CreateCharacterC2SMixin.java")
     p22_build = read(MOD / "build.sh")
@@ -1390,10 +1389,9 @@ def main() -> int:
           and "racial.setZenkaiPermanentUses(0);" in p22_racial
           and "racial.getAssimilations().clear();" in p22_racial
           and "racial.getAbsorptions().clear();" in p22_racial)
-    check("full-overload pins: removeEnergy(FZ)V, addTrainingPoints(DZZ)V, champion(ServerPlayer, int)",
+    check("full-overload pins: removeEnergy(FZ)V, addTrainingPoints(DZZ)V (4.8.15: the champion pin left with the nemesis gate)",
           'method = "removeEnergy(FZ)V"' in p22_energy and "float amount, boolean drainsSurge, CallbackInfo ci" in p22_energy
           and 'method = "addTrainingPoints(DZZ)V"' in p22_tp and "double lm$leaveTrainingPoints(double amount)" in p22_tp
-          and 'method = "champion(Lnet/minecraft/server/level/ServerPlayer;I)Lnet/minecraft/network/chat/Component;"' in p22_nemesis
           and 'method = "lambda$handle$1(Lcom/dragonminez/common/network/C2S/CreateCharacterC2S;' in p22_create)
     check("ki beam passes the 2.2 size argument; End TP fallback uses exact accessors",
           "DRAGON_DMZ_KI_COLOR_OUTLINE,\n                            DRAGON_DMZ_KI_BEAM_SIZE);" in p22_end
@@ -1548,9 +1546,10 @@ def main() -> int:
           and "Long created = null;" in pc_ultra and "created = s.created();\n                break;" in pc_ultra)
     check("character files flushed on save and unloaded on logout",
           "PrestigeCharacter.flush(player);" in pc_ev and "PrestigeCharacter.unload(player);" in pc_ev)
-    check("build: clear error when the nemesis mixin's dmzultra jar lacks com.dmzultra.journal.Rival",
-          "com/dmzultra/journal/Rival.class" in pc_build
-          and "DMZULTRA_JAR=<dmzultra-0.2.9.jar>  DMZULTRA_SLOTS_JAR=<dmzultra-0.4.x.jar>" in pc_build)
+    # 4.8.15: the nemesis gate mixin is gone, so the build no longer needs (or checks for) a 0.2.9 jar.
+    check("build: no longer requires dmzultra 0.2.9 (journal.Rival) to compile",
+          "com/dmzultra/journal/Rival.class" not in pc_build
+          and "slots/api/CharacterEvent\\$Born.class" in pc_build)
     check("self-test covers migration totals, fresh start, purchase clearing, and the birth guard",
           "PrestigeCharacter.selfTest(broken);" in pc_test)
 
@@ -7664,31 +7663,19 @@ def main() -> int:
     ultra_char = read(SRC / "gui/ultra/UltraCharacterScreens.java")
     nemesis_mix = read(SRC / "mixin/dmzultra/DmzultraNemesisSpawnGateMixin.java")
     mixins_json = read(MOD / "src/main/resources/legacymechanics.mixins.json")
-    check("rival nemesis toggle three states",
-          "AUTO" in nemesis_mode and "MANUAL" in nemesis_mode and "OFF" in nemesis_mode)
-    # 4.6.236: the menu toggle is gone (stored modes still gate spawns - see the checks below).
+    # 4.8.15: Ultra 0.5.7 has no com.dmzultra.journal.Rival, so the nemesis spawn gate never applied and
+    # the stored nemesis mode did nothing. Both are removed; no menu ever showed the setting after 4.6.236.
     check("manifest nemesis-mode-no-menu-toggle row", "nemesis-mode-no-menu-toggle" in manifest)
     check("character services has no nemesis toggle action or button",
           '"nemesis_spawn_toggle"' not in char_api
           and '"do:nemesis_spawn_toggle"' not in ultra_char
           and "NemesisSpawnMode" not in ultra_char)
-    check("stored nemesis mode still read by the spawn gate",
-          "NemesisSpawnMode" in nemesis_mix and "public static int mode(" in nemesis_mode)
     check("nemesis toggle absent from rival screens",
           '"nemesis_spawn_toggle"' not in rival_api
           and '"do:nemesis_spawn_toggle"' not in ultra_rival)
-    check("nemesis OFF keeps manual menu spawn",
-          '"appear".equalsIgnoreCase(trigger)' in nemesis_mix
-          and 'method = "champion(Lnet/minecraft/server/level/ServerPlayer;I)' in nemesis_mix
-          and "lm$FLOW_APPEAR" in nemesis_mix)
-    check("nemesis mode descriptions match behavior",
-          "you can still summon yours from the nemesis menu" in nemesis_mode
-          and "description(" in nemesis_mode)
-    check("rival nemesis mixin registered",
-          "DmzultraNemesisSpawnGateMixin" in nemesis_mix
-          and '"dmzultra.DmzultraNemesisSpawnGateMixin"' in mixins_json)
-    check("rival nemesis mixin gates meet and spawn",
-          'method = "meet"' in nemesis_mix and 'method = "spawn"' in nemesis_mix)
+    check("4.8.15: dead nemesis gate and its setting are removed",
+          nemesis_mix == "" and nemesis_mode == ""
+          and "DmzultraNemesisSpawnGateMixin" not in mixins_json)
     spar_chest = read(BUKKIT / "SparChestGui.java")
     cnpc_spar = read(SRC / "gui/cnpc/CnpcLmSparGui.java")
     check("spar chest TP toggle label", '"&aTP ON"' in spar_chest and "TP Msg ON" not in spar_chest)
