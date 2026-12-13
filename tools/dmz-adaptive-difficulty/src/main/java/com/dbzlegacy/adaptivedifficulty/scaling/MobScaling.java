@@ -363,19 +363,21 @@ public final class MobScaling {
             if (!SystemGate.participates(player)) {
                 return;
             }
-            try {
-                if (com.dbzlegacy.adaptivedifficulty.progression.end.EndDimensionStrength
-                        .hasAliveSummonedDragon(player)) {
-                    return;
-                }
-            } catch (Throwable ignored) {
-            }
             if (cfg.scaleHostileOnly && !HostileMobs.isHostile(entity)) {
                 return;
             }
             // Cheap gate before profile rebuild / claim work.
             if (DifficultyCache.get(player).activeTier <= 0) {
                 return;
+            }
+            // 4.8.15: the dragon check runs after the cheap tier gates (tier-0 / non-participating players never
+            // pay it) and before the claim, so a summoner mid-fight still claims nothing. Index-backed: no End scan.
+            try {
+                if (com.dbzlegacy.adaptivedifficulty.progression.end.EndDimensionStrength
+                        .hasAliveSummonedDragon(player)) {
+                    return;
+                }
+            } catch (Throwable ignored) {
             }
             // Hard cap: only a few hostiles per player carry difficulty scaling.
             if (entity instanceof Mob mob && !ScaledMobTracker.tryClaim(player, mob)) {

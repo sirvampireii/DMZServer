@@ -278,6 +278,8 @@ public final class EndDimensionStrength {
 
         ServerLevel end = server.m_129880_(Level.f_46430_); // END
         if (end != null) {
+            // 4.8.15: keeps the dragon index honest (at most one full scan a minute, never per hit or tick).
+            EndDragonIndex.reconcile(end, now);
             runDragonWorldHygiene(end, now);
             tickDragonExtraAttacks(end, now);
         }
@@ -1187,7 +1189,9 @@ public final class EndDimensionStrength {
             return false;
         }
         ServerLevel end = server.m_129880_(Level.f_46430_);
-        if (end == null) {
+        // 4.8.15: answered from the dragon index - no End entity walk on the hurt / target-change path,
+        // and nothing at all when no dragon is tracked.
+        if (end == null || EndDragonIndex.isEmpty(end)) {
             return false;
         }
         for (EnderDragon dragon : findDragons(end)) {
@@ -1415,6 +1419,10 @@ public final class EndDimensionStrength {
     /** Live 2.12.0+ — periodic DMZ ki beam/blast; each living summon gets its own AI tick. */
     static void tickDragonExtraAttacks(ServerLevel end, long now) {
         if (!DRAGON_EXTRA_ATTACKS || end == null || !DifficultyConfig.get().enableEndDimensionStrength) {
+            return;
+        }
+        // 4.8.15: no tracked dragon, nothing to scan.
+        if (EndDragonIndex.isEmpty(end)) {
             return;
         }
         try {
@@ -2136,20 +2144,9 @@ public final class EndDimensionStrength {
         }
     }
 
+    /** 4.8.15: living dragons from {@link EndDragonIndex} (event-maintained), not a walk of every End entity. */
     private static List<EnderDragon> findDragons(ServerLevel end) {
-        List<EnderDragon> out = new ArrayList<>();
-        if (end == null) {
-            return out;
-        }
-        try {
-            for (Entity e : end.m_8583_()) {
-                if (e instanceof EnderDragon dragon && dragon.m_6084_()) {
-                    out.add(dragon);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return out;
+        return EndDragonIndex.living(end);
     }
 
     private static double dragonHealthScore(EnderDragon dragon) {
