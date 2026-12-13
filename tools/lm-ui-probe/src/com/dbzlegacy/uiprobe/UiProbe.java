@@ -336,6 +336,9 @@ public final class UiProbe {
         } else if ("v4815spar".equals(set)) {
             // 4.8.15 fixes 3, 4, 7: Ki weapon TP gated in bouts, ranked TP paid at a counted settle, crash-safe wagers.
             pendingV4815Spar = () -> V4815Spar.run(player, this::note);
+        } else if ("v4815stores".equals(set)) {
+            // 4.8.15 fixes 5, 6, 8: inspect sessions, damaged store files, character cooldowns after a restart.
+            V4815Stores.run(player, this::note);
         } else if ("v4815warcap".equals(set)) {
             // 4.8.15: a dojo counts at most 3 war wins a day (real endWar, cap message, Record line, save and load).
             V4815WarCap.run(player, this::note);
@@ -878,6 +881,8 @@ public final class UiProbe {
         V4815Perf.run(player, this::note);
         // 4.8.15 fixes 9-10: global boosts and the prestige transaction (also -Duiprobe.only=v4815boost).
         V4815BoostPrestige.run(player, this::note);
+        // 4.8.15 fixes 5, 6, 8 (also -Duiprobe.only=v4815stores).
+        V4815Stores.run(player, this::note);
         // 4.8.15: war win cap (also -Duiprobe.only=v4815warcap).
         V4815WarCap.run(player, this::note);
         // 4.8.8 A: practice spars (also -Duiprobe.only=v488practice or v488); after the V487 bouts.
