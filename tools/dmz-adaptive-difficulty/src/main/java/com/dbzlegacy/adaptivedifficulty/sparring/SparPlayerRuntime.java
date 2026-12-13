@@ -110,12 +110,18 @@ public final class SparPlayerRuntime {
     public boolean boardCredit;
     /** 4.7.68: this fighter opted into Potential Unlock training for this (friendly) spar. */
     public boolean boardPotential;
+    /**
+     * 4.8.15: mentor shares this fighter's ranked hits earned this bout, by mentor UUID. Like {@link #sessionTp} they are
+     * held until the bout settles and paid only when it counts ({@code BoardSpar.settle}).
+     */
+    public final java.util.Map<java.util.UUID, Integer> pendingMentorShare = new java.util.concurrent.ConcurrentHashMap<>();
     /** 4.8.5 (E6): the mentor-bond line the spar chip keeps for the whole session; empty when not a mentor spar. */
     public String bondLine = "";
     /** 4.8.5 (E3): counted friendly spars still needed for ranked, at bout start; 0 when ranked or not gated. */
     public int rankedGateLeft;
 
     public void resetSession() {
+        pendingMentorShare.clear();
         bondLine = "";
         rankedGateLeft = 0;
         boardBout = "";

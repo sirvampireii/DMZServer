@@ -1660,8 +1660,13 @@ public final class SparringSystem {
                 && !mentorKey.equalsIgnoreCase(partner.m_20148_().toString());
     }
 
-    public static void shareTpWithMentor(ServerPlayer apprentice, int amount) {
-        if (apprentice == null || amount <= 0) {
+    /**
+     * 4.8.15: the mentor share of {@code amount} TP {@code apprentice} earned on a ranked hit, held in {@code rt} with
+     * the hit's TP until the bout settles ({@link #payMentorShares}). Same share as before (the dojo-diluted rate,
+     * rounded per hit, at least 1 for a single apprentice, only while the mentor is online); it is just paid later.
+     */
+    public static void accrueMentorShare(ServerPlayer apprentice, SparPlayerRuntime rt, int amount) {
+        if (apprentice == null || rt == null || amount <= 0) {
             return;
         }
         SparStore.MentorBond bond = SparStore.get().bond(apprentice.m_20148_());
@@ -1690,14 +1695,40 @@ public final class SparringSystem {
                     return;
                 }
             }
-            boolean staff = StaffAccess.isStaff(mentor);
-            String reason = staff
-                    ? ("Mentor share from " + apprentice.m_7755_().getString()
-                    + (roster > 1 ? " " + UltraStyle.DIM + "(dojo " + roster + ")" : ""))
-                    : "apprentice";
-            DmzRewards.awardTp(mentor, share, reason,
-                    SparStore.get().mentorTpMessagesOn(mentor.m_20148_()), "Mentor");
+            rt.pendingMentorShare.merge(mentorId, share, Integer::sum);
         } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 4.8.15: pay the mentor shares {@code apprentice}'s counted ranked bout held, to each mentor still online, then
+     * clear them. Called only from the settle of a counted bout.
+     */
+    public static void payMentorShares(ServerPlayer apprentice, SparPlayerRuntime rt) {
+        if (apprentice == null || rt == null || rt.pendingMentorShare.isEmpty()) {
+            return;
+        }
+        MinecraftServer server = apprentice.m_20194_();
+        try {
+            for (Map.Entry<UUID, Integer> e : new ArrayList<>(rt.pendingMentorShare.entrySet())) {
+                ServerPlayer mentor = server == null ? null : server.m_6846_().m_11259_(e.getKey());
+                int share = e.getValue() == null ? 0 : e.getValue();
+                if (mentor == null || share <= 0) {
+                    continue;
+                }
+                SparStore.MentorBond mentorBond = SparStore.get().bond(e.getKey());
+                int roster = mentorBond == null ? 1 : Math.max(1, mentorBond.apprenticeCount());
+                boolean staff = StaffAccess.isStaff(mentor);
+                String reason = staff
+                        ? ("Mentor share from " + apprentice.m_7755_().getString()
+                        + (roster > 1 ? " " + UltraStyle.DIM + "(dojo " + roster + ")" : ""))
+                        : "apprentice";
+                DmzRewards.awardTp(mentor, share, reason,
+                        SparStore.get().mentorTpMessagesOn(mentor.m_20148_()), "Mentor");
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            rt.pendingMentorShare.clear();
         }
     }
 

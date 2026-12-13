@@ -114,7 +114,9 @@ public final class KiWeapons {
             }
         }
 
-        if (tpBonus > 0.0 && data != null) {
+        // 4.8.15: no Ki weapon TP while either fighter is in a formal bout (friendly, ranked or practice): bout TP comes
+        // from the spar system only. The extra damage above is unchanged.
+        if (tpBonus > 0.0 && data != null && !inFormalBout(attacker) && !inFormalBout(target)) {
             String tpKey = "dealt|" + dmgKey;
             Long lastTp = LAST_TP.get(tpKey);
             if (lastTp == null || now - lastTp > TP_DUP_MS) {
@@ -137,6 +139,10 @@ public final class KiWeapons {
         if (!(amount > 0.0f)) {
             return;
         }
+        // 4.8.15: no Ki weapon TP for hits taken in a formal bout (the victim's or the attacker's).
+        if (inFormalBout(victim) || inFormalBout(event.getSource() == null ? null : event.getSource().m_7639_())) {
+            return;
+        }
         double tpRaw = ApothicAttributes.experienceGained(victim);
         if (!(tpRaw >= 1.0)) {
             return;
@@ -156,6 +162,26 @@ public final class KiWeapons {
         float bonusTp = (float) Math.floor(amount * tpBonus);
         if (bonusTp > 0.0f) {
             DmzRewards.awardTp(victim, bonusTp, "taken", false, "Ki");
+        }
+    }
+
+    /**
+     * 4.8.15: {@code e} is a player fighting a formal bout: a Spar Board bout (friendly or ranked) or a practice spar,
+     * or {@code e} is a practice dummy. Ki weapon TP pays nothing inside one; outside a bout it pays in full.
+     */
+    public static boolean inFormalBout(net.minecraft.world.entity.Entity e) {
+        if (e == null) {
+            return false;
+        }
+        try {
+            if (e instanceof ServerPlayer p) {
+                java.util.UUID id = p.m_20148_();
+                return com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar.inBout(id)
+                        || com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.active(id);
+            }
+            return com.dbzlegacy.adaptivedifficulty.dojo.PracticeSpar.isPracticeDummy(e);
+        } catch (Throwable t) {
+            return false;
         }
     }
 

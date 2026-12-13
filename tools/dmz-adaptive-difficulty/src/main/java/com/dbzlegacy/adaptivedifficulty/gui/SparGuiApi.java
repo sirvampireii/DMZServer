@@ -474,7 +474,7 @@ public final class SparGuiApi {
                 List<String> lore = new ArrayList<>();
                 if ("true".equalsIgnoreCase(ph.get("sessionActive"))) {
                     lore.add(UltraStyle.GREEN + "Session ACTIVE " + UltraStyle.DIM + "with " + UltraStyle.VALUE + blank(ph.get("partner"), "?")
-                            + "  " + UltraStyle.LABEL + "TP " + UltraStyle.VALUE + ph.getOrDefault("session_tp", "0"));
+                            + "  " + UltraStyle.LABEL + "Pending TP " + UltraStyle.VALUE + ph.getOrDefault("session_tp", "0"));
                     if ("true".equalsIgnoreCase(ph.get("perfect"))) {
                         lore.add(UltraStyle.GOLD + "Perfect spar " + UltraStyle.LABEL + "- hits are close enough for the training bonus.");
                     }
