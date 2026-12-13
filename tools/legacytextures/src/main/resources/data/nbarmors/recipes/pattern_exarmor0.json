@@ -1,0 +1,32 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_z"
+    },
+    "S": {
+      "item": "minecraft:light_gray_dye"
+    },
+    "W": {
+      "item": "minecraft:white_dye"
+    }
+  },
+  "pattern": [
+    "WWWWWW",
+    "WSSSSW",
+    "WWWWWW",
+    "WS#SS ",
+    " WSSW ",
+    " WWWW "
+  ],
+  "result": {
+    "item": "nbarmors:pattern_exarmor0"
+  }
+}

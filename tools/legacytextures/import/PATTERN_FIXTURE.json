@@ -1,0 +1,2648 @@
+{
+ "source": "live mods/",
+ "jars_scanned": 131,
+ "census": {
+  "dmzultra-0.5.7-noscale-placefix-podfix.jar": 3,
+  "dragonminez-2.2.1.2.jar": 82,
+  "shinobirace-2.0.10.jar": 8
+ },
+ "jars": [
+  {
+   "file": "dmzultra-0.5.7-noscale-placefix-podfix.jar",
+   "sha256": "4d67bb8f4c13e9640d49d1eba096b217d772baa79482d4999d68c4b5d75c7612",
+   "grids": {
+    "dmzultra:race_outfits/pattern_cerealian_tunic": {
+     "pattern": [
+      "GG  GG",
+      "GGLLGG",
+      "NGLYGN",
+      "NG#LGN",
+      " GNNG ",
+      "NNNNNN"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "G": {
+       "item": "minecraft:green_dye"
+      },
+      "L": {
+       "item": "minecraft:lime_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dmzultra:pattern_cerealian_tunic"
+    },
+    "dmzultra:race_outfits/pattern_heeter_coat": {
+     "pattern": [
+      "RR  RR",
+      "RRWWRR",
+      "YRWWRY",
+      "YR#WRY",
+      " RYYR ",
+      "BBBBBB"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      }
+     },
+     "result": "dmzultra:pattern_heeter_coat"
+    },
+    "dmzultra:race_outfits/pattern_taimujin_suit": {
+     "pattern": [
+      "DD  DD",
+      "DDCCDD",
+      "CDDDDC",
+      "CD#DDC",
+      " DYYD ",
+      "CCCCCC"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "D": {
+       "item": "minecraft:black_dye"
+      },
+      "C": {
+       "item": "minecraft:cyan_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dmzultra:pattern_taimujin_suit"
+    }
+   },
+   "nbarmors_recipes": []
+  },
+  {
+   "file": "dragonminez-2.2.1.2.jar",
+   "sha256": "2e7115a7a03cd24ab0e707c47852210c65346866a802e4ffcd665a3153281095",
+   "grids": {
+    "dragonminez:pattern_a13": {
+     "pattern": [
+      "YY  YY",
+      "YYKKYY",
+      "YYKKYR",
+      "YY#KYY",
+      "O    O",
+      "ON  NO"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_a13"
+    },
+    "dragonminez:pattern_a14": {
+     "pattern": [
+      "    NN",
+      "   NN ",
+      "  N#  ",
+      " YN   ",
+      "NN   N",
+      "N    N"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_a14"
+    },
+    "dragonminez:pattern_a16": {
+     "pattern": [
+      "LE  EL",
+      "LLWKLL",
+      "ELLLRE",
+      "KL#LLK",
+      " ELLE ",
+      "LE  EL"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "L": {
+       "item": "minecraft:lime_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_a16"
+    },
+    "dragonminez:pattern_a17": {
+     "pattern": [
+      "KR  RK",
+      "KROORK",
+      "KKROKK",
+      "SK#KKS",
+      "SKKKKS",
+      "WK  KW"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_a17"
+    },
+    "dragonminez:pattern_a17_super": {
+     "pattern": [
+      "EE  EE",
+      "EKKKKE",
+      "EKWWKE",
+      "ES#WSE",
+      " SSSS ",
+      "EK  KE"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_a17_super"
+    },
+    "dragonminez:pattern_a18": {
+     "pattern": [
+      "BB  BB",
+      "BBKKBB",
+      "KBBBBK",
+      "SB#BBS",
+      " KKKK ",
+      "SK  KS"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      }
+     },
+     "result": "dragonminez:pattern_a18"
+    },
+    "dragonminez:pattern_a18_cell": {
+     "pattern": [
+      "SK  KS",
+      "SWAAWS",
+      "SKWWYK",
+      " K#WK ",
+      " KWWK ",
+      " SWWS "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_a18_cell"
+    },
+    "dragonminez:pattern_a18_kame": {
+     "pattern": [
+      "AA  AA",
+      "ABKKBA",
+      "BAAAAB",
+      " A#AA ",
+      " AAAA ",
+      " BAAB "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      }
+     },
+     "result": "dragonminez:pattern_a18_kame"
+    },
+    "dragonminez:pattern_a18_tournament": {
+     "pattern": [
+      "KK  KK",
+      "KGKKGK",
+      "KKKKKK",
+      "SK#KKS",
+      " GKKG ",
+      "SK  KS"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "G": {
+       "item": "minecraft:gray_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      }
+     },
+     "result": "dragonminez:pattern_a18_tournament"
+    },
+    "dragonminez:pattern_a20": {
+     "pattern": [
+      "OO  OO",
+      "OSOOSO",
+      "OWRRWO",
+      "OS#RSO",
+      "YKWWKY",
+      "Y    Y"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_a20"
+    },
+    "dragonminez:pattern_age1000": {
+     "pattern": [
+      "RR  RR",
+      "RKLLKR",
+      "KLLLLK",
+      "KL#ELK",
+      " ELLE ",
+      "KEEEEK"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "L": {
+       "item": "minecraft:lime_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      }
+     },
+     "result": "dragonminez:pattern_age1000"
+    },
+    "dragonminez:pattern_bardock1": {
+     "pattern": [
+      "EE  EE",
+      "WBWWBW",
+      "WBBBBW",
+      " B#BB ",
+      "REEEER",
+      "R KK R"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_bardock1"
+    },
+    "dragonminez:pattern_bardock2": {
+     "pattern": [
+      "YY  YY",
+      "WKWWKW",
+      "KKKKKK",
+      "BK#KKB",
+      "BSWWSB",
+      "AKKKKA"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_bardock2"
+    },
+    "dragonminez:pattern_beerus": {
+     "pattern": [
+      " WNNW ",
+      "WAWWAW",
+      " WAAW ",
+      " S#AS ",
+      " SSSS ",
+      "Y    Y"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_beerus"
+    },
+    "dragonminez:pattern_black": {
+     "pattern": [
+      "GG  GG",
+      "GGKKGG",
+      "KGKKGK",
+      "KG#GGK",
+      " GGGG ",
+      "KRRRRK"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "G": {
+       "item": "minecraft:gray_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      }
+     },
+     "result": "dragonminez:pattern_black"
+    },
+    "dragonminez:pattern_broly_super": {
+     "pattern": [
+      "LE  EL",
+      "WKWWKW",
+      "WKKKKW",
+      " K#KK ",
+      " KLLK ",
+      " WKKW "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "L": {
+       "item": "minecraft:lime_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_broly_super"
+    },
+    "dragonminez:pattern_broly_z": {
+     "pattern": [
+      "N    N",
+      "NQ  QN",
+      " QQQQ ",
+      "  #A  ",
+      "Q    Q",
+      "QA  AQ"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "Q": {
+       "item": "minecraft:gold_nugget"
+      }
+     },
+     "result": "dragonminez:pattern_broly_z"
+    },
+    "dragonminez:pattern_capsule_corp": {
+     "pattern": [
+      "BB  BB",
+      "BKWWKB",
+      "BSWWSB",
+      "BK#SKB",
+      "BKSSKB",
+      "BB  BB"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_capsule_corp"
+    },
+    "dragonminez:pattern_caulifla": {
+     "pattern": [
+      " PMMP ",
+      " MPPM ",
+      " K#KK ",
+      "K    K",
+      "K    K",
+      "K    K"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "M": {
+       "item": "minecraft:magenta_dye"
+      },
+      "P": {
+       "item": "minecraft:pink_dye"
+      }
+     },
+     "result": "dragonminez:pattern_caulifla"
+    },
+    "dragonminez:pattern_chaoz": {
+     "pattern": [
+      "EE  EE",
+      "EERREE",
+      "YEEEEY",
+      "YE#WEY",
+      "YERREY",
+      "S    S"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_chaoz"
+    },
+    "dragonminez:pattern_cooler_soldier": {
+     "pattern": [
+      " W  WN",
+      "UWLLWU",
+      "KLLLLK",
+      "UL#LLU",
+      "UKSSKU",
+      "K    K"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "L": {
+       "item": "minecraft:lime_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_cooler_soldier"
+    },
+    "dragonminez:pattern_dragon_clan": {
+     "pattern": [
+      "MK  KM",
+      "MUUUUM",
+      "MU#UUM",
+      "MUUUUM",
+      " UUUU ",
+      " RRRR "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "M": {
+       "item": "minecraft:magenta_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      }
+     },
+     "result": "dragonminez:pattern_dragon_clan"
+    },
+    "dragonminez:pattern_evil_buu": {
+     "pattern": [
+      "BY  YB",
+      "KBKKBK",
+      "KYBBYK",
+      " B#BB ",
+      "YBBBBY",
+      "YB  BY"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_evil_buu"
+    },
+    "dragonminez:pattern_fighter": {
+     "pattern": [
+      "EE  EE",
+      "EEKKEE",
+      "EEEEEE",
+      "OE#EEO",
+      " EEEE ",
+      " SSSS "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      }
+     },
+     "result": "dragonminez:pattern_fighter"
+    },
+    "dragonminez:pattern_fusionzamasu": {
+     "pattern": [
+      "RG  GR",
+      "GKRRKG",
+      "KGRGGK",
+      "KG#GGK",
+      " KRRK ",
+      "WRRRRW"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "G": {
+       "item": "minecraft:gray_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_fusionzamasu"
+    },
+    "dragonminez:pattern_future_gohan": {
+     "pattern": [
+      "OO  OO",
+      "OOBBOO",
+      "BOBBOB",
+      "BO#OOB",
+      " OBBO ",
+      "B OO B"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      }
+     },
+     "result": "dragonminez:pattern_future_gohan"
+    },
+    "dragonminez:pattern_gamma1": {
+     "pattern": [
+      "RR  RR",
+      "OOOOOO",
+      "KSOOSK",
+      "OO#ROO",
+      "OSOOSO",
+      "NNNNNN"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      }
+     },
+     "result": "dragonminez:pattern_gamma1"
+    },
+    "dragonminez:pattern_gamma2": {
+     "pattern": [
+      "AA  AA",
+      "OOOOOO",
+      "KSOOSK",
+      "OO#BOO",
+      "OSOOSO",
+      "NNNNNN"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      }
+     },
+     "result": "dragonminez:pattern_gamma2"
+    },
+    "dragonminez:pattern_gas": {
+     "pattern": [
+      "RY  YR",
+      "YRYYRY",
+      "SRYYRS",
+      "SR#RRS",
+      " RYYR ",
+      "  YY  "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_gas"
+    },
+    "dragonminez:pattern_gero": {
+     "pattern": [
+      "NW  WN",
+      "OOWWOO",
+      "OOOOOO",
+      "SO#OOS",
+      "WOOOOW",
+      "W OO W"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_gero"
+    },
+    "dragonminez:pattern_gine": {
+     "pattern": [
+      "YY  YY",
+      " WYYW ",
+      "CCCCCC",
+      " S#SS ",
+      "MSYYSM",
+      "M    M"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "C": {
+       "item": "minecraft:cyan_dye"
+      },
+      "M": {
+       "item": "minecraft:magenta_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_gine"
+    },
+    "dragonminez:pattern_gogeta": {
+     "pattern": [
+      "EY  YE",
+      "YEKKEY",
+      "KKYYKK",
+      " K#KK ",
+      " GKKG ",
+      " G  G "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "G": {
+       "item": "minecraft:gray_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_gogeta"
+    },
+    "dragonminez:pattern_gohan1": {
+     "pattern": [
+      "UU  UU",
+      "UUKKUU",
+      "KUUUUK",
+      "KU#UUK",
+      " UUUU ",
+      "BBUUBB"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      }
+     },
+     "result": "dragonminez:pattern_gohan1"
+    },
+    "dragonminez:pattern_gohan_super": {
+     "pattern": [
+      "UU  UU",
+      "UUKKUU",
+      "KUUUUK",
+      "KU#UUK",
+      " UUUU ",
+      "GRRRRG"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "G": {
+       "item": "minecraft:gray_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      }
+     },
+     "result": "dragonminez:pattern_gohan_super"
+    },
+    "dragonminez:pattern_goku1": {
+     "pattern": [
+      "OO  OO",
+      "OOBBOO",
+      "BOBBOB",
+      "BO#OOB",
+      " OOOO ",
+      "BBBBBB"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      }
+     },
+     "result": "dragonminez:pattern_goku1"
+    },
+    "dragonminez:pattern_goku_gt": {
+     "pattern": [
+      "BB  BB",
+      "BBAABB",
+      "BABBAB",
+      "BB#BBB",
+      " BBBB ",
+      "MSSSSM"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "M": {
+       "item": "minecraft:magenta_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      }
+     },
+     "result": "dragonminez:pattern_goku_gt"
+    },
+    "dragonminez:pattern_goku_kid": {
+     "pattern": [
+      "RR  RR",
+      "RRKKRR",
+      "KRRRYK",
+      "KR#RRK",
+      " RRRR ",
+      "BBRRBB"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_goku_kid"
+    },
+    "dragonminez:pattern_goku_super": {
+     "pattern": [
+      "OO  OO",
+      "OOAAOO",
+      "AWAAOA",
+      "AO#OOA",
+      " OOOO ",
+      "AAAAAA"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_goku_super"
+    },
+    "dragonminez:pattern_goku_whis": {
+     "pattern": [
+      "OO  OO",
+      "OOBBOO",
+      "BWBBOB",
+      "BO#OOB",
+      " OOOO ",
+      "BBBBBB"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_goku_whis"
+    },
+    "dragonminez:pattern_goten": {
+     "pattern": [
+      "OO  OO",
+      "OOKKOO",
+      "BOKKOB",
+      "BO#OOB",
+      " OOOO ",
+      "BBKKBB"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      }
+     },
+     "result": "dragonminez:pattern_goten"
+    },
+    "dragonminez:pattern_goten_super": {
+     "pattern": [
+      "LL  LL",
+      "LEEEEL",
+      "ELLLLE",
+      "EL#LLE",
+      " LEEL ",
+      "SSEESS"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "L": {
+       "item": "minecraft:lime_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      }
+     },
+     "result": "dragonminez:pattern_goten_super"
+    },
+    "dragonminez:pattern_granola": {
+     "pattern": [
+      "KW  WK",
+      "ESWWSE",
+      " SWWS ",
+      " S#YS ",
+      "NNNNNN",
+      "  GG  "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "G": {
+       "item": "minecraft:gray_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_granola"
+    },
+    "dragonminez:pattern_great_saiyaman": {
+     "pattern": [
+      "ER  RE",
+      "EEKKEE",
+      "KELLEK",
+      "KE#LEK",
+      "KEEEEK",
+      "RRRRRR"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "L": {
+       "item": "minecraft:lime_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      }
+     },
+     "result": "dragonminez:pattern_great_saiyaman"
+    },
+    "dragonminez:pattern_great_saiyaman_2": {
+     "pattern": [
+      "EC  CE",
+      "CCUUCC",
+      "UCCCCU",
+      "UC#CCU",
+      " WWOW ",
+      " RRRR "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "C": {
+       "item": "minecraft:cyan_dye"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_great_saiyaman_2"
+    },
+    "dragonminez:pattern_hit": {
+     "pattern": [
+      "KU  UK",
+      "UUKKUU",
+      "CUUUUC",
+      "CU#UUC",
+      " UUUU ",
+      " KYYK "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "C": {
+       "item": "minecraft:cyan_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_hit"
+    },
+    "dragonminez:pattern_kale": {
+     "pattern": [
+      "RR  RR",
+      "RRRRRR",
+      "KRRRRK",
+      " R#RR ",
+      " RRRR ",
+      "Y    Y"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_kale"
+    },
+    "dragonminez:pattern_kefla": {
+     "pattern": [
+      "MM  MM",
+      " MMMM ",
+      "YM#MMY",
+      "YMMMMY",
+      " MMMM ",
+      "  MM  "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "M": {
+       "item": "minecraft:magenta_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_kefla"
+    },
+    "dragonminez:pattern_kibito": {
+     "pattern": [
+      "RR  RR",
+      "RRCCRR",
+      "ARRRRA",
+      "AR#RRA",
+      " NRRN ",
+      "COOOOC"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "C": {
+       "item": "minecraft:cyan_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      }
+     },
+     "result": "dragonminez:pattern_kibito"
+    },
+    "dragonminez:pattern_king_vegeta": {
+     "pattern": [
+      "PR  RP",
+      "WKBBKW",
+      "WWKKWW",
+      "SW#WWS",
+      "KKPPKK",
+      "KRRRRK"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "P": {
+       "item": "minecraft:pink_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_king_vegeta"
+    },
+    "dragonminez:pattern_majin21": {
+     "pattern": [
+      "  NN  ",
+      " KWWK ",
+      "KKKKKK",
+      "KK#KKK",
+      "KK  KK",
+      "Y    Y"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_majin21"
+    },
+    "dragonminez:pattern_majin_buu": {
+     "pattern": [
+      "UU  UU",
+      "KUUUUK",
+      "KYKKYK",
+      "YK#KKY",
+      "YUUUUY",
+      "YUUUUY"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_majin_buu"
+    },
+    "dragonminez:pattern_mighty_majin": {
+     "pattern": [
+      " NNNN ",
+      "YYYYYY",
+      "YEYYEY",
+      "YY#YYY",
+      "UUUUUU",
+      " UUUU "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_mighty_majin"
+    },
+    "dragonminez:pattern_mystic": {
+     "pattern": [
+      "WW  WW",
+      "WKCCKW",
+      "WCCKCW",
+      " C#WC ",
+      " CCCC ",
+      " SSSS "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "C": {
+       "item": "minecraft:cyan_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_mystic"
+    },
+    "dragonminez:pattern_orange_high": {
+     "pattern": [
+      "SK  KS",
+      "SKWWKS",
+      "SKWEKS",
+      "SK#KKS",
+      " WWWW ",
+      " ROOR "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_orange_high"
+    },
+    "dragonminez:pattern_piccolo": {
+     "pattern": [
+      "UU  UU",
+      "UUKKUU",
+      "UUUUUU",
+      " U#UU ",
+      " UUUU ",
+      "RBBBBR"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      }
+     },
+     "result": "dragonminez:pattern_piccolo"
+    },
+    "dragonminez:pattern_pride_troops": {
+     "pattern": [
+      "KR  RK",
+      "RRKKRR",
+      "RKRRKR",
+      "RR#RRR",
+      "WRRRRW",
+      " KRRK "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_pride_troops"
+    },
+    "dragonminez:pattern_raditz": {
+     "pattern": [
+      "NN  NN",
+      "NWKKWN",
+      "WBBBBW",
+      " B#BB ",
+      " BNNB ",
+      " W  W "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_raditz"
+    },
+    "dragonminez:pattern_shin": {
+     "pattern": [
+      "RR  RR",
+      "CKRRKC",
+      "CCWKCC",
+      "AC#KCA",
+      "ACCCCA",
+      "WOOOOW"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "C": {
+       "item": "minecraft:cyan_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_shin"
+    },
+    "dragonminez:pattern_slug": {
+     "pattern": [
+      " OOOO ",
+      "YOOOOY",
+      "UYRRYU",
+      "OY#UYO",
+      "OYYYYO",
+      " YUUY "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_slug"
+    },
+    "dragonminez:pattern_super_buu": {
+     "pattern": [
+      "Y    Y",
+      "K    K",
+      "K #  K",
+      "K    K",
+      "K    K",
+      "Y    Y"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_super_buu"
+    },
+    "dragonminez:pattern_tien": {
+     "pattern": [
+      "    EE",
+      "   EE ",
+      "  E#E ",
+      "REEEER",
+      "RRRRRR",
+      "  RR  "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      }
+     },
+     "result": "dragonminez:pattern_tien"
+    },
+    "dragonminez:pattern_trunks_kid": {
+     "pattern": [
+      "CC  CC",
+      "CCKKCC",
+      "KCCCCK",
+      "KC#CCK",
+      " CKKC ",
+      "OKCCKO"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "C": {
+       "item": "minecraft:cyan_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      }
+     },
+     "result": "dragonminez:pattern_trunks_kid"
+    },
+    "dragonminez:pattern_trunks_super": {
+     "pattern": [
+      "AR  RA",
+      "BARRAB",
+      "BAYYAB",
+      "BA#KAB",
+      "BBKKBB",
+      "AB  BA"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_trunks_super"
+    },
+    "dragonminez:pattern_trunks_z": {
+     "pattern": [
+      "UU  UU",
+      "UUKKUU",
+      "UUKKUU",
+      "UU#KUU",
+      "UUKKUU",
+      "UU  UU"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      }
+     },
+     "result": "dragonminez:pattern_trunks_z"
+    },
+    "dragonminez:pattern_turles": {
+     "pattern": [
+      "SS  SS",
+      "UBWWBU",
+      "WBBBBW",
+      " B#BB ",
+      " BSSB ",
+      " KWWK "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_turles"
+    },
+    "dragonminez:pattern_vegeta1": {
+     "pattern": [
+      "YY  YY",
+      "OWBBWO",
+      "BWWWWB",
+      "BW#WWB",
+      "BSNYSB",
+      "BONNOB"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_vegeta1"
+    },
+    "dragonminez:pattern_vegeta2": {
+     "pattern": [
+      "WS  SW",
+      "BWBBWB",
+      "BWWWWB",
+      "BW#WWB",
+      "BSNYSB",
+      "BKNNKB"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_vegeta2"
+    },
+    "dragonminez:pattern_vegeta_buu": {
+     "pattern": [
+      "BB  BB",
+      "BBKKBB",
+      "KBBBBK",
+      "KB#BBK",
+      " BBBB ",
+      " KBBK "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      }
+     },
+     "result": "dragonminez:pattern_vegeta_buu"
+    },
+    "dragonminez:pattern_vegeta_gt": {
+     "pattern": [
+      "RR  RR",
+      "RRKKRR",
+      "KRRRRK",
+      "KR#RRK",
+      " RRRR ",
+      " KRRK "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      }
+     },
+     "result": "dragonminez:pattern_vegeta_gt"
+    },
+    "dragonminez:pattern_vegeta_super": {
+     "pattern": [
+      "YS  SY",
+      "CWBBWC",
+      "CWWWWC",
+      "CW#WWC",
+      "CSNYSC",
+      "KKNNKK"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "C": {
+       "item": "minecraft:cyan_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_vegeta_super"
+    },
+    "dragonminez:pattern_vegeta_whis": {
+     "pattern": [
+      "YK  KY",
+      "KWKKWK",
+      "KWWWWK",
+      "KW#WWK",
+      " SYYS ",
+      " YYYY "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_vegeta_whis"
+    },
+    "dragonminez:pattern_vegeta_z": {
+     "pattern": [
+      "NO  ON",
+      "BWBBWB",
+      "AWWWWA",
+      "AW#WWA",
+      "BSNYSB",
+      "BKNNKB"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_vegeta_z"
+    },
+    "dragonminez:pattern_vegetto": {
+     "pattern": [
+      "BA  AB",
+      "BBOOBB",
+      "OBOOBO",
+      "BBO#BB",
+      " BBBB ",
+      " BBBB "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      }
+     },
+     "result": "dragonminez:pattern_vegetto"
+    },
+    "dragonminez:pattern_vergil": {
+     "pattern": [
+      "BB  BB",
+      "BKBBKB",
+      "BBKKBB",
+      "BB#KBB",
+      "BBKKBB",
+      " BBBB "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      }
+     },
+     "result": "dragonminez:pattern_vergil"
+    },
+    "dragonminez:pattern_videl": {
+     "pattern": [
+      "WW  WW",
+      "WWKKWW",
+      "KWWWWK",
+      " W#WW ",
+      "NNWENN",
+      "NN  NN"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "E": {
+       "item": "minecraft:green_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_videl"
+    },
+    "dragonminez:pattern_warrior_clan": {
+     "pattern": [
+      "UU  UU",
+      " UUUU ",
+      " UKKU ",
+      " U#UU ",
+      " UUUU ",
+      " SSSS "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      }
+     },
+     "result": "dragonminez:pattern_warrior_clan"
+    },
+    "dragonminez:pattern_whis": {
+     "pattern": [
+      "KWKKWK",
+      "MKYYKM",
+      "MKY#KM",
+      "MKYYKM",
+      "MKYYKM",
+      " KYYK "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "M": {
+       "item": "minecraft:magenta_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_whis"
+    },
+    "dragonminez:pattern_wonder_majin": {
+     "pattern": [
+      " YYYY ",
+      " KYYK ",
+      "  UU  ",
+      "WU#UUW",
+      " UUUU ",
+      " UUUU "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_wonder_majin"
+    },
+    "dragonminez:pattern_xeno_goku": {
+     "pattern": [
+      "RR  RR",
+      "RRKKRR",
+      "NRKKRN",
+      "NR#KRN",
+      "BRKKRB",
+      "BR  RB"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      }
+     },
+     "result": "dragonminez:pattern_xeno_goku"
+    },
+    "dragonminez:pattern_xeno_goku_patreon": {
+     "pattern": [
+      "SS  SS",
+      "SSKKSS",
+      "GSKKSG",
+      "GS#KSG",
+      "WSKKSW",
+      "WS  SW"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "G": {
+       "item": "minecraft:gray_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "S": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "dragonminez:pattern_xeno_goku_patreon"
+    },
+    "dragonminez:pattern_yardrat": {
+     "pattern": [
+      "WY  YW",
+      "WBYYBW",
+      "BWBBWB",
+      "YB#BBY",
+      " BWWB ",
+      "NYBBYN"
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_yardrat"
+    },
+    "dragonminez:pattern_zamasu": {
+     "pattern": [
+      "YG  GY",
+      "GKYYKG",
+      "UKGWKU",
+      "UK#GKU",
+      "UKKKKU",
+      " AAAA "
+     ],
+     "key": {
+      "#": {
+       "item": "dragonminez:blank_pattern_super"
+      },
+      "A": {
+       "item": "minecraft:light_blue_dye"
+      },
+      "G": {
+       "item": "minecraft:gray_dye"
+      },
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "U": {
+       "item": "minecraft:purple_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "Y": {
+       "item": "minecraft:yellow_dye"
+      }
+     },
+     "result": "dragonminez:pattern_zamasu"
+    }
+   },
+   "nbarmors_recipes": []
+  },
+  {
+   "file": "shinobirace-2.0.10.jar",
+   "sha256": "9f3b5dd4ea1e48d9ecc8806db1f73fd6ea04a29dd45fd1fe0277e2a8356166a3",
+   "grids": {
+    "shinobirace:pattern_academy_student": {
+     "pattern": [
+      "WW  WW",
+      "WOWWOW",
+      " WWWW ",
+      " W#WW ",
+      " BBBB ",
+      " B  B "
+     ],
+     "key": {
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      }
+     },
+     "result": "shinobirace:pattern_academy_student"
+    },
+    "shinobirace:pattern_akatsuki": {
+     "pattern": [
+      "KRRRRK",
+      "KKKKKK",
+      "KWR#KK",
+      "KKKWRK",
+      " KKKK ",
+      " P  P "
+     ],
+     "key": {
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "P": {
+       "item": "minecraft:purple_dye"
+      }
+     },
+     "result": "shinobirace:pattern_akatsuki"
+    },
+    "shinobirace:pattern_chunin": {
+     "pattern": [
+      " LLLL ",
+      "BG  GB",
+      "BGGGGB",
+      " GG#G ",
+      " BBBB ",
+      " W  W "
+     ],
+     "key": {
+      "L": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "G": {
+       "item": "minecraft:green_dye"
+      },
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "shinobirace:pattern_chunin"
+    },
+    "shinobirace:pattern_genin": {
+     "pattern": [
+      " LLLL ",
+      "BB  BB",
+      "BBBBBB",
+      " B#BB ",
+      " NNNN ",
+      " W  W "
+     ],
+     "key": {
+      "L": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "N": {
+       "item": "minecraft:brown_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      }
+     },
+     "result": "shinobirace:pattern_genin"
+    },
+    "shinobirace:pattern_jonin": {
+     "pattern": [
+      " KLLK ",
+      "KG  GK",
+      "KGGGGK",
+      "LG#GGL",
+      " KKKK ",
+      " Y  Y "
+     ],
+     "key": {
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "L": {
+       "item": "minecraft:light_gray_dye"
+      },
+      "G": {
+       "item": "minecraft:green_dye"
+      },
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "Y": {
+       "item": "minecraft:gray_dye"
+      }
+     },
+     "result": "shinobirace:pattern_jonin"
+    },
+    "shinobirace:pattern_kage": {
+     "pattern": [
+      "WW  WW",
+      "WWRRWW",
+      "BWR#WB",
+      " WRRW ",
+      " RWWR ",
+      " R  R "
+     ],
+     "key": {
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      }
+     },
+     "result": "shinobirace:pattern_kage"
+    },
+    "shinobirace:pattern_uchiha": {
+     "pattern": [
+      "BB  BB",
+      "WBRRBW",
+      "WBW#BW",
+      " PPPP ",
+      " LLLL ",
+      " L  L "
+     ],
+     "key": {
+      "B": {
+       "item": "minecraft:blue_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "P": {
+       "item": "minecraft:purple_dye"
+      },
+      "L": {
+       "item": "minecraft:light_gray_dye"
+      }
+     },
+     "result": "shinobirace:pattern_uchiha"
+    },
+    "shinobirace:pattern_uzumaki": {
+     "pattern": [
+      "KK  KK",
+      "OKKKKO",
+      "OOW#OO",
+      " OROO ",
+      " OOOO ",
+      " B  B "
+     ],
+     "key": {
+      "K": {
+       "item": "minecraft:black_dye"
+      },
+      "O": {
+       "item": "minecraft:orange_dye"
+      },
+      "W": {
+       "item": "minecraft:white_dye"
+      },
+      "#": {
+       "item": "dragonminez:blank_pattern_z"
+      },
+      "R": {
+       "item": "minecraft:red_dye"
+      },
+      "B": {
+       "item": "minecraft:blue_dye"
+      }
+     },
+     "result": "shinobirace:pattern_uzumaki"
+    }
+   },
+   "nbarmors_recipes": []
+  }
+ ]
+}

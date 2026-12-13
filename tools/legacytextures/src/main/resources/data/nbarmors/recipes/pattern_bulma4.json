@@ -1,0 +1,35 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_super"
+    },
+    "P": {
+      "item": "minecraft:pink_dye"
+    },
+    "R": {
+      "item": "minecraft:red_dye"
+    },
+    "W": {
+      "item": "minecraft:white_dye"
+    }
+  },
+  "pattern": [
+    "WWWWWW",
+    "WRRRRW",
+    "WWPPWW",
+    "WW#WWW",
+    "WWWWWW",
+    "W     "
+  ],
+  "result": {
+    "item": "nbarmors:pattern_bulma4"
+  }
+}

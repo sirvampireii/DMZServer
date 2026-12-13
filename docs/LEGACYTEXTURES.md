@@ -4,8 +4,11 @@ A Forge 1.20.1 mod that carries the HD textures for DragonMineZ and NB Armors, a
 switch between HD and the standard look for their own game. It is a new mod, separate from
 LegacyMechanics. Source: `tools/legacytextures/`.
 
-- **Identity:** modId `legacytextures`, version 0.2.9, `displayTest = MATCH_VERSION`.
-- **NB Armors is inside (0.2.0).** The jar also declares the mod `nbarmors` (version 0.2.9). See
+- **Identity:** modId `legacytextures`, version 0.3.0, `displayTest = MATCH_VERSION`.
+- **NB armor patterns (0.3.0).** Every NB armor set has a pattern made at DragonMineZ's Pattern Station, and
+  every piece is sewn at the Kikono Station, the DragonMineZ way. Details and the generator:
+  `tools/legacytextures/README.md` ("NB armor patterns").
+- **NB Armors is inside (0.2.0).** The jar also declares the mod `nbarmors` (version 0.3.0). See
   [NB Armors inside Legacy Textures](#nb-armors-inside-legacy-textures). The separate
   `nbarmors-0.1.0.jar` must not be installed next to it, because two copies of a mod id will not load.
 - **Dependencies:**
@@ -434,7 +437,8 @@ only; a missing donor draws the race's own file and is logged once; a file the r
   The separate jar was never deployed, so no player holds its items.
 - Live `mods/` should have exactly one Legacy Textures file. 0.2.0 replaces the
   `legacytextures-0.1.0.jar.pending` staged there; that one is never renamed.
-- **Clients must run exactly the server's version (0.2.6).** `displayTest = MATCH_VERSION` alone only
+- **Clients must run exactly the server's version (0.2.6; re-proven in game for 0.3.0 by `test/patternprobe/`:
+  a 0.2.9 client gets "mismatched mod channel list").** `displayTest = MATCH_VERSION` alone only
   marks the server red in the server list; Forge's join check compares the network channel version.
   Up to 0.2.5 that was a fixed "3", so a 0.2.4 client could join a 0.2.5 server. Since 0.2.6
   `LtNetwork.PROTOCOL` is `LegacyTextures.VERSION`, so every release refuses clients on any other

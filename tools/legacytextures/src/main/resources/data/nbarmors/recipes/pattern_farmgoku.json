@@ -1,0 +1,32 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_super"
+    },
+    "S": {
+      "item": "minecraft:light_gray_dye"
+    },
+    "W": {
+      "item": "minecraft:white_dye"
+    }
+  },
+  "pattern": [
+    "WWWWWW",
+    "SSWWSS",
+    "SSWSSS",
+    "WS#SSW",
+    "WSSSSW",
+    "W     "
+  ],
+  "result": {
+    "item": "nbarmors:pattern_farmgoku"
+  }
+}

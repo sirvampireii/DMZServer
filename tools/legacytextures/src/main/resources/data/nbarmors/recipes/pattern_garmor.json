@@ -1,0 +1,32 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_z"
+    },
+    "O": {
+      "item": "minecraft:orange_dye"
+    },
+    "Y": {
+      "item": "minecraft:yellow_dye"
+    }
+  },
+  "pattern": [
+    " YYYY ",
+    "YYYYYY",
+    "OYYYYO",
+    "YY#YYY",
+    "YYYYYY",
+    " YYY  "
+  ],
+  "result": {
+    "item": "nbarmors:pattern_garmor"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_super"
+    },
+    "G": {
+      "item": "minecraft:gray_dye"
+    },
+    "N": {
+      "item": "minecraft:brown_dye"
+    },
+    "P": {
+      "item": "minecraft:pink_dye"
+    },
+    "R": {
+      "item": "minecraft:red_dye"
+    },
+    "S": {
+      "item": "minecraft:light_gray_dye"
+    },
+    "W": {
+      "item": "minecraft:white_dye"
+    }
+  },
+  "pattern": [
+    " NNPN ",
+    "RNSSNR",
+    "SSSSSS",
+    "SS#WSS",
+    "RRGGRR",
+    "RR   R"
+  ],
+  "result": {
+    "item": "nbarmors:pattern_katopeslas"
+  }
+}

@@ -1,0 +1,16 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "ltpatprobe"
+version = "0.0.1"
+displayName = "Legacy Textures pattern probe (test only)"
+displayTest = "IGNORE_ALL_VERSION"
+
+[[dependencies.ltpatprobe]]
+modId = "legacytextures"
+mandatory = true
+versionRange = "[0.2.9,)"
+ordering = "AFTER"
+side = "CLIENT"

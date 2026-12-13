@@ -124,8 +124,10 @@ def main() -> int:
 
     print("--- NB Armors (absorbed)")
     nbm = json.loads((LT / "import" / "NB_MANIFEST.json").read_text(encoding="utf-8"))
-    nb_res = [n for n in names if n.startswith(("assets/nbarmors/", "data/nbarmors/", "data/curios/", "legacy_models/"))
-              or n in ("nbarmors_catalog.json", "nbarmors_tabs.json")]
+    generated = set(json.loads((LT / "import" / "PATTERN_MANIFEST.json").read_text(encoding="utf-8"))["files"])
+    nb_res = [n for n in names if (n.startswith(("assets/nbarmors/", "data/nbarmors/", "data/curios/", "legacy_models/"))
+              or n in ("nbarmors_catalog.json", "nbarmors_tabs.json")) and n not in generated]
+    check(f"0.3.0 pattern files in jar = PATTERN_MANIFEST ({len(generated)})", generated <= set(names))
     check(f"NB resources in jar = NB_MANIFEST ({nbm['resources_total']})", len(nb_res) == nbm["resources_total"])
     nb_classes = [n for n in names if n.startswith("com/dbzlegacy/legacytextures/nb/") and n.endswith(".class")
                   and not n.endswith("package-info.class")]

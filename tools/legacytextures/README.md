@@ -18,6 +18,10 @@ Full design, payload rules, the NB Armors findings and the deploy notes: [docs/L
 | `audit/` | Ship checks run by `build.sh` |
 | `test/ResolverTest.java` | Resolver and registry rules (run by `build.sh`) |
 | `test/clientprobe/` | Real-client smoke test (test-only probe mod + offline launcher) |
+| `src/main/java/com/dbzlegacy/legacytextures/patterns/` | 0.3.0 NB armor patterns: the pattern items and their creative-tab placement |
+| `import/generate_patterns.py`, `PATTERN_MANIFEST.json` | Pattern icons, models, names and every pattern/kikono recipe (generated; do not edit by hand) |
+| `import/extract_pattern_fixture.py`, `PATTERN_FIXTURE.json` | Every other Pattern Station grid in the live pack, labelled by mod (the collision gate's input) |
+| `test/patternprobe/` | In-game proof of the pattern system (0.2.9 world upgrade, stations, JEI, tabs, no-DMZ run) |
 
 Regenerate the payload after a pack update:
 
@@ -27,3 +31,47 @@ python tools/legacytextures/import/import_assets.py --zone "<DMZ HD Plus.zip>" -
 ```
 
 Add `--check` to verify that the committed payload matches the zips without writing anything.
+
+## NB armor patterns (0.3.0)
+
+NB armor is craftable the DragonMineZ way, at DragonMineZ's own stations (no new blocks, machines or recipe types):
+
+1. **Blank pattern** at a crafting table: 6 red wool, 2 paper, 1 white wool make `dragonminez:blank_pattern_z`;
+   blank Z, 4 cyan wool, 2 paper and white wool make `blank_pattern_super`.
+2. **Set pattern** at the Pattern Station (6×6 grid): the blank plus about 30 dyes laid out as the outfit's pixel art
+   make `nbarmors:pattern_<set>`. One pattern per armor set (316); the grid shows in JEI under the Pattern Station.
+   Sets in the dbs, angels, supkai and hakais tabs use blank Super (85), every other set blank Z (231).
+3. **Each piece** at the Kikono Station: the set's pattern, the iron piece for the slot (helmet, chestplate, leggings,
+   boots) and kikono cloth/string, 1000 FE over 200 ticks (878 recipes). The pattern and the iron piece are used up,
+   and the iron piece's enchantments carry over to the NB piece. Same layouts and cost as DragonMineZ armor.
+
+Vanity items (165, including the 6 head-tech scouters) get no pattern in 0.3.0 and stay uncraftable.
+Existing NB items are unchanged; patterns are additive. DragonMineZ stays optional: every generated recipe carries a
+`forge:mod_loaded dragonminez` condition, so without DragonMineZ the recipes are skipped quietly and the pattern items
+simply have no use.
+
+**Generated, never hand-edited.** `import/generate_patterns.py` reads the NB catalog, NB's lang and the item icons and
+writes the pattern icons (`assets/nbarmors/textures/item/patterns/`), models, the `item.nbarmors.pattern_*` names in
+Legacy Textures' own lang file, the 316 pattern recipes and the 878 kikono recipes (`data/nbarmors/recipes/`), plus
+`import/PATTERN_MANIFEST.json`. It is deterministic; `--check` (run by `build.sh`) fails when the committed files differ
+from a regeneration. After a catalog change, re-run it — that is how a new set gets its pattern:
+
+```
+python tools/legacytextures/import/generate_patterns.py          # write
+python tools/legacytextures/import/generate_patterns.py --check  # verify only
+```
+
+**No ambiguous grids (ship gate).** Two identical shaped recipes are ambiguous in the Pattern Station, and the station
+trims empty border rows/columns and also matches a grid's mirror. `audit/audit_patterns.py` (run by `build.sh` on the
+built jar) fails the build if any LT grid equals another LT grid or any grid in `import/PATTERN_FIXTURE.json`, in
+either orientation; the generator resolves clashes deterministically and records them in the manifest. The fixture
+holds every `dragonminez:pattern_crafting` recipe from every jar in the live pack (DragonMineZ, DMZ Ultra, ShinobiRace
+today). Re-extract it deliberately when the pack changes, review the diff, then regenerate:
+
+```
+python tools/legacytextures/import/extract_pattern_fixture.py --live    # or: ... <jar> <jar> ...
+python tools/legacytextures/import/generate_patterns.py
+```
+
+The audit also checks one pattern per set, one kikono recipe per piece with DMZ's layout and cost, every id resolving
+(LT, DragonMineZ, vanilla), names and models for every pattern, and no recipe for vanity items.

@@ -1,0 +1,47 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_super"
+    },
+    "A": {
+      "item": "minecraft:light_blue_dye"
+    },
+    "B": {
+      "item": "minecraft:blue_dye"
+    },
+    "G": {
+      "item": "minecraft:gray_dye"
+    },
+    "K": {
+      "item": "minecraft:black_dye"
+    },
+    "M": {
+      "item": "minecraft:magenta_dye"
+    },
+    "N": {
+      "item": "minecraft:brown_dye"
+    },
+    "P": {
+      "item": "minecraft:pink_dye"
+    }
+  },
+  "pattern": [
+    " KKKK ",
+    "KNBBNK",
+    "BBPPBB",
+    "BB#MBB",
+    "BGAAGB",
+    " KNN  "
+  ],
+  "result": {
+    "item": "nbarmors:pattern_supkai6"
+  }
+}

@@ -15,6 +15,8 @@ public final class NBArmors {
       IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
       NbItems.ITEMS.register(bus);
       NbCreativeTabs.TABS.register(bus);
+      // 0.3.0: outfit patterns for the armor sets (Legacy Textures' own class; NB's members stay untouched).
+      com.dbzlegacy.legacytextures.patterns.NbPatterns.register(bus);
    }
 
    public static ResourceLocation id(String path) {

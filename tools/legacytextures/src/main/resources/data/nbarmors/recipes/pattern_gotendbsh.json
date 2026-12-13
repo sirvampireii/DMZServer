@@ -1,0 +1,32 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_super"
+    },
+    "G": {
+      "item": "minecraft:gray_dye"
+    },
+    "S": {
+      "item": "minecraft:light_gray_dye"
+    }
+  },
+  "pattern": [
+    " SSSS ",
+    "SSSSSS",
+    "SSSSSS",
+    "SS#SSS",
+    "GSSSSG",
+    " SSS  "
+  ],
+  "result": {
+    "item": "nbarmors:pattern_gotendbsh"
+  }
+}

@@ -103,6 +103,9 @@ if [[ -n "${FA_JAR:-}" && -n "${ZONE_ZIP:-}" ]]; then
   python3 "$HERE/import/import_faceanim.py" --fa "$(win "$FA_JAR")" --zone "$(win "$ZONE_ZIP")" --check
 fi
 
+echo ">> NB armor patterns match regeneration (import/generate_patterns.py --check)"
+python3 "$HERE/import/generate_patterns.py" --check
+
 echo ">> package"
 JAR="$OUT/legacytextures-$VERSION.jar"
 cp -r "$OUT/classes/." "$OUT/jar/"
@@ -114,6 +117,8 @@ echo ">> jar audits"
 python3 "$ROOT/tools/dmz-adaptive-difficulty/sim/audit_jar_inner_classes.py" "$(win "$JAR")" com/dbzlegacy/legacytextures/
 python3 "$ROOT/scripts/audit_jar_manifest.py" "$(win "$JAR")" "$VERSION"
 python3 "$HERE/audit/audit_legacytextures.py" "$(win "$JAR")" "$VERSION"
+python3 "$HERE/audit/audit_patterns.py" "$(win "$JAR")" "$(win "$DMZ")" \
+  "$(win "$CL/net/minecraft/client/1.20.1-20230612.114412/client-1.20.1-20230612.114412-extra.jar")"
 if [[ -n "${NB_JAR:-}" ]]; then
   python3 "$HERE/audit/audit_nb_fidelity.py" "$(win "$NB_JAR")" "$(win "$JAR")"
 fi
