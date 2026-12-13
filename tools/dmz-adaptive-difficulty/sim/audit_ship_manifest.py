@@ -987,7 +987,8 @@ def main() -> int:
              "int amplifier = (int) Math.round(((multiplier - 1.0) / 0.25) - 1.0);",
              "double keptMult = extending ? Math.max(prevMult, multiplier) : multiplier;",
              "long newEnd = extending ? Math.max(now, currentEnd) + durationMs : now + durationMs;",
-             "if (DeathTpPenalty.active(player)) {", "player.m_21195_(effect);",
+             "if (DeathTpPenalty.active(player)) {", "GlobalBoostEffects.apply(player, MainEffects.",
+             "GlobalBoostEffects.remove(player, MainEffects.",
              "(int) Math.ceil(remainingMs / 50.0) + EFFECT_REFRESH_BUFFER_TICKS",
              "sig.equals(TRIGGER_SIGNATURE.get())"]
     check("same window, debounce, encoding, stacking, and death-penalty guard as the TP boost",

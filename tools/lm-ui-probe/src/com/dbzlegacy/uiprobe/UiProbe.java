@@ -330,6 +330,9 @@ public final class UiProbe {
         } else if ("v4815perf".equals(set)) {
             // 4.8.15 fixes 12/13: no End walk on hurt/target change; dummy and dragon pulses don't scan.
             V4815Perf.run(player, this::note);
+        } else if ("v4815boost".equals(set)) {
+            // 4.8.15 fixes 9-10: global boosts never destroy a stronger effect; prestige is reset-first and token-guarded.
+            V4815BoostPrestige.run(player, this::note);
         } else if ("v4815warcap".equals(set)) {
             // 4.8.15: a dojo counts at most 3 war wins a day (real endWar, cap message, Record line, save and load).
             V4815WarCap.run(player, this::note);
@@ -870,6 +873,8 @@ public final class UiProbe {
         V4815CoinPerms.run(player, this::note);
         // 4.8.15 fixes 12/13: End dragon index, dummy lookups (also -Duiprobe.only=v4815perf).
         V4815Perf.run(player, this::note);
+        // 4.8.15 fixes 9-10: global boosts and the prestige transaction (also -Duiprobe.only=v4815boost).
+        V4815BoostPrestige.run(player, this::note);
         // 4.8.15: war win cap (also -Duiprobe.only=v4815warcap).
         V4815WarCap.run(player, this::note);
         // 4.8.8 A: practice spars (also -Duiprobe.only=v488practice or v488); after the V487 bouts.
