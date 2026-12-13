@@ -2095,7 +2095,7 @@ public final class DojoKit {
             for (String f : lint) System.out.println("LINT FAIL " + f);
             throw new IllegalStateException(lint.size() + " export lint failure(s)");
         }
-        System.out.println("export lint: every piece inside its boxes, plinth spots clear, the landing point clear, every inside floor lit");
+        System.out.println("export lint: every piece inside its boxes, plinth spots clear, the landing and spectate points clear, every inside floor lit");
         Files.writeString(indexFile.toPath(), any.indexJson(pieces.toString(), full.extrasJson()));
         System.out.println("export: " + pics + " close-ups, index " + indexFile);
     }
@@ -2128,6 +2128,10 @@ public final class DojoKit {
         int sx = k.fx + k.L.spawn[0], sz = k.fz + k.L.spawn[1];
         if (!k.s.isAirOrVoid(sx, k.floorY, sz) || !k.s.isAirOrVoid(sx, k.floorY + 1, sz) || !k.s.isBlock(sx, k.floorY - 1, sz))
             out.add(name + ": the Visit landing point is not clear");
+        // 2026-12-13: with a balcony LM also lands visitors on the spectate point (DojoWorld.afterBuild checks both)
+        int px = k.fx + k.L.spectate[0], pz = k.fz + k.L.spectate[1], py = k.floorY + k.L.balconyUp;
+        if (part.equals("spectator") && (!k.s.isAirOrVoid(px, py, pz) || !k.s.isAirOrVoid(px, py + 1, pz) || !k.s.isBlock(px, py - 1, pz)))
+            out.add(name + ": the balcony spectate point is not clear");
     }
 
     /** 2026-12-13 export lint: no floor inside (BuildLint's floor rule: a standing spot under cover) at light 0, in an

@@ -27,6 +27,29 @@ public final class DojoStats {
     static DojoKit.Layout L;
 
     public static void main(String[] a) throws Exception {
+        if (a[0].equals("cell")) {                      // debug: cell <piece dir> x y0 y1 z: each shipped piece's blocks there
+            File[] fs = new File(a[1]).listFiles((d, n) -> n.endsWith(".nbt"));
+            java.util.Arrays.sort(fs);
+            int x = Integer.parseInt(a[2]), y0 = Integer.parseInt(a[3]), y1 = Integer.parseInt(a[4]), z = Integer.parseInt(a[5]);
+            String idx = a.length > 6 ? Files.readString(new File(a[6]).toPath()) : "";   // index.json: piece offsets
+            for (File f : fs) {
+                Structure s = Structure.load(f);
+                String key = "\"" + new File(a[1]).getName() + "/" + f.getName().replace(".nbt", "") + "\"";
+                int ox = 0, oy = 0, oz = 0, at = idx.indexOf(key);
+                if (at >= 0) {
+                    String[] o = idx.substring(idx.indexOf('[', at) + 1, idx.indexOf(']', at)).split(",");
+                    ox = Integer.parseInt(o[0].trim()); oy = Integer.parseInt(o[1].trim()); oz = Integer.parseInt(o[2].trim());
+                }
+                StringBuilder b = new StringBuilder(f.getName());
+                for (int y = y0; y <= y1; y++) {
+                    int lx = x - ox, ly = y - oy, lz = z - oz;
+                    boolean in = lx >= 0 && ly >= 0 && lz >= 0 && lx < s.sx && ly < s.sy && lz < s.sz;
+                    b.append("  y").append(y).append('=').append(!in ? "-" : s.isVoid(lx, ly, lz) ? "VOID" : s.get(lx, ly, lz));
+                }
+                System.out.println(b);
+            }
+            return;
+        }
         if (a.length >= 2 && a[0].equals("carpet")) { carpet(a[1]); return; }
         if (a.length < 4) { System.out.println("usage: DojoStats compare <halls> <layout.json> <before dir> <out.txt> | dark <halls> <layout.json> <out.txt> | carpet <out.txt>"); System.exit(2); }
         Map<String, Object> recipe = ModelPreview.obj(new ModelPreview.J(Files.readString(new File(a[2]).toPath())).read());

@@ -115,6 +115,7 @@ public final class DojoLook {
                 shot = V485Design.found(V485Design.fake(lvl, "ProbeLookShots"), "Probe Look Shots");
                 player.m_150110_().f_35934_ = true;
                 player.m_143403_(net.minecraft.world.level.GameType.SPECTATOR);
+                server.m_6846_().m_11217_(12);   // the far shots (front, street) need the whole plot sent; back to 4 at cleanup
                 note.accept("DOJO LOOK prep: a Ki Masters dojo for the shots: PASS | " + DojoLayout.get().sx + "x"
                         + DojoLayout.get().sy + "x" + DojoLayout.get().sz + " hall shape " + DojoLayout.get().hallVersion);
             } else if (arg.startsWith("state:")) {
@@ -129,6 +130,7 @@ public final class DojoLook {
                         + pf(bad.isEmpty() && bad484.isEmpty() && DojoWorld.ready(shot) && "OK".equals(check)
                                 && shot.builtSignature.contains("|t=" + t + "|"))
                         + " | " + shot.builtSignature + " check=" + check + (bad.isEmpty() && bad484.isEmpty() ? "" : " " + bad + " " + bad484));
+                note.accept("DOJO LOOK landing point blocks, tier " + t + ": " + around(lvl, DojoWorld.plotCorner(shot.plot)));
             } else if (arg.equals("walk")) {
                 note.accept(walk(lvl));
             } else if (arg.startsWith("cam:")) {
@@ -145,6 +147,7 @@ public final class DojoLook {
                 note.accept("DOJO LOOK cam " + arg.substring(4) + String.format(java.util.Locale.ROOT, " yaw %.0f pitch %.0f", yaw, pitch));
             } else if (arg.equals("cleanup")) {
                 player.m_143403_(net.minecraft.world.level.GameType.CREATIVE);
+                server.m_6846_().m_11217_(4);
                 if (shot != null) {
                     DojoStore.get().dojos.remove(shot.masterUuid);
                     DojoStore.get().markDirty();
@@ -155,9 +158,34 @@ public final class DojoLook {
         }
     }
 
+    /** Doors and gates count as open: a player opens them. */
     static boolean open(ServerLevel lvl, BlockPos p) {
         BlockState st = lvl.m_8055_(p);
-        return st.m_60795_() || st.m_60812_(lvl, p).m_83281_();
+        if (st.m_60795_() || st.m_60812_(lvl, p).m_83281_()) {
+            return true;
+        }
+        String id = V484Hall.blockId(st);
+        return id.endsWith("_door") || id.endsWith("_fence_gate");
+    }
+
+    /** The blocks under, at and over the Visit landing point (and what stands in the 5 x 5 round it at feet height). */
+    static String around(ServerLevel lvl, BlockPos c) {
+        DojoLayout l = DojoLayout.get();
+        int x = (int) Math.floor(l.spawn[0]), y = (int) l.spawn[1], z = (int) Math.floor(l.spawn[2]);
+        StringBuilder b = new StringBuilder();
+        for (int dy = -1; dy <= 1; dy++) {
+            b.append(dy == -1 ? "below=" : dy == 0 ? " feet=" : " head=").append(V484Hall.blockId(lvl.m_8055_(c.m_7918_(x, y + dy, z))));
+        }
+        b.append(" | not air at feet height nearby:");
+        for (int dz = -2; dz <= 2; dz++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                BlockState st = lvl.m_8055_(c.m_7918_(x + dx, y, z + dz));
+                if (!st.m_60795_()) {
+                    b.append(' ').append(dx).append(',').append(dz).append('=').append(V484Hall.blockId(st));
+                }
+            }
+        }
+        return b.toString();
     }
 
     static boolean perch(ServerLevel lvl, BlockPos p) {

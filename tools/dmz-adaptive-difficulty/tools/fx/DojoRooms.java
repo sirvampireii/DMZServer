@@ -653,6 +653,7 @@ final class DojoRooms {
         // seating: a bench row (spruce stairs) at the back, zabuton on the floor in front; bays between the newels
         for (int x = h[0] + 5; x < h[2] - 1; x++) {
             int p = (x - (h[0] + 4)) % 8;
+            if (Math.abs(x - L.spectate[0]) <= 1) continue;   // LM lands balcony visitors here: feet and head stay air
             if (p == 0) { put(x, by, zb + 2, HIDDEN); put(x, by + 1, zb + 2, seat()); continue; }  // andon: light under a cushion
             put(x, by + 1, zb + 1, stairs("spruce", "north", "bottom"));
             if (p % 2 == 1) put(x, by + 1, zb + 2, seat());
