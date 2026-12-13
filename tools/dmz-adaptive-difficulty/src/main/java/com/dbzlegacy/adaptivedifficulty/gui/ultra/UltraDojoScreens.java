@@ -3,6 +3,7 @@ package com.dbzlegacy.adaptivedifficulty.gui.ultra;
 import com.dbzlegacy.adaptivedifficulty.dojo.BoardSpar;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoCatalog;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoService;
+import com.dbzlegacy.adaptivedifficulty.dojo.DojoLook;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoStore;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoStore.Dojo;
 import com.dbzlegacy.adaptivedifficulty.dojo.DojoWar;
@@ -341,6 +342,8 @@ public final class UltraDojoScreens {
             openReopenAsk(player, notice);
         } else if (lower.equals("dojo_close")) {
             openCloseConfirm(player);
+        } else if (lower.equals(DojoLook.PAGE)) {
+            openNewLook(player, notice);
         } else {
             return false;
         }
@@ -1238,7 +1241,10 @@ public final class UltraDojoScreens {
         // closed reopens it instead (never a second founding).
         boolean disciple = !master && DojoService.affiliation(me, d) != null
                 && DojoService.affiliation(me, d).role() == DojoService.Role.DISCIPLE;
-        if (master && noStyle) {
+        if (master && DojoLook.pending(d)) {
+            // 4.8.16: the new look waits for the master's confirm; it outranks everything else waiting.
+            col3(spec, 2, "page:" + DojoLook.PAGE, UltraStyle.confirm("See the new look"), UltraStyle.STYLE_CONFIRM);
+        } else if (master && noStyle) {
             // 4.7.84 (DJ-1, DJ-13, owner pick d): the free first picks stay on Home until they're made.
             col3(spec, 2, "page:dojo_style", UltraStyle.confirm("Pick a style (free)"), UltraStyle.STYLE_CONFIRM);
         } else if (master && noBanner) {
@@ -1379,6 +1385,26 @@ public final class UltraDojoScreens {
         return free ? "Your first rename is free and locks nothing. A paid rename or a new banner locks the name, style"
                 + " and banner for 12 hours."
                 : "A rename or a new banner locks the name, style and banner for 12 hours.";
+    }
+
+    /** 4.8.16: the new dojo look, what rebuilding clears, and the one confirm (master of an old-look dojo). */
+    static void openNewLook(ServerPlayer player, String notice) {
+        UltraScreenSpec spec = dojoSub(DojoLook.PAGE, notice);
+        Dojo d = DojoService.byMaster(player.m_20148_().toString());
+        if (d == null) {
+            spec.line(UltraStyle.LABEL + "Only a dojo's master can rebuild it with the new look.").buttonsAfterLines();
+        } else if (!DojoLook.pending(d)) {
+            spec.line(UltraStyle.VALUE + d.name + " already has the new look.").buttonsAfterLines();
+        } else {
+            for (String line : DojoLook.pageLines(d)) {
+                spec.line(line);
+            }
+            spec.buttonsAfterLines();
+            spec.button("do:" + DojoLook.ACTION, UltraStyle.confirm("Rebuild with the new look"),
+                    UltraStyle.STYLE_CONFIRM).rowGap();
+        }
+        spec.back();
+        spec.send(player);
     }
 
     static void openCloseConfirm(ServerPlayer player) {
@@ -2805,6 +2831,10 @@ public final class UltraDojoScreens {
             }
             case "dojo_close" -> {
                 msg = DojoService.close(p);
+                page = "dojo";
+            }
+            case DojoLook.ACTION -> {
+                msg = DojoLook.confirm(p);                      // 4.8.16: the whole plot rebuilds once
                 page = "dojo";
             }
             case "dojo_reopen" -> {

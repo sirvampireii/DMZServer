@@ -2133,7 +2133,7 @@ public final class DojoKit {
 
     /** 4.8.4: bump when the hall's geometry changes, so LM rebuilds every dojo once (its build signature carries it).
      *  3 (4.8.5): the per-tier shell shapes and the furnished t1/t2 rooms. */
-    static final int HALL_VERSION = 4;   // 4.8.11 (addendum 3): every structure re-dressed; each dojo rebuilds once
+    static final int HALL_VERSION = 5;   // 4.8.16: pagoda shell + furnished rooms; each dojo rebuilds once, when its master confirms (DojoLook)
 
     String indexJson(String pieces, String extras) {
         int[] h = L.hall;

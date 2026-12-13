@@ -3690,8 +3690,9 @@ def main() -> int:
           '" earned, " + TrophyBonus.percent(total) + " TP and mastery for every member ("' in read(SRC / "dojo/DojoTrophies.java")
           and "(display only)" not in read(SRC / "dojo/DojoTrophies.java"))
     check("A3: every structure dressed from basic (hall inlay, braziers, racks, cushions, incense, plinth lights, the"
-          " quarters' tea table and shelves, balcony cushions, garden stepping stones); the hall rebuilds once (version 4)",
-          "static final int HALL_VERSION = 4;" in a4811_kit and a4811_idx.get("hallVersion") == 4
+          " quarters' tea table and shelves, balcony cushions, garden stepping stones); the hall rebuilds once (version 4, 5 from 4.8.16)",
+          # 4.8.16: the version moved on (5, the pagoda look); kit and exported index still agree
+          f"static final int HALL_VERSION = {a4811_idx.get('hallVersion')};" in a4811_kit and a4811_idx.get("hallVersion", 0) >= 4
           and all(i in {c["id"] for c in a4811_idx.get("checks485", [])} for i in (
               "x11_hall_inlay", "x11_ring_brazier", "x11_training_rack", "x11_med_incense", "x11_trophy_light",
               "x11_quarters_tea", "x11_balcony_cushion", "x11_garden_stones"))
@@ -7406,6 +7407,33 @@ def main() -> int:
                                                        "v4815perf", "v4815warcap"))
           and all(h15_ui.count(c) >= 2 for c in ("V4815CoinPerms.run(", "V4815Spar.run(", "V4815Stores.run(",
                                                   "V4815BoostPrestige.run(", "V4815Perf.run(", "V4815WarCap.run(")))
+
+    print("\n--- § lm 4.8.16: the new dojo look waits for the master ---")
+    j16_look = read(SRC / "dojo/DojoLook.java")
+    j16_state = read(SRC / "dojo/DojoState.java")
+    j16_svc = read(SRC / "dojo/DojoService.java")
+    j16_scr = read(SRC / "gui/ultra/UltraDojoScreens.java")
+    j16_ev = read(SRC / "event/DifficultyEvents.java")
+    j16_idx = json.loads(read(MOD / "src/main/resources/data/legacymechanics/dojo/index.json") or "{}")
+    j16_ui = read(ROOT / "tools/lm-ui-probe/src/com/dbzlegacy/uiprobe/UiProbe.java")
+    check("manifest lm-4816-dojo-look-gate row", "| lm-4816-dojo-look-gate | 4.8.16." in manifest)
+    check("J1: hallVersion 5 (pagoda look) in the exported index and DojoKit",
+          j16_idx.get("hallVersion") == 5 and "static final int HALL_VERSION = 5;" in read(MOD / "tools/fx/DojoKit.java"))
+    check("J2: an old-look dojo keeps its built shape until its master confirms (no automatic rebuild)",
+          "s.hall = DojoLook.targetHall(d);" in j16_state
+          and has(j16_look, "return built > 0 && built < current && d.lookHall < current;",
+                  "return pending(d) ? builtHall(d) : DojoState.currentHall();"))
+    check("J3: room, style and banner purchases that would rebuild are held while the look waits, nothing spent",
+          j16_svc.count("DojoLook.holdText(d, DojoBuildRisk.") == 3
+          and has(j16_look, "DojoPlacer.plan(DojoState.of(d), after).isEmpty()", "Nothing was spent."))
+    check("J4: the master is told at login; Home offers the page; the page warns and confirms once",
+          "DojoLook.onLogin(player);" in j16_ev
+          and has(j16_scr, "if (master && DojoLook.pending(d)) {", "\"See the new look\"",
+                  "case DojoLook.ACTION -> {", "msg = DojoLook.confirm(p);")
+          and has(j16_look, "is cleared, so pick up what you want to keep first.", "d.lookHall = DojoState.currentHall();"))
+    check("J: changelog 4.8.16 carries 4816-dojo-new-look", "4816-dojo-new-look" in a87_ids.get("4.8.16", set()))
+    check("J: probe V4816Look (wait, hold, menu, confirm once, records kept, staff rebuild; set v4816look and the full run)",
+          '"v4816look".equals(set)' in j16_ui and j16_ui.count("V4816Look.run(player, this::note, this::keepAll);") >= 2)
 
     print("\n--- § vipers call ---")
     vc_mix = read(SRC / "mixin/simplymore/VipersCallUnendingVenomMixin.java")

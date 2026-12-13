@@ -2,6 +2,19 @@
   "_comment": "LM in-game changelog (4.8.7+; 4.7.0 to 4.8.4 backfilled from git history in 4.8.11). One entry = one player-visible change. Ship entries in the same change as the behaviour, next to its docs/LM_SHIP_MANIFEST.md row (the build audit checks it). Staff overrides: config/legacymechanics/changelog/entries/*.json (same id replaces, \"hidden\": true hides; /lm changelog reload). Categories: Difficulty, Sparring, Dojo, Prestige, Character, Rivals, Progression, HUD & Menus, Fixes, Admin. Plain ASCII text.",
   "entries": [
     {
+      "id": "4816-dojo-new-look",
+      "version": "4.8.16",
+      "date": "2026-12-13",
+      "title": "Dojos have a new look inside and out",
+      "category": "Dojo",
+      "clientUpdate": true,
+      "order": 1,
+      "points": [
+        "Dojos have a new look: stacked pagoda roofs, deep eaves, lanterns, and rooms with tatami, screens and a focal wall.",
+        "Your dojo rebuilds once, when the master says so on Dojo Home. It clears anything built inside the hall or rooms; members, points, upgrades and trophies stay."
+      ]
+    },
+    {
       "id": "4815-coin-payouts-exact",
       "version": "4.8.15",
       "date": "2026-12-13",
