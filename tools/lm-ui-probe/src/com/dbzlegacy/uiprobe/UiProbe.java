@@ -258,6 +258,14 @@ public final class UiProbe {
             if (System.getProperty("uiprobe.norender") == null) {
                 finalSteps = V485Fights.FINAL;
             }
+        } else if ("dojolook".equals(set)) {
+            // 2026-12-13 dojo look rework: the shipped dojo at the approved renders' angles, its checks and a walk; with a
+            // real client (no -Duiprobe.norender) the shots, else the checks and the walk alone.
+            if (System.getProperty("uiprobe.norender") == null) {
+                finalSteps = DojoLook.FINAL;
+            } else {
+                DojoLook.run(player, this::note);
+            }
         } else if ("v485design".equals(set)) {
             // 4.8.5 D alone: the dojo room design, read back from the placed blocks; with a real client (no
             // -Duiprobe.norender) the in-game shots and the re-rendered upgrade pages after.
@@ -339,6 +347,9 @@ public final class UiProbe {
         } else if ("v4815stores".equals(set)) {
             // 4.8.15 fixes 5, 6, 8: inspect sessions, damaged store files, character cooldowns after a restart.
             V4815Stores.run(player, this::note);
+        } else if ("v4816look".equals(set)) {
+            // 4.8.16: the new dojo look waits for the master (hold, page, confirm once, records kept).
+            V4816Look.run(player, this::note, this::keepAll);
         } else if ("v4815warcap".equals(set)) {
             // 4.8.15: a dojo counts at most 3 war wins a day (real endWar, cap message, Record line, save and load).
             V4815WarCap.run(player, this::note);
@@ -885,6 +896,8 @@ public final class UiProbe {
         V4815Stores.run(player, this::note);
         // 4.8.15: war win cap (also -Duiprobe.only=v4815warcap).
         V4815WarCap.run(player, this::note);
+        // 4.8.16: the new dojo look waits for the master (also -Duiprobe.only=v4816look); it needs a player with no dojo.
+        V4816Look.run(player, this::note, this::keepAll);
         // 4.8.8 A: practice spars (also -Duiprobe.only=v488practice or v488); after the V487 bouts.
         pendingV488Practice = () -> V488Practice.run(player, this::note, this::keepAll);
         // 4.8.9: the shadow can't die and only fights its player (also -Duiprobe.only=v489practice or v489).
@@ -2820,6 +2833,10 @@ public final class UiProbe {
             }
             case "hall" -> {
                 V484Hall.step(player, st[1], this::note);
+                write("uiprobe-script.txt", scriptLog.toString(), false);
+            }
+            case "look" -> {
+                DojoLook.step(player, st[1], this::note);
                 write("uiprobe-script.txt", scriptLog.toString(), false);
             }
             case "design" -> {

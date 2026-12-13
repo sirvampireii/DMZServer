@@ -1,7 +1,32 @@
-# Dojo visuals (LM 4.7.68)
+# Dojo visuals
 
-These pictures are for approval before any placement code is written. Every one is rendered from the same structure
-files the game will place, so a built dojo looks like its picture.
+Every picture here is rendered from the same structures LM places, so a built dojo looks like its picture. The
+sections from "LM 4.8.4" down are history: where they differ from the sections above them, the sections above are
+current.
+
+## The current look (2026-12-13): pagoda halls, the STYLE_SPEC interiors
+
+In-game proof on the test rig, with each shot beside its render and a verdict per pair: [INGAME_PROOF.md](INGAME_PROOF.md).
+
+The design is [STYLE_SPEC.md](STYLE_SPEC.md); the owner approved it from the Phase 1 mockups, which stay here as the
+target the shipped dojo is held to: `pagoda_<view>_ki_t<n>.jpg` (the outside), `pagoda_int_<room>_ki_t<n>.jpg` (the
+rooms), `pagoda_int_compare_ki.jpg` (before and after).
+
+- **Every hall tier has three stacked hip roofs** (basic too, the owner's pick): the hall roof, then two smaller tiers
+  standing on it, each with flared eaves and lanterns hanging under them. Refined and masterwork turn their eave
+  corners up (masterwork the most) and run stone-brick ridges and hips; masterwork puts gold finials on the top ridge.
+  Basic keeps birch ridges and no upturn. The roof tiers' wall bands are closed boxes: nobody can get in, and the
+  export leaves them structure void.
+- **The deck** round the hall is planked (spruce on basic, dark oak above) with a rail, except along the south wing:
+  that side is the engawa, open onto a sunk gravel court with boulders, a step stone at each room and a tsukubai.
+- **The rooms** are furnished in one grammar from basic up: tatami with heri (brown on basic, gray above), a focal
+  wall per room (the hall's tokonoma on the west wall, the meditation altar, the quarters' tokonoma, the trophy dais,
+  the training hall's weapon wall), shoji linings (backlit from refined), low warm light hidden under the heri. The
+  quarters sleep on a futon (no bed; nothing in LM uses one). The levels each add pieces (STYLE_SPEC "Interiors").
+- **Light:** no floor inside any exported dojo is at light 0, at any tier, style or level (`dojo_light.txt`), and the
+  cells under light 8 are fewer than before at every tier.
+- **The plot stays 119 x 58 x 113**, and every index position (rings, rooms, doors, landing points, boxes, plinths) is
+  where it was.
 
 ## How they are made: the mod-toolkit, not a new generator
 
@@ -12,32 +37,46 @@ The dojo is authored with the owner's mod-toolkit (`Desktop/Repository/mod-toolk
 bash tools/dmz-adaptive-difficulty/tools/dojo/make.sh          # or: make.sh ki_t2 for one style and tier
 ```
 
-1. **BuildKit** builds each tier's hall shell from a recipe (`tools/dojo/hall_t1.json`, `hall_t2.json`,
-   `hall_t3.json`) in the toolkit's `japanese` style. The tiers are style variants made with `"extends": "japanese"`.
-   The shell has a foundation terrace with a veranda, the hall with shoji walls and dark posts, a flared hip roof
-   (refined and masterwork add a ring eave round the hall), and an entrance porch with a gable roof.
+1. **PagodaKit** (`tools/fx/PagodaKit.java`) builds each tier's hall shell from a recipe (`tools/dojo/hall_t1.json`,
+   `hall_t2.json`, `hall_t3.json`) in the toolkit's `japanese` style. It is BuildKit's own build plus what BuildKit has
+   no part for: stacked roof tiers (a part with `"tier": n` stands on the roof below), and the recipe's `"pagoda"`
+   block: `ridge` (the ridge and hip material), `upturn` (half blocks at each eave corner), `finials`,
+   `lanternEvery` (lanterns under every tier's eaves), `deck` and `rail` (the veranda; `"railSouth": false` leaves the
+   engawa side open). It lives in the project, not the toolkit, because the toolkit folder is not under version
+   control. BuildKit also builds the earlier hall shapes in `tools/dojo/legacy/` (hall versions 2 and 4): LM lays a new
+   hall shape over the old build without clearing it, so the bases clear every cell those shells filled.
 2. **DojoKit** (`tools/fx/DojoKit.java`, LM's own toolkit class) fills the one gap BuildKit has no part for: the
-   rooms inside one hall. It reads every position from the recipe's `"dojo"` section: ring anchors, the south-wing
+   rooms inside one hall; **DojoRooms** (`tools/fx/DojoRooms.java`) furnishes them in the STYLE_SPEC grammar. It reads every position from the recipe's `"dojo"` section: ring anchors, the south-wing
    rooms, the balcony, the doors and the landing points. Phase 2's placement code reads the same section. DojoKit
    also places the style banners, the grounds (path, stone lanterns, SceneKit trees, torii) and a DetailKit weathering
    pass, and renders the pictures with BlockRender. It builds a dojo from its state, the one LM keeps (rings, each
    room's level, the style), so a new dojo, a grown one and every upgrade in between come from the same code.
    `DojoKit upgrade <state> <upgrade>` renders what one upgrade adds: Now, After and Where (see below).
-3. **BuildLint** checks every structure that ships (`buildlint.txt`).
+3. **The checks**, all run by `make.sh`, which stops on a failure:
+   - **BuildLint** on every whole plot the pictures show (`buildlint.txt`): no errors (no sealed rooms).
+   - **The export lint** in `DojoKit export`: every piece inside its boxes, the plinth and plaque cells air, the Visit
+     landing point clear, and no floor inside at light 0 in any empty or fully built dojo.
+   - **DojoVerify** (`dojo_checks.txt`): the index's checks (the spots the rig's V484Hall and V485Design probes read
+     back in game) at the states those probes build, every style, and the proof that the base with its pieces laid
+     over is the whole build, cell for cell, at every one of those states.
+   - **DojoStats dark** (`dojo_light.txt`): light-0 floor cells inside for every tier, style and level.
 4. **The menu mockups come from the real LM client**, in the current look (Saiyan Royal, the Sparring accent). The
    UI probe's mock mode (`tools/lm-ui-probe`, "Menu mockups" in its README) builds the proposed pages with LM's own
    screen-spec API, the real client draws them, and the rig shoots each one at GUI scales 2, 3 and 4.
    `mock_compose.py` then puts DojoKit's pictures into the room the pages leave for them. Those pictures are the one
    new menu element; everything else in the shots is the client as it is today.
 
-The structures are committed to `tools/dmz-adaptive-difficulty/src/main/resources/data/legacymechanics/structures/dojo/`:
+What ships, written by `DojoKit export` into the mod's resources:
 
-- `dojo_start.nbt`: a new dojo. The hall is empty except the free sparring mat (ring 1); no style yet, so no banners.
-- `dojo_<style>_t<tier>.nbt`: a dojo with every upgrade at one tier, per style and tier, 12 in all.
+- `data/legacymechanics/structures/dojo/t<tier>_<style>/`: per hall tier and style (`none` before a style is picked),
+  `base.nbt` (the empty hall) and a piece per ring (`arena_1..6`) and per part level (`<part>_1..3`): 15 folders,
+  375 files. LM places the base, then the pieces of what the dojo owns.
+- `data/legacymechanics/dojo/index.json`: the plot (size, floor, ceiling, foundation), the ring anchors, the landing
+  points, each part's boxes, the plinths, the views and checks for the rig, `hallVersion`, and every piece's position.
+- `assets/legacymechanics/textures/gui/dojo/`: the menus' plans and close-ups.
 
-The bare hall shells are build inputs only (`build/dojo/hall_t*.nbt`).
-
-In game they load as `legacymechanics:dojo/...` through `StructureTemplate`.
+The whole plots (`build/dojo/nbt/dojo_start.nbt`, `dojo_<style>_t<tier>.nbt`) and the bare shells are build inputs
+and picture sources only.
 
 ## In the game (Phase 2, after approval)
 
@@ -59,9 +98,12 @@ sparring mat (`plan_start.jpg`, `outside_start.jpg`); each upgrade builds its pa
   5-6 masterwork.
 - **Spectator balcony:** a mezzanine along the north wall with a rail, benches and stairs at the west end.
 - **Training hall, meditation room, trophy hall, master quarters:** rooms in the south wing. A room appears when it is
-  bought (shoji walls, a sliding-door gap from the hall floor) and gains something at each level: the training hall
-  more dummies, drill pieces, then mats and banners; the meditation room a gravel garden with stones, then a water
-  basin and bamboo; the trophy hall better pedestals and banners; the quarters a desk, more shelves, then rugs.
+  bought (shoji walls, a sliding-door gap from the hall floor) and gains something at each level (STYLE_SPEC
+  "Interiors"): the training hall a weapon wall, makiwara and a katana stand, then a stepped tansu and a clerestory,
+  then a curtained alcove; the meditation room a zendo round the basin facing an altar, then the gravel beds and
+  bamboo, then a tokonoma; the trophy hall a procession runner to a dais, then a coffered plinth row, then a gold
+  frieze and a backlit end wall; the quarters a futon, a tea desk and a tokonoma, then a byobu and an oshiire, then
+  noren. Until a room is bought its floor shows a stone outline, a rope and two floor lights.
 - **Garden grounds:** the path is always there. Level 1 adds stone lanterns, 2 trees, 3 cherry trees and a torii.
 - **The entrance porch** with the main doors, and a noren in the style's colour once a style is picked.
 
@@ -71,8 +113,8 @@ sparring mat (`plan_start.jpg`, `outside_start.jpg`); each upgrade builds its pa
 |---|---|---|---|
 | Foundation | Cobblestone | Stone bricks | Polished blackstone |
 | Walls and posts | Birch walls, spruce frame | White shoji, dark oak frame | White shoji, vermilion (mangrove) frame |
-| Roof | Wood, single eave | Deepslate tile, ring eave | Deepslate tile, ring eave |
-| Floors | Oak | Spruce, tatami rooms | Dark oak, tatami rings |
+| Roof | Wood, three stacked roofs, birch ridges | Deepslate tile, three roofs, upturned corners, stone ridges | The same, the strongest upturn, gold finials |
+| Floors | Oak; tatami rooms and rings, brown heri | Spruce; tatami, gray heri | Dark oak; tatami, gray heri |
 | Grounds | Path and stone lanterns | Adds trees | Cherry trees and a torii |
 
 | Style | Accent | Training area |
@@ -104,7 +146,10 @@ and the training pieces. It never changes the building.
   - `menu_upgrades.png`: the upgrade list with LM's names and costs, and the plan.
   - `menu_upgrade_ring2.png`, `menu_upgrade_training1.png`: one upgrade, with Now, After and Where above the cost
     and the Buy button.
-- `buildlint.txt`: BuildLint's findings for every structure.
+- `buildlint.txt`: BuildLint's findings for every structure; `dojo_checks.txt`, `dojo_light.txt`: the checks above.
+- `pagoda_*.jpg`: the Phase 1 mockups the owner approved (kept by `make.sh`); `pagoda_phase2_stats.txt`: the
+  shipped dojo against the plots from before the rework and against the mockups.
+- `ingame_*.png`: the shipped dojo photographed on the test server at the mockups' angles.
 
 ## Navigation (3 taps or fewer)
 
@@ -120,7 +165,7 @@ inside it).
 | Visit dojo, Upgrades, Style and bonus, Wars, Members and elites, Browse dojos | 2 |
 | Buy an upgrade, pick a style or bonus, declare or join a war, visit another dojo | 3 |
 
-## LM 4.8.4: the mezzanine and the garden (pictures first)
+## History: LM 4.8.4, the mezzanine and the garden (pictures first)
 
 Rendered by `make.sh` from the same structures LM ships, before the in-game proof:
 
@@ -146,7 +191,7 @@ Rendered by `make.sh` from the same structures LM ships, before the in-game proo
   carries `views` and `checks` (named spots with the block each must be), which the UI probe's `V484Hall` reads back
   from the placed blocks in game.
 
-## LM 4.8.5: the rooms stop reading empty, and the hall tier reads from the street (pictures first)
+## History: LM 4.8.5, the rooms stop reading empty, and the hall tier reads from the street (pictures first)
 
 Rendered by `make.sh` from the same structures LM ships, before the in-game proof (`docs/lm485-rig/design/`):
 

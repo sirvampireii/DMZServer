@@ -1,0 +1,71 @@
+Ki showcase, hall tier 3, every room level 3 (today vs mockup)
+region         floor cells <8 (t/new)  light-0 cells (t/new) block ents (t/new)
+rings hall            966 / 807                 0 / 0               36 / 29     
+training_hall          24 / 0                   0 / 0               40 / 42     
+meditation            133 / 4                   0 / 0                9 / 1      
+meditation loft        253 / 64                 11 / 0                4 / 4      
+trophy_hall           233 / 34                 67 / 0               42 / 37     
+quarters              257 / 4                   0 / 0                7 / 4      
+quarters loft         300 / 132                 2 / 0                4 / 4      
+balcony               202 / 1                   0 / 0               19 / 6      
+whole plot (BuildLint DARK, floor below 8 inside): today 2676, mockup 1913; light-0 floor cells inside: today 112, mockup 4
+hall + rooms + lofts + balcony total below 8: today 2368, mockup 1046
+balcony sightlines (today, seated eye 0.9 over the bench seat): x13 [46% 36% 31% 97% 60% 51%] x45 [39% 46% 39% 56% 97% 56%] x80 [34% 34% 46% 58% 56% 97%] 
+balcony sightlines (mockup, seated eye 0.9 over the bench seat): x13 [46% 36% 31% 97% 60% 51%] x45 [39% 46% 39% 56% 97% 56%] x80 [34% 34% 46% 58% 56% 97%] 
+Ki showcase, hall tier 2, every room level 2 (today vs mockup)
+region         floor cells <8 (t/new)  light-0 cells (t/new) block ents (t/new)
+rings hall           1606 / 946               278 / 0               26 / 21     
+training_hall          35 / 1                   0 / 0               24 / 24     
+meditation            133 / 4                   0 / 0                8 / 1      
+meditation loft        253 / 65                 11 / 0                2 / 2      
+trophy_hall           228 / 67                 79 / 0               36 / 35     
+quarters              257 / 9                   1 / 0                6 / 2      
+quarters loft         300 / 132                 2 / 0                2 / 2      
+balcony               169 / 1                   0 / 0               19 / 5      
+whole plot (BuildLint DARK, floor below 8 inside): today 3302, mockup 2115; light-0 floor cells inside: today 435, mockup 4
+hall + rooms + lofts + balcony total below 8: today 2981, mockup 1225
+balcony sightlines (today, seated eye 0.9 over the bench seat): x13 [46% 36% 31% 97%] x45 [39% 46% 39% 56%] x80 [34% 34% 46% 58%] 
+balcony sightlines (mockup, seated eye 0.9 over the bench seat): x13 [46% 36% 31% 97%] x45 [39% 46% 39% 56%] x80 [34% 34% 46% 58%] 
+Ki showcase, hall tier 1, every room level 1 (today vs mockup)
+region         floor cells <8 (t/new)  light-0 cells (t/new) block ents (t/new)
+rings hall           1449 / 480                57 / 0               14 / 13     
+training_hall          60 / 1                   0 / 0               12 / 12     
+meditation              6 / 0                   0 / 0                8 / 1      
+meditation loft        174 / 54                  0 / 0                0 / 0      
+trophy_hall           195 / 20                  0 / 0               16 / 11     
+quarters               61 / 12                  0 / 0                6 / 2      
+quarters loft         225 / 89                  0 / 0                0 / 0      
+balcony                15 / 1                   0 / 0                9 / 0      
+whole plot (BuildLint DARK, floor below 8 inside): today 2307, mockup 979; light-0 floor cells inside: today 108, mockup 0
+hall + rooms + lofts + balcony total below 8: today 2185, mockup 657
+balcony sightlines (today, seated eye 0.9 over the bench seat): x13 [46% 36%] x45 [39% 46%] x80 [34% 34%] 
+balcony sightlines (mockup, seated eye 0.9 over the bench seat): x13 [46% 36%] x45 [39% 46%] x80 [34% 34%] 
+Block entities per room box (banners, beds, campfires, lecterns, brewing stands...), Ki; today / mockup
+hall tier 1
+  rings hall       L1 14 / 13   L2 14 / 13   L3 14 / 13
+  training_hall    L1 12 / 12   L2 24 / 24   L3 28 / 30
+  meditation       L1  8 / 1    L2  8 / 1    L3  9 / 1 
+  meditation loft  L1  0 / 0    L2  2 / 2    L3  4 / 4 
+  trophy_hall      L1 16 / 11   L2 36 / 35   L3 42 / 37
+  quarters         L1  6 / 2    L2  6 / 2    L3  7 / 4 
+  quarters loft    L1  0 / 0    L2  2 / 2    L3  4 / 4 
+  balcony          L1  9 / 0    L2 19 / 5    L3 19 / 6 
+hall tier 3
+  rings hall       L1 36 / 29   L2 36 / 29   L3 36 / 29
+  training_hall    L1 20 / 20   L2 36 / 36   L3 40 / 42
+  meditation       L1  8 / 1    L2  8 / 1    L3  9 / 1 
+  meditation loft  L1  0 / 0    L2  2 / 2    L3  4 / 4 
+  trophy_hall      L1 16 / 11   L2 36 / 35   L3 42 / 37
+  quarters         L1  6 / 2    L2  6 / 2    L3  7 / 4 
+  quarters loft    L1  0 / 0    L2  2 / 2    L3  4 / 4 
+  balcony          L1  9 / 0    L2 19 / 5    L3 19 / 6 
+Offline light engine (BlockRender, as BuildLint uses): a light block under a carpet in a closed stone room
+  ochre_froglight[axis=y]            under air                    standing cell over it: 14, 2 away: 12, 4 away: 10, 6 away:  8
+  ochre_froglight[axis=y]            under white_carpet           standing cell over it: 14, 2 away: 12, 4 away: 10, 6 away:  8
+  ochre_froglight[axis=y]            under blue_carpet            standing cell over it: 14, 2 away: 12, 4 away: 10, 6 away:  8
+  glowstone                          under air                    standing cell over it: 14, 2 away: 12, 4 away: 10, 6 away:  8
+  glowstone                          under white_carpet           standing cell over it: 14, 2 away: 12, 4 away: 10, 6 away:  8
+  glowstone                          under blue_carpet            standing cell over it: 14, 2 away: 12, 4 away: 10, 6 away:  8
+  sea_lantern                        under air                    standing cell over it: 14, 2 away: 12, 4 away: 10, 6 away:  8
+  sea_lantern                        under white_carpet           standing cell over it: 14, 2 away: 12, 4 away: 10, 6 away:  8
+  sea_lantern                        under blue_carpet            standing cell over it: 14, 2 away: 12, 4 away: 10, 6 away:  8

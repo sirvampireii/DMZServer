@@ -1,0 +1,35 @@
+Real-game light check, vanilla 1.20.1 dedicated server (the bundler jar from libraries/, run in a scratch folder; not the rig), 2026-12-13.
+Datapack: tools/dmz-adaptive-difficulty/tools/dojo/pagoda/lighttest/ (load builds sealed stone rooms, check reads light with location_check predicates).
+A-E: ochre froglight set in the floor, the cell over it bare or carpeted; F: froglight in a wall cavity behind a white stained glass pane (backlit shoji); G: the same with no pane.
+  A_no_cover.over_it 14
+  A_no_cover.head 13
+  A_no_cover.2_away 12
+  A_no_cover.4_away 10
+  A_no_cover.6_away 8
+  B_white_carpet.over_it 14
+  B_white_carpet.head 13
+  B_white_carpet.2_away 12
+  B_white_carpet.4_away 10
+  B_white_carpet.6_away 8
+  C_gray_carpet.over_it 14
+  C_gray_carpet.head 13
+  C_gray_carpet.2_away 12
+  C_gray_carpet.4_away 10
+  C_gray_carpet.6_away 8
+  D_blue_carpet.over_it 14
+  D_blue_carpet.head 13
+  D_blue_carpet.2_away 12
+  D_blue_carpet.4_away 10
+  D_blue_carpet.6_away 8
+  E_brown_carpet.over_it 14
+  E_brown_carpet.head 13
+  E_brown_carpet.2_away 12
+  E_brown_carpet.4_away 10
+  E_brown_carpet.6_away 8
+  F_backlit_pane.1_in_front 13
+  F_backlit_pane.3_in_front 11
+  F_backlit_pane.5_in_front 9
+  G_no_pane.1_in_front 13
+  G_no_pane.3_in_front 11
+  G_no_pane.5_in_front 9
+Result: carpet (any colour) and the glass pane pass block light unchanged; same numbers as the offline engine (pagoda_int_stats.txt).

@@ -73,6 +73,54 @@ final class UiClient {
                 apply(Minecraft.m_91087_(), new int[] {1920, 1080, 3});   // full-HD shots
                 Minecraft.m_91087_().f_91066_.f_92126_ = false;           // no pause menu if the window loses focus
             }
+        } else if (s.startsWith("uifov ")) {
+            // 2026-12-13 (dojo look): the field of view of the next in-world shots, matching the DojoKit render it is
+            // compared with. Options.fov is found by its caption (the probe has no mappings for its name).
+            e.setCanceled(true);
+            // "uifov off": back to 70 with FOV effects on; any number also turns FOV effects off, as spectator flight
+            // otherwise widens the view past the render's
+            String arg = s.substring(6).trim();
+            boolean off = arg.equals("off");
+            int fov = off ? 70 : Integer.parseInt(arg);
+            String got = "not found";
+            try {
+                Object opts = Minecraft.m_91087_().f_91066_;
+                for (java.lang.reflect.Method m : opts.getClass().getMethods()) {
+                    if (m.getParameterCount() == 0 && m.getReturnType().getSimpleName().equals("OptionInstance")) {
+                        Object inst = m.invoke(opts);
+                        String cap = String.valueOf(inst).toUpperCase(java.util.Locale.ROOT);
+                        if (cap.contains("FOV") && cap.contains("EFFECT")) {
+                            try {
+                                inst.getClass().getMethod("m_231514_", Object.class).invoke(inst, off ? 1.0 : 0.0);
+                                UiProbe.write("uiprobe-client.txt", "FOV effects " + (off ? "1.0" : "0.0") + "\n", true);
+                            } catch (Throwable t) {
+                                UiProbe.write("uiprobe-client.txt", "FOV effects error " + t.getCause() + "\n", true);
+                            }
+                        }
+                    }
+                }
+                for (java.lang.reflect.Method m : opts.getClass().getMethods()) {
+                    if (m.getParameterCount() != 0 || !m.getReturnType().getSimpleName().equals("OptionInstance")) {
+                        continue;
+                    }
+                    Object inst = m.invoke(opts);
+                    String cap = String.valueOf(inst).toUpperCase(java.util.Locale.ROOT);
+                    // "FOV" itself, not "FOV Effects" (a 0..1 scale that throws on an int)
+                    if (inst == null || !cap.contains("FOV") || cap.contains("EFFECT")) {
+                        continue;
+                    }
+                    try {
+                        inst.getClass().getMethod("m_231514_", Object.class).invoke(inst, fov);
+                        got = m.getName() + " -> " + fov;
+                        break;
+                    } catch (Throwable t) {
+                        got = "skipped " + m.getName() + " (" + cap + "): " + t.getCause();
+                    }
+                }
+            } catch (Throwable t) {
+                got = "error " + t;
+            }
+            UiProbe.write("uiprobe-client.txt", "FOV " + got + "\n", true);
         } else if (s.startsWith("uiworldrecord ")) {
             // 4.8.4: an in-world shot: close a pause or other menu that came up, let a few frames draw, then record.
             e.setCanceled(true);

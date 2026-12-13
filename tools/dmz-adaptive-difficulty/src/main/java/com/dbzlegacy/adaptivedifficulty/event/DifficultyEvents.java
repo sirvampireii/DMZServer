@@ -301,6 +301,12 @@ public final class DifficultyEvents {
             } catch (RuntimeException ignored) {
                 // re-applied again on the next reset or login
             }
+            // 4.8.16: a master whose dojo has the new look waiting hears about it (each login until they confirm).
+            try {
+                com.dbzlegacy.adaptivedifficulty.dojo.DojoLook.onLogin(player);
+            } catch (RuntimeException ignored) {
+                // a chat hint only
+            }
             // 4.8.11 (C): a master hears about Ask to join requests that waited for them.
             try {
                 com.dbzlegacy.adaptivedifficulty.dojo.DojoJoinRequests.onLogin(player);

@@ -58,6 +58,7 @@ public final class DojoState {
         s.capacity = Math.max(0, Math.min(DojoCatalog.MAX_CAPACITY_LEVEL, DojoService.tier(d, DojoCatalog.CAPACITY)));
         s.trophies = DojoTrophies.mask(d);
         s.tier = s.hallTier();                          // 4.8.4: recomputed from the stored upgrades every time
+        s.hall = DojoLook.targetHall(d);                // 4.8.16: an old-look dojo keeps its shape until the master confirms
         return s;
     }
 

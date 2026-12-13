@@ -513,6 +513,10 @@ public final class DojoService {
                 return bad;
             }
         }
+        String held = DojoLook.holdText(d, DojoBuildRisk.BANNER_KEY);          // 4.8.16
+        if (held != null) {
+            return held;
+        }
         String stale = DojoBuildRisk.recheck(p, d, DojoBuildRisk.BANNER_KEY);   // 4.8.6 (B)
         if (stale != null) {
             return stale;
@@ -853,6 +857,11 @@ public final class DojoService {
         if (d.points < cost) {
             return "That costs " + cost + " Dojo Points. Your dojo has " + d.points + ".";
         }
+        // 4.8.16: while the new look waits, a purchase that would rebuild a part waits too (DojoLook)
+        String held = DojoLook.holdText(d, DojoBuildRisk.upgradeKey(upgrade));
+        if (held != null) {
+            return held;
+        }
         // 4.8.6 (B): never destroy builds the page did not warn about (a fresh check against what it showed)
         String stale = DojoBuildRisk.recheck(p, d, DojoBuildRisk.upgradeKey(upgrade));
         if (stale != null) {
@@ -892,6 +901,10 @@ public final class DojoService {
             if (bad != null) {
                 return bad;
             }
+        }
+        String held = DojoLook.holdText(d, DojoBuildRisk.styleKey(s.name()));          // 4.8.16
+        if (held != null) {
+            return held;
         }
         String stale = DojoBuildRisk.recheck(p, d, DojoBuildRisk.styleKey(s.name()));   // 4.8.6 (B)
         if (stale != null) {

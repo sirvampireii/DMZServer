@@ -1,0 +1,90 @@
+Ki showcase, hall tier 1, every room level 1 (before the rework vs shipped now)
+region         floor cells <8 (b/now)  light-0 cells (b/now) block ents (b/now)
+rings hall           1449 / 480                57 / 0               14 / 13     
+training_hall          60 / 1                   0 / 0               12 / 12     
+meditation              6 / 0                   0 / 0                8 / 1      
+meditation loft        174 / 54                  0 / 0                0 / 0      
+trophy_hall           195 / 20                  0 / 0               16 / 11     
+quarters               61 / 12                  0 / 0                6 / 2      
+quarters loft         225 / 89                  0 / 0                0 / 0      
+balcony                15 / 1                   0 / 0                9 / 0      
+whole plot (BuildLint DARK, floor below 8 inside): before 2307, now 647; light-0 floor cells inside: before 108, now 0
+hall + rooms + lofts + balcony total below 8: before 2185, now 657
+balcony sightlines (before, seated eye over the bench seat), % of each ring's floor seen: x13 [46% 36%] x45 [39% 46%] x80 [34% 34%] 
+balcony sightlines (now, seated eye over the bench seat), % of each ring's floor seen: x13 [46% 36%] x45 [39% 46%] x80 [34% 34%] 
+against the approved mockup: 20372 cells differ (plot height 66 -> 58), 530 of them inside the hall below its ceiling
+      2337  oak_planks -> structure_void
+      2129  structure_void -> oak_planks
+      1564  air -> dark_oak_slab
+      1477  dark_oak_planks -> structure_void
+      1400  air -> dark_oak_planks
+       793  air -> oak_planks
+       785  structure_void -> dark_oak_planks
+       712  spruce_planks -> structure_void
+       699  structure_void -> birch_planks
+       647  dark_oak_slab -> dark_oak_planks
+       604  air -> spruce_slab
+       541  birch_planks -> structure_void
+       523  oak_planks -> spruce_planks
+       478  dark_oak_planks -> oak_planks
+
+Ki showcase, hall tier 2, every room level 2 (before the rework vs shipped now)
+region         floor cells <8 (b/now)  light-0 cells (b/now) block ents (b/now)
+rings hall           1606 / 946               278 / 0               26 / 21     
+training_hall          35 / 1                   0 / 0               24 / 24     
+meditation            133 / 4                   0 / 0                8 / 1      
+meditation loft        253 / 65                 11 / 0                2 / 2      
+trophy_hall           228 / 67                 79 / 0               36 / 35     
+quarters              257 / 9                   1 / 0                6 / 2      
+quarters loft         300 / 132                 2 / 0                2 / 2      
+balcony               169 / 1                   0 / 0               19 / 5      
+whole plot (BuildLint DARK, floor below 8 inside): before 3302, now 1516; light-0 floor cells inside: before 435, now 0
+hall + rooms + lofts + balcony total below 8: before 2981, now 1225
+balcony sightlines (before, seated eye over the bench seat), % of each ring's floor seen: x13 [46% 36% 31% 97%] x45 [39% 46% 39% 56%] x80 [34% 34% 46% 58%] 
+balcony sightlines (now, seated eye over the bench seat), % of each ring's floor seen: x13 [46% 36% 31% 97%] x45 [39% 46% 39% 56%] x80 [34% 34% 46% 58%] 
+against the approved mockup: 412 cells differ (plot height 66 -> 58), 211 of them inside the hall below its ceiling
+       204  spruce_planks -> stripped_spruce_wood
+        49  air -> oak_leaves
+        22  air -> azalea_leaves
+        21  stone_bricks -> deepslate_tiles
+        20  stone_brick_slab -> cobbled_deepslate_slab
+        18  stone_brick_slab -> deepslate_brick_slab
+        13  stone_brick_slab -> polished_deepslate_slab
+        13  stone_bricks -> cobbled_deepslate
+        13  stone_bricks -> deepslate_bricks
+        10  stone_bricks -> polished_deepslate
+         9  stone_brick_slab -> deepslate_tile_slab
+         6  air -> birch_leaves
+         5  white_concrete -> air
+         4  air -> dark_oak_fence
+
+Ki showcase, hall tier 3, every room level 3 (before the rework vs shipped now)
+region         floor cells <8 (b/now)  light-0 cells (b/now) block ents (b/now)
+rings hall            966 / 807                 0 / 0               36 / 29     
+training_hall          24 / 0                   0 / 0               40 / 42     
+meditation            133 / 4                   0 / 0                9 / 1      
+meditation loft        253 / 64                 11 / 0                4 / 4      
+trophy_hall           233 / 34                 67 / 0               42 / 37     
+quarters              257 / 4                   0 / 0                7 / 4      
+quarters loft         300 / 132                 2 / 0                4 / 4      
+balcony               202 / 1                   0 / 0               19 / 6      
+whole plot (BuildLint DARK, floor below 8 inside): before 2676, now 1331; light-0 floor cells inside: before 112, now 0
+hall + rooms + lofts + balcony total below 8: before 2368, now 1046
+balcony sightlines (before, seated eye over the bench seat), % of each ring's floor seen: x13 [46% 36% 31% 97% 60% 51%] x45 [39% 46% 39% 56% 97% 56%] x80 [34% 34% 46% 58% 56% 97%] 
+balcony sightlines (now, seated eye over the bench seat), % of each ring's floor seen: x13 [46% 36% 31% 97% 60% 51%] x45 [39% 46% 39% 56% 97% 56%] x80 [34% 34% 46% 58% 56% 97%] 
+against the approved mockup: 349 cells differ (plot height 66 -> 58), 0 of them inside the hall below its ceiling
+       198  air -> cherry_leaves
+        31  stone_bricks -> deepslate_tiles
+        25  stone_brick_slab -> deepslate_brick_slab
+        18  stone_bricks -> deepslate_bricks
+        15  stone_bricks -> polished_deepslate
+        13  stone_bricks -> cobbled_deepslate
+        12  stone_brick_slab -> polished_deepslate_slab
+        10  stone_brick_slab -> deepslate_tile_slab
+         6  air -> birch_leaves
+         5  stone_brick_slab -> cobbled_deepslate_slab
+         4  air -> dark_oak_fence
+         3  air -> oak_leaves
+         2  dark_oak_fence -> dark_oak_fence
+         2  mossy_stone_bricks -> cracked_deepslate_bricks
+

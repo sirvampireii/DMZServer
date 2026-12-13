@@ -270,6 +270,7 @@ public final class PageRegistry {
         item("dojo", "dojo_trophies", "Trophies", "dojo|home");
         item("dojo", "dojo_elites", "Members", "dojo|home");
         item("dojo", "dojo_close", "Close dojo", "dojo|home");
+        item("dojo", "dojo_new_look", "New dojo look", "dojo|home");
         item("dojo", "dojo_roster", "Members", "dojo|home");
         // 4.8.8 (B2): the old "Dojo members" toggle page and its search entries are gone (its ids open Members);
         // Previous members is the viewed dojo's page under Members.
