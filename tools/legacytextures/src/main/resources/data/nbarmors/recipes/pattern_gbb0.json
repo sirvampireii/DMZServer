@@ -1,0 +1,32 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_super"
+    },
+    "R": {
+      "item": "minecraft:red_dye"
+    },
+    "W": {
+      "item": "minecraft:white_dye"
+    }
+  },
+  "pattern": [
+    "WWWWWW",
+    "RRRRRR",
+    "RRRRRR",
+    "RR#RRR",
+    "RRRRRR",
+    "W     "
+  ],
+  "result": {
+    "item": "nbarmors:pattern_gbb0"
+  }
+}

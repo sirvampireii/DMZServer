@@ -1,0 +1,38 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_z"
+    },
+    "C": {
+      "item": "minecraft:cyan_dye"
+    },
+    "E": {
+      "item": "minecraft:green_dye"
+    },
+    "L": {
+      "item": "minecraft:lime_dye"
+    },
+    "W": {
+      "item": "minecraft:white_dye"
+    }
+  },
+  "pattern": [
+    "WCCCC ",
+    "LCCCCL",
+    "CECCEC",
+    "EE#CEE",
+    " CCCC ",
+    " CCCC "
+  ],
+  "result": {
+    "item": "nbarmors:pattern_vidroc"
+  }
+}

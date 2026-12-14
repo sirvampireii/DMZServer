@@ -1,0 +1,41 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_z"
+    },
+    "E": {
+      "item": "minecraft:green_dye"
+    },
+    "N": {
+      "item": "minecraft:brown_dye"
+    },
+    "S": {
+      "item": "minecraft:light_gray_dye"
+    },
+    "W": {
+      "item": "minecraft:white_dye"
+    },
+    "Y": {
+      "item": "minecraft:yellow_dye"
+    }
+  },
+  "pattern": [
+    "WWWNYW",
+    "WWWNYW",
+    "W NN  ",
+    "NN#EEN",
+    "NNSNNN",
+    "NN  NN"
+  ],
+  "result": {
+    "item": "nbarmors:pattern_c14"
+  }
+}

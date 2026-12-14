@@ -1,0 +1,32 @@
+{
+  "type": "dragonminez:kikono_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "crafting_time": 200,
+  "energy_cost": 1000,
+  "output": {
+    "item": "nbarmors:brolyb_boots"
+  },
+  "pattern": {
+    "item": "nbarmors:pattern_brolyb"
+  },
+  "slot_4": {
+    "item": "dragonminez:kikono_cloth"
+  },
+  "slot_6": {
+    "item": "dragonminez:kikono_cloth"
+  },
+  "slot_7": {
+    "item": "dragonminez:kikono_string"
+  },
+  "slot_9": {
+    "item": "dragonminez:kikono_string"
+  },
+  "template": {
+    "item": "minecraft:iron_boots"
+  }
+}

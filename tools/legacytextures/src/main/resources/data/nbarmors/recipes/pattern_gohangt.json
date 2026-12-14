@@ -1,0 +1,35 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_z"
+    },
+    "A": {
+      "item": "minecraft:light_blue_dye"
+    },
+    "C": {
+      "item": "minecraft:cyan_dye"
+    },
+    "W": {
+      "item": "minecraft:white_dye"
+    }
+  },
+  "pattern": [
+    "WAWWAW",
+    "AACCAA",
+    "AACAAA",
+    "AA#AAA",
+    "AACAAA",
+    "W     "
+  ],
+  "result": {
+    "item": "nbarmors:pattern_gohangt"
+  }
+}

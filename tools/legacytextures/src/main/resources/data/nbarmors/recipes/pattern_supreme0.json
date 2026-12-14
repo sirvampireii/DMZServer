@@ -1,0 +1,32 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_z"
+    },
+    "K": {
+      "item": "minecraft:black_dye"
+    },
+    "N": {
+      "item": "minecraft:brown_dye"
+    }
+  },
+  "pattern": [
+    " KKKK ",
+    " KKKK ",
+    "KKNNKK",
+    "KK#KKK",
+    "KKKKKK",
+    "KKKKK "
+  ],
+  "result": {
+    "item": "nbarmors:pattern_supreme0"
+  }
+}

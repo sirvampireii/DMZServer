@@ -1,0 +1,35 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_super"
+    },
+    "K": {
+      "item": "minecraft:black_dye"
+    },
+    "M": {
+      "item": "minecraft:magenta_dye"
+    },
+    "W": {
+      "item": "minecraft:white_dye"
+    }
+  },
+  "pattern": [
+    "WWWWWW",
+    "MMWWMM",
+    "MMMMMM",
+    "WM#MMW",
+    "WKKKKW",
+    "W     "
+  ],
+  "result": {
+    "item": "nbarmors:pattern_piccolosh"
+  }
+}

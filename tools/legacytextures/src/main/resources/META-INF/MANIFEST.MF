@@ -1,4 +1,4 @@
 Manifest-Version: 1.0
 Implementation-Title: LegacyTextures
-Implementation-Version: 0.2.9
+Implementation-Version: 0.3.0
 MixinConfigs: legacytextures.mixins.json

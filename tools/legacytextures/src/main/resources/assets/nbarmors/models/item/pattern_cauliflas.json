@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "nbarmors:item/patterns/pattern_cauliflas"
+  }
+}

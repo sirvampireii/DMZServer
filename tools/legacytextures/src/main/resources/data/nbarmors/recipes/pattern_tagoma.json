@@ -1,0 +1,35 @@
+{
+  "type": "dragonminez:pattern_crafting",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "dragonminez"
+    }
+  ],
+  "group": "nbarmors",
+  "key": {
+    "#": {
+      "item": "dragonminez:blank_pattern_super"
+    },
+    "G": {
+      "item": "minecraft:gray_dye"
+    },
+    "S": {
+      "item": "minecraft:light_gray_dye"
+    },
+    "W": {
+      "item": "minecraft:white_dye"
+    }
+  },
+  "pattern": [
+    "WGWWGW",
+    "SSSSSS",
+    "SSGGSS",
+    "SS#SSS",
+    "SSWWSS",
+    "W     "
+  ],
+  "result": {
+    "item": "nbarmors:pattern_tagoma"
+  }
+}
